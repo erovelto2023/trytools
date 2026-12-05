@@ -1,0 +1,77 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Search } from "lucide-react";
+import { searchTools, tools } from "@/lib/tools";
+import { ToolIcon } from "./ToolIcon";
+
+export default function HeroSearch() {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [focused, setFocused] = useState(false);
+
+  const results = useMemo(() => searchTools(query).slice(0, 5), [query]);
+  const showResults = focused && query.trim().length > 0;
+
+  function open(slug: string) {
+    router.push(`/tools/${slug}`);
+  }
+
+  return (
+    <div className="relative mx-auto mt-8 w-full max-w-xl">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          router.push(query.trim() ? `/tools?q=${encodeURIComponent(query.trim())}` : "/tools");
+        }}
+        className="relative"
+      >
+        <Search className="pointer-events-none absolute top-1/2 left-4 h-[18px] w-[18px] -translate-y-1/2 text-slate-400" />
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setTimeout(() => setFocused(false), 150)}
+          placeholder={`Search ${tools.length} tools — try “image”, “json” or “password”`}
+          aria-label="Search tools"
+          className="h-14 w-full rounded-2xl border border-slate-200 bg-white pr-32 pl-12 text-[15px] text-slate-900 shadow-lg shadow-slate-900/5 outline-none transition placeholder:text-slate-400 focus:border-brand-300 focus:ring-4 focus:ring-brand-100"
+        />
+        <button
+          type="submit"
+          className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
+        >
+          Search <ArrowRight className="h-4 w-4" />
+        </button>
+      </form>
+
+      {showResults && (
+        <div className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 text-left shadow-2xl shadow-slate-900/10">
+          {results.length === 0 ? (
+            <p className="px-3 py-6 text-center text-sm text-slate-500">
+              Nothing found. <button type="button" onClick={() => router.push("/tools")} className="font-medium text-brand-600">Browse all tools</button>
+            </p>
+          ) : (
+            results.map((tool) => (
+              <button
+                key={tool.slug}
+                type="button"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => open(tool.slug)}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-slate-50"
+              >
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600">
+                  <ToolIcon name={tool.icon} className="h-4 w-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium text-slate-900">{tool.name}</span>
+                  <span className="block truncate text-xs text-slate-500">{tool.category}</span>
+                </span>
+              </button>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,9 @@
+node_modules/
+data/
+outputs/
+.env
+.cloud-attachments/
+*.log
+logs/
+dist/
+.DS_Store

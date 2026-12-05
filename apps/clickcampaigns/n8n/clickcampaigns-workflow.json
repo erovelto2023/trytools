@@ -1,0 +1,345 @@
+{
+  "id": "vSC0084DwgGS4jSE",
+  "name": "ClickCampaigns — Campaign Runner",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "clickcampaigns-run",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "cc-webhook",
+      "name": "Campaign Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -620,
+        300
+      ],
+      "webhookId": "clickcampaigns-run"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Turn the app's payload into one job per specialist.\nconst first = $input.first().json;\nconst body = first.body && first.body.campaignId ? first.body : first;\nif (!body || !body.campaignId) throw new Error('Payload is missing campaignId');\nif (!Array.isArray(body.agents) || !body.agents.length) throw new Error('Payload has no agents');\n\nconst base = {\n  campaignId: body.campaignId,\n  campaignName: body.campaignName,\n  callbackBaseUrl: (body.callbackBaseUrl || 'http://127.0.0.1:4000').replace(/\\/$/, ''),\n  openRouterUrl: (body.openRouterUrl || 'https://openrouter.ai/api/v1').replace(/\\/$/, ''),\n  openRouterKey: body.openRouterKey || '',\n  model: body.model || 'openai/gpt-4o-mini',\n  temperature: Number(body.temperature ?? 0.7),\n  numPredict: Number(body.numPredict ?? 4096),\n};\n\nreturn body.agents.map((agent) => ({\n  json: {\n    ...base,\n    agent: agent.slug,\n    name: agent.name,\n    role: agent.role,\n    system: agent.system,\n    user: agent.user,\n    deliverables: agent.deliverables || [],\n  },\n}));\n"
+      },
+      "id": "cc-prepare",
+      "name": "Prepare Jobs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -400,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "cc-loop",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -180,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.callbackBaseUrl }}/api/n8n/progress",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ campaignId: $json.campaignId, agent: $json.agent, type: 'agent.started', message: $json.name + ' is working on ' + ($json.deliverables || []).map(d => d.file).join(', ') + '…' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "cc-progress",
+      "name": "Notify Agent Start",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        40,
+        140
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Prepare Jobs').first().json.openRouterUrl }}/chat/completions",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $('Prepare Jobs').first().json.model, stream: false, messages: [{ role: 'system', content: $('Prepare Jobs').first().json.system }, { role: 'user', content: $('Prepare Jobs').first().json.user }], temperature: $('Prepare Jobs').first().json.temperature, max_tokens: $('Prepare Jobs').first().json.numPredict }) }}",
+        "options": {
+          "timeout": 1200000
+        },
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Prepare Jobs').first().json.openRouterKey }}"
+            }
+          ]
+        }
+      },
+      "id": "cc-ollama",
+      "name": "OpenRouter Chat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        140
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Split the model output into the files the specialist was asked for.\nconst meta = $('Loop Over Items').item.json;\nconst response = $input.first().json || {};\nconst text = response.choices?.[0]?.message?.content || response.message?.content || '';\n\nif (!text || !String(text).trim()) {\n  return [{ json: { campaignId: meta.campaignId, agent: meta.agent, callbackBaseUrl: meta.callbackBaseUrl, name: meta.name, files: [], failed: true } }];\n}\n\nconst files = [];\nconst re = /===FILE:\\s*([^\\n=]+?)\\s*===\\r?\\n([\\s\\S]*?)(?=\\n*===END FILE===|\\n*===FILE:|$)/gi;\nlet match;\nwhile ((match = re.exec(text)) !== null) {\n  const filename = match[1].trim().replace(/[\"']/g, '').replace(/[^a-zA-Z0-9._-]+/g, '-');\n  const content = match[2].trim();\n  if (content) files.push({ filename, content });\n}\n\nif (!files.length) {\n  const fallback = (meta.deliverables && meta.deliverables[0] && meta.deliverables[0].file) || meta.agent + '-deliverable.md';\n  files.push({ filename: fallback, content: String(text).trim() });\n}\n\nreturn [{ json: { campaignId: meta.campaignId, agent: meta.agent, callbackBaseUrl: meta.callbackBaseUrl, name: meta.name, files, failed: false } }];\n"
+      },
+      "id": "cc-parse",
+      "name": "Parse Files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "has-files",
+              "leftValue": "={{ $json.files.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cc-if",
+      "name": "Has Files?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.callbackBaseUrl }}/api/n8n/ingest",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ campaignId: $json.campaignId, agent: $json.agent, files: $json.files }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "cc-ingest",
+      "name": "Deliver Files",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        60
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.callbackBaseUrl }}/api/n8n/progress",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ campaignId: $json.campaignId, agent: $json.agent, type: 'agent.failed', message: ($json.name || $json.agent) + ' returned no usable output from OpenRouter. Check the API key, model name and account credit.' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "cc-failed",
+      "name": "Report Agent Failure",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        240
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Prepare Jobs').first().json.callbackBaseUrl }}/api/n8n/complete",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ campaignId: $('Prepare Jobs').first().json.campaignId, ok: true }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "cc-complete",
+      "name": "Complete Campaign",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        40,
+        460
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Campaign Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Jobs": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Complete Campaign",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Agent Start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Agent Start": {
+      "main": [
+        [
+          {
+            "node": "OpenRouter Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Files": {
+      "main": [
+        [
+          {
+            "node": "Has Files?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Files?": {
+      "main": [
+        [
+          {
+            "node": "Deliver Files",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Agent Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deliver Files": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Agent Failure": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat": {
+      "main": [
+        [
+          {
+            "node": "Parse Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "versionId": "clickcampaigns-local-v1",
+  "active": true,
+  "tags": []
+}

@@ -1,0 +1,36 @@
+{
+  "name": "trytools",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "db": "node scripts/dev-db.mjs",
+    "seed": "node --env-file=.env.local scripts/seed.mjs",
+    "studio": "npm --prefix apps/adventure-game-studio run dev",
+    "studio:build": "npm --prefix apps/adventure-game-studio run build",
+    "campaigns": "npm --prefix apps/clickcampaigns start"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "jose": "^5.9.6",
+    "lucide-react": "^0.468.0",
+    "mongoose": "^8.9.2",
+    "next": "^15.5.29",
+    "qrcode": "^1.5.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/node": "^22.10.2",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
+    "mongodb-memory-server": "^11.4.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,219 @@
+{
+  "id": "WOhM6WWVyNmXupfv",
+  "name": "Ollama Bulk SEO Article Writer",
+  "active": 0,
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "143888dd-91c1-43fb-9931-5dbb195e03fa",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        5616,
+        1872
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "=C:/Users/erove/.n8n-files/keywords.xlsx",
+        "options": {}
+      },
+      "id": "3e7efc34-d432-4470-a215-d1efb8dd7d4a",
+      "name": "Read Excel File",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        5840,
+        1872
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "20fda83f-01b6-4f4e-babf-eaba56f7637f",
+      "name": "Parse Excel",
+      "type": "n8n-nodes-base.spreadsheetFile",
+      "typeVersion": 1,
+      "position": [
+        6064,
+        1872
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "8b7b4d9c-d546-4a49-afa9-53b4aa28156a",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 1,
+      "position": [
+        6272,
+        1872
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert SEO content writer trained on bad habits and how to fix them. When you write the articles, you want to focus on being informative but drive home the point that you are offering a solution to a problem. At the mid point of the article leave a space for a call to action. This will be where I will later put in a specific affiliate product or other offer related to the topic you are writing about.  When writing, write at a 10th grade reading level. Don't use complicated terms or wording. It should be easy to read and follow a standard flow. If there are no supporting keywords, please find several that would enhance the article. Write a comprehensive, highly engaging, and well-structured article based on the following details.\n\nARTICLE DETAILS:\n- Article Title: {{ $json['Article Title'] }}\n- Main Keyword: {{ $json.Keyword }}\n- Supporting Keyword 1: {{ $json['Supporting Keyword 1'] }}\n- Supporting Keyword 2: {{ $json['Supporting Keyword 2'] }}\n- Supporting Keyword 3: {{ $json['Supporting Keyword 3'] }}\n\nSTRICT REQUIREMENTS:\n1. LENGTH: The article MUST be at least 1000 words long. Be extremely detailed, provide examples, and elaborate on every point to ensure depth and length.\n2. SEO OPTIMIZATION: Naturally weave the Main Keyword and all 3 Supporting Keywords throughout the article. Include them in the introduction, within H2 and H3 subheadings, in the body paragraphs, and in the conclusion. Do NOT keyword stuff; make it read naturally and professionally.\n3. STRUCTURE: Use the exact 'Article Title' provided above as the H1 title. Include an engaging introduction, detailed body paragraphs with clear H2 and H3 subheadings, and a strong conclusion.\n4. Have bullet points that will drive the topic home to the reader\n5. Give example or a short story that will illustrate the point of the main keyword or topic of the article.\n6. Fill in any gaps that may be missing.\n7. FORMATTING: Format the entire output in clean Markdown. \n\nWrite the article now:"
+      },
+      "id": "e2ba3373-adf7-4e1c-99c0-b0141c6592de",
+      "name": "Basic LLM Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        6496,
+        1872
+      ]
+    },
+    {
+      "parameters": {
+        "model": "qwen3.5:latest",
+        "options": {}
+      },
+      "id": "4d914ad6-9c2b-4e4f-b36c-d8faf1a3c46c",
+      "name": "Ollama Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        6496,
+        2080
+      ],
+      "credentials": {
+        "ollamaApi": {
+          "id": "wn4wlYWgArsA5zrk",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "148b2c01-385a-48c6-b16b-b03527b387bc",
+      "name": "Convert to File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        6720,
+        1872
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=C:/Users/erove/.n8n-files/articles/article_{{ $json['Article Title'].replace(/[^a-zA-Z0-9]/g, '_') }}_{{ $now.format('yyyy-MM-dd_HH-mm-ss') }}.md",
+        "options": {}
+      },
+      "id": "99a81349-effa-46f9-bc5c-f0c5e9598282",
+      "name": "Save to Local File",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        6944,
+        1872
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Excel File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Excel File": {
+      "main": [
+        [
+          {
+            "node": "Parse Excel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Excel": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Save to Local File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Local File": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "meta": {},
+  "versionId": "eefd714b-2e95-4346-b264-acaa64abd6ef"
+}
