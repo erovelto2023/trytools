@@ -167,8 +167,276 @@ const ToolRequestSchema = new Schema<ToolRequestDoc>(
   { timestamps: true }
 );
 
+export type WordSearchListDoc = {
+  userId: string;
+  name: string;
+  words: string[];
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const WordSearchListSchema = new Schema<WordSearchListDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    words: { type: [String], default: [] },
+  },
+  { timestamps: true }
+);
+
+export type WordSearchPuzzleDoc = {
+  userId: string;
+  title: string;
+  spec: unknown;
+  design: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const WordSearchPuzzleSchema = new Schema<WordSearchPuzzleDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    spec: { type: Schema.Types.Mixed, default: {} },
+    design: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+export type CrosswordListDoc = {
+  userId: string;
+  name: string;
+  words: { answer: string; clue: string }[];
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const CrosswordListSchema = new Schema<CrosswordListDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    words: { type: Schema.Types.Mixed, default: [] },
+  },
+  { timestamps: true }
+);
+
+export type CrosswordPuzzleDoc = {
+  userId: string;
+  title: string;
+  spec: unknown;
+  design: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const CrosswordPuzzleSchema = new Schema<CrosswordPuzzleDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    spec: { type: Schema.Types.Mixed, default: {} },
+    design: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+export type CrosswordBookDoc = {
+  userId: string;
+  title: string;
+  book: unknown;
+  design: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const CrosswordBookSchema = new Schema<CrosswordBookDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    book: { type: Schema.Types.Mixed, default: {} },
+    design: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+export type DoubleListDoc = {
+  userId: string;
+  name: string;
+  words: { answer: string; clue: string }[];
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const DoubleListSchema = new Schema<DoubleListDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    words: { type: Schema.Types.Mixed, default: [] },
+  },
+  { timestamps: true }
+);
+
+export type DoublePuzzleDoc = {
+  userId: string;
+  title: string;
+  spec: unknown;
+  design: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const DoublePuzzleSchema = new Schema<DoublePuzzleDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    spec: { type: Schema.Types.Mixed, default: {} },
+    design: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+export type DoubleBookDoc = {
+  userId: string;
+  title: string;
+  book: unknown;
+  design: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const DoubleBookSchema = new Schema<DoubleBookDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    book: { type: Schema.Types.Mixed, default: {} },
+    design: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+export type FallenListDoc = {
+  userId: string;
+  name: string;
+  phrases: string[];
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const FallenListSchema = new Schema<FallenListDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    phrases: { type: Schema.Types.Mixed, default: [] },
+  },
+  { timestamps: true }
+);
+
+export type FallenPuzzleDoc = {
+  userId: string;
+  title: string;
+  spec: unknown;
+  design: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const FallenPuzzleSchema = new Schema<FallenPuzzleDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    spec: { type: Schema.Types.Mixed, default: {} },
+    design: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+export type FallenBookDoc = {
+  userId: string;
+  title: string;
+  book: unknown;
+  design: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const FallenBookSchema = new Schema<FallenBookDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    book: { type: Schema.Types.Mixed, default: {} },
+    design: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+export type WordSearchBookDoc = {
+  userId: string;
+  title: string;
+  book: unknown;
+  design: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const WordSearchBookSchema = new Schema<WordSearchBookDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    book: { type: Schema.Types.Mixed, default: {} },
+    design: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
 export const User: Model<UserDoc> =
   (models.User as Model<UserDoc>) || model<UserDoc>("User", UserSchema);
+
+export const WordSearchList: Model<WordSearchListDoc> =
+  (models.WordSearchList as Model<WordSearchListDoc>) ||
+  model<WordSearchListDoc>("WordSearchList", WordSearchListSchema);
+
+export const WordSearchPuzzle: Model<WordSearchPuzzleDoc> =
+  (models.WordSearchPuzzle as Model<WordSearchPuzzleDoc>) ||
+  model<WordSearchPuzzleDoc>("WordSearchPuzzle", WordSearchPuzzleSchema);
+
+export const WordSearchBook: Model<WordSearchBookDoc> =
+  (models.WordSearchBook as Model<WordSearchBookDoc>) ||
+  model<WordSearchBookDoc>("WordSearchBook", WordSearchBookSchema);
+
+export const CrosswordList: Model<CrosswordListDoc> =
+  (models.CrosswordList as Model<CrosswordListDoc>) ||
+  model<CrosswordListDoc>("CrosswordList", CrosswordListSchema);
+
+export const CrosswordPuzzle: Model<CrosswordPuzzleDoc> =
+  (models.CrosswordPuzzle as Model<CrosswordPuzzleDoc>) ||
+  model<CrosswordPuzzleDoc>("CrosswordPuzzle", CrosswordPuzzleSchema);
+
+export const CrosswordBook: Model<CrosswordBookDoc> =
+  (models.CrosswordBook as Model<CrosswordBookDoc>) ||
+  model<CrosswordBookDoc>("CrosswordBook", CrosswordBookSchema);
+
+export const DoubleList: Model<DoubleListDoc> =
+  (models.DoubleList as Model<DoubleListDoc>) ||
+  model<DoubleListDoc>("DoubleList", DoubleListSchema);
+
+export const DoublePuzzle: Model<DoublePuzzleDoc> =
+  (models.DoublePuzzle as Model<DoublePuzzleDoc>) ||
+  model<DoublePuzzleDoc>("DoublePuzzle", DoublePuzzleSchema);
+
+export const DoubleBook: Model<DoubleBookDoc> =
+  (models.DoubleBook as Model<DoubleBookDoc>) ||
+  model<DoubleBookDoc>("DoubleBook", DoubleBookSchema);
+
+export const FallenList: Model<FallenListDoc> =
+  (models.FallenList as Model<FallenListDoc>) ||
+  model<FallenListDoc>("FallenList", FallenListSchema);
+
+export const FallenPuzzle: Model<FallenPuzzleDoc> =
+  (models.FallenPuzzle as Model<FallenPuzzleDoc>) ||
+  model<FallenPuzzleDoc>("FallenPuzzle", FallenPuzzleSchema);
+
+export const FallenBook: Model<FallenBookDoc> =
+  (models.FallenBook as Model<FallenBookDoc>) ||
+  model<FallenBookDoc>("FallenBook", FallenBookSchema);
 
 export const ToolRequest: Model<ToolRequestDoc> =
   (models.ToolRequest as Model<ToolRequestDoc>) ||
@@ -183,3 +451,277 @@ export const Affiliate: Model<AffiliateDoc> =
 export const BillingEvent: Model<BillingEventDoc> =
   (models.BillingEvent as Model<BillingEventDoc>) ||
   model<BillingEventDoc>("BillingEvent", BillingEventSchema);
+
+export type MathSquareSetDoc = {
+  userId: string;
+  name: string;
+  min: number;
+  max: number;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const MathSquareSetSchema = new Schema<MathSquareSetDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    min: { type: Number, required: true, min: 1, max: 99 },
+    max: { type: Number, required: true, min: 1, max: 99 },
+  },
+  { timestamps: true }
+);
+
+export type MathSquarePuzzleDoc = {
+  userId: string;
+  title: string;
+  spec: unknown;
+  design: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const MathSquarePuzzleSchema = new Schema<MathSquarePuzzleDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    spec: { type: Schema.Types.Mixed, default: {} },
+    design: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+export type MathSquareBookDoc = {
+  userId: string;
+  title: string;
+  book: unknown;
+  design: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const MathSquareBookSchema = new Schema<MathSquareBookDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    book: { type: Schema.Types.Mixed, default: {} },
+    design: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+export const MathSquareSet: Model<MathSquareSetDoc> =
+  (models.MathSquareSet as Model<MathSquareSetDoc>) ||
+  model<MathSquareSetDoc>("MathSquareSet", MathSquareSetSchema);
+
+export const MathSquarePuzzle: Model<MathSquarePuzzleDoc> =
+  (models.MathSquarePuzzle as Model<MathSquarePuzzleDoc>) ||
+  model<MathSquarePuzzleDoc>("MathSquarePuzzle", MathSquarePuzzleSchema);
+
+export const MathSquareBook: Model<MathSquareBookDoc> =
+  (models.MathSquareBook as Model<MathSquareBookDoc>) ||
+  model<MathSquareBookDoc>("MathSquareBook", MathSquareBookSchema);
+
+export type LetterTilesListDoc = {
+  userId: string;
+  name: string;
+  phrases: string[];
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const LetterTilesListSchema = new Schema<LetterTilesListDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    phrases: { type: Schema.Types.Mixed, default: [] },
+  },
+  { timestamps: true }
+);
+
+export type LetterTilesPuzzleDoc = {
+  userId: string;
+  title: string;
+  spec: unknown;
+  design: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const LetterTilesPuzzleSchema = new Schema<LetterTilesPuzzleDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    spec: { type: Schema.Types.Mixed, default: {} },
+    design: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+export type LetterTilesBookDoc = {
+  userId: string;
+  title: string;
+  book: unknown;
+  design: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const LetterTilesBookSchema = new Schema<LetterTilesBookDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    book: { type: Schema.Types.Mixed, default: {} },
+    design: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+export const LetterTilesList: Model<LetterTilesListDoc> =
+  (models.LetterTilesList as Model<LetterTilesListDoc>) ||
+  model<LetterTilesListDoc>("LetterTilesList", LetterTilesListSchema);
+
+export const LetterTilesPuzzle: Model<LetterTilesPuzzleDoc> =
+  (models.LetterTilesPuzzle as Model<LetterTilesPuzzleDoc>) ||
+  model<LetterTilesPuzzleDoc>("LetterTilesPuzzle", LetterTilesPuzzleSchema);
+
+export const LetterTilesBook: Model<LetterTilesBookDoc> =
+  (models.LetterTilesBook as Model<LetterTilesBookDoc>) ||
+  model<LetterTilesBookDoc>("LetterTilesBook", LetterTilesBookSchema);
+
+export type CryptogramListDoc = {
+  userId: string;
+  name: string;
+  phrases: string[];
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const CryptogramListSchema = new Schema<CryptogramListDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    phrases: { type: Schema.Types.Mixed, default: [] },
+  },
+  { timestamps: true }
+);
+
+export type CryptogramPuzzleDoc = {
+  userId: string;
+  title: string;
+  spec: unknown;
+  design: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const CryptogramPuzzleSchema = new Schema<CryptogramPuzzleDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    spec: { type: Schema.Types.Mixed, default: {} },
+    design: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+export type CryptogramBookDoc = {
+  userId: string;
+  title: string;
+  book: unknown;
+  design: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const CryptogramBookSchema = new Schema<CryptogramBookDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    book: { type: Schema.Types.Mixed, default: {} },
+    design: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+export const CryptogramList: Model<CryptogramListDoc> =
+  (models.CryptogramList as Model<CryptogramListDoc>) ||
+  model<CryptogramListDoc>("CryptogramList", CryptogramListSchema);
+
+export const CryptogramPuzzle: Model<CryptogramPuzzleDoc> =
+  (models.CryptogramPuzzle as Model<CryptogramPuzzleDoc>) ||
+  model<CryptogramPuzzleDoc>("CryptogramPuzzle", CryptogramPuzzleSchema);
+
+export const CryptogramBook: Model<CryptogramBookDoc> =
+  (models.CryptogramBook as Model<CryptogramBookDoc>) ||
+  model<CryptogramBookDoc>("CryptogramBook", CryptogramBookSchema);
+
+export type NumberBlocksPuzzleDoc = {
+  userId: string;
+  title: string;
+  spec: unknown;
+  design: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const NumberBlocksPuzzleSchema = new Schema<NumberBlocksPuzzleDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    spec: { type: Schema.Types.Mixed, default: {} },
+    design: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+export type NumberBlocksBookDoc = {
+  userId: string;
+  title: string;
+  book: unknown;
+  design: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const NumberBlocksBookSchema = new Schema<NumberBlocksBookDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    book: { type: Schema.Types.Mixed, default: {} },
+    design: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+export const NumberBlocksPuzzle: Model<NumberBlocksPuzzleDoc> =
+  (models.NumberBlocksPuzzle as Model<NumberBlocksPuzzleDoc>) ||
+  model<NumberBlocksPuzzleDoc>("NumberBlocksPuzzle", NumberBlocksPuzzleSchema);
+
+export const NumberBlocksBook: Model<NumberBlocksBookDoc> =
+  (models.NumberBlocksBook as Model<NumberBlocksBookDoc>) ||
+  model<NumberBlocksBookDoc>("NumberBlocksBook", NumberBlocksBookSchema);
+
+export type WordLabPuzzleDoc = {
+  userId: string;
+  tool: string;
+  title: string;
+  spec: unknown;
+  design: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const WordLabPuzzleSchema = new Schema<WordLabPuzzleDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    tool: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    spec: { type: Schema.Types.Mixed, default: {} },
+    design: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+export const WordLabPuzzle: Model<WordLabPuzzleDoc> =
+  (models.WordLabPuzzle as Model<WordLabPuzzleDoc>) ||
+  model<WordLabPuzzleDoc>("WordLabPuzzle", WordLabPuzzleSchema);

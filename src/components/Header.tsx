@@ -28,7 +28,7 @@ export default function Header({ user }: { user: SessionUser | null }) {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const results = useMemo(() => searchTools(query).slice(0, 7), [query]);
+  const results = useMemo(() => searchTools(query), [query]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -255,7 +255,7 @@ export default function Header({ user }: { user: SessionUser | null }) {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && results[0]) goToTool(results[0].slug);
+                  if (event.key === "Enter" && query.trim() && results[0]) goToTool(results[0].slug);
                 }}
                 placeholder="Search tools, e.g. json, image, password…"
                 className="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400"
@@ -266,7 +266,11 @@ export default function Header({ user }: { user: SessionUser | null }) {
             </div>
 
             <div className="max-h-[52vh] overflow-y-auto p-2">
-              {results.length === 0 ? (
+              {!query.trim() ? (
+                <p className="px-3 py-8 text-center text-sm text-slate-500">
+                  Type a tool name or keyword to search all {tools.length} tools.
+                </p>
+              ) : results.length === 0 ? (
                 <p className="px-3 py-8 text-center text-sm text-slate-500">
                   No tools match “{query}”. Try another keyword.
                 </p>
@@ -294,7 +298,11 @@ export default function Header({ user }: { user: SessionUser | null }) {
             </div>
 
             <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-4 py-2.5 text-[11px] text-slate-500">
-              <span>{tools.length} tools available</span>
+              <span>
+                {query.trim()
+                  ? `${results.length} ${results.length === 1 ? "match" : "matches"}`
+                  : `${tools.length} tools available`}
+              </span>
               <Link href="/tools" onClick={() => setSearchOpen(false)} className="font-medium text-brand-600 hover:underline">
                 Browse all tools →
               </Link>

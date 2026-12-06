@@ -1,3 +1,7 @@
+import { WORD_LAB_TOOLS } from "./wordlab/catalog";
+import { CARD_TOOLS } from "./cards/catalog";
+import { BOARD_TOOLS } from "./boards/catalog";
+
 export type PlanId = "free" | "pro" | "premium";
 export type PlanStatus = "active" | "trialing" | "past_due" | "canceled" | "expired";
 
@@ -29,6 +33,17 @@ export const TOOL_MIN_PLAN: Record<string, PlanId> = {
   "bmi-calculator": "free",
   "password-generator": "free",
   "qr-code": "free",
+  "word-search-maker": "free",
+  "crossword-maker": "free",
+  "double-puzzle-maker": "free",
+  "fallen-phrase-maker": "free",
+  "math-squares-maker": "free",
+  "letter-tiles-maker": "free",
+  "cryptogram-maker": "free",
+  "number-blocks-maker": "free",
+  ...Object.fromEntries(WORD_LAB_TOOLS.map((tool) => [tool.slug, "free" as PlanId])),
+  ...Object.fromEntries(CARD_TOOLS.map((tool) => [tool.slug, "free" as PlanId])),
+  ...Object.fromEntries(BOARD_TOOLS.map((tool) => [tool.slug, "free" as PlanId])),
   "text-to-speech": "pro",
   "hash-generator": "pro",
   "uuid-generator": "pro",

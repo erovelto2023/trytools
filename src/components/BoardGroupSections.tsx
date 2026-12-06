@@ -1,0 +1,32 @@
+import ToolCard from "@/components/ToolCard";
+import { BOARD_GROUPS } from "@/lib/boardGroups";
+import { boardToolsByGroup, type Tool } from "@/lib/tools";
+
+/** Renders the game-board collections, each sorted alphabetically. */
+export default function BoardGroupSections({ tools }: { tools: Tool[] }) {
+  return (
+    <div className="mt-9 space-y-12">
+      {BOARD_GROUPS.map((group) => {
+        const grouped = boardToolsByGroup(group.name, tools);
+        if (!grouped.length) return null;
+
+        return (
+          <section key={group.slug} id={group.slug} className="scroll-mt-24">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 pb-3">
+              <h2 className="text-xl font-semibold tracking-tight text-slate-900">{group.name}</h2>
+              <span className="text-xs font-medium text-slate-400">
+                {grouped.length} {grouped.length === 1 ? "maker" : "makers"}
+              </span>
+            </div>
+            <p className="mt-2 text-[13px] leading-6 text-slate-500">{group.description}</p>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {grouped.map((tool) => (
+                <ToolCard key={tool.slug} tool={tool} />
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}

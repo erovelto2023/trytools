@@ -10,6 +10,20 @@ import { PasswordGenerator } from "./SecurityTools";
 import { QrCodeGenerator } from "./GeneratorTools";
 import { AdventureGameStudio } from "./GameTools";
 import { ClickCampaigns } from "./MarketingTools";
+import WordSearchMaker from "./WordSearchMaker";
+import CrosswordMaker from "./CrosswordMaker";
+import DoublePuzzleMaker from "./DoublePuzzleMaker";
+import FallenPhraseMaker from "./FallenPhraseMaker";
+import MathSquaresMaker from "./MathSquaresMaker";
+import LetterTilesMaker from "./LetterTilesMaker";
+import CryptogramMaker from "./CryptogramMaker";
+import NumberBlocksMaker from "./NumberBlocksMaker";
+import MassEliminationMaker from "./MassEliminationMaker";
+import DetectivePuzzleMaker from "./DetectivePuzzleMaker";
+import LogicGridMysteryMaker from "./LogicGridMysteryMaker";
+import { wordLabRegistry } from "./WordLabTools";
+import { cardRegistry } from "./CardTools";
+import { boardRegistry } from "./BoardTools";
 
 const registry: Record<string, ComponentType> = {
   "word-counter": WordCounter,
@@ -34,6 +48,20 @@ const registry: Record<string, ComponentType> = {
   "image-to-base64": ImageToBase64,
   "password-generator": PasswordGenerator,
   "qr-code": QrCodeGenerator,
+  "word-search-maker": WordSearchMaker,
+  "crossword-maker": CrosswordMaker,
+  "double-puzzle-maker": DoublePuzzleMaker,
+  "fallen-phrase-maker": FallenPhraseMaker,
+  "math-squares-maker": MathSquaresMaker,
+  "letter-tiles-maker": LetterTilesMaker,
+  "cryptogram-maker": CryptogramMaker,
+  "number-blocks-maker": NumberBlocksMaker,
+  "mass-deduction-book-maker": MassEliminationMaker,
+  "detective-puzzle-maker": DetectivePuzzleMaker,
+  "logic-grid-mystery-maker": LogicGridMysteryMaker,
+  ...wordLabRegistry,
+  ...cardRegistry,
+  ...boardRegistry,
   "adventure-game-studio": AdventureGameStudio,
   clickcampaigns: ClickCampaigns,
 };

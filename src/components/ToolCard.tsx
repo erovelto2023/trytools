@@ -22,7 +22,7 @@ export default function ToolCard({ tool }: { tool: Tool }) {
       <p className="mt-1.5 line-clamp-2 text-[13px] leading-5 text-slate-500">{tool.description}</p>
       <div className="mt-4 flex flex-wrap items-center gap-1.5">
         <span className="inline-flex w-fit rounded-full bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-500 ring-1 ring-slate-200/70 ring-inset">
-          {tool.category}
+          {tool.puzzleGroup ?? tool.cardGroup ?? tool.boardGroup ?? tool.category}
         </span>
         {required !== "free" && (
           <span

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, SlidersHorizontal } from "lucide-react";
-import ToolCard from "@/components/ToolCard";
+import ToolLetterDirectory from "@/components/ToolLetterDirectory";
 import ToolSearchInput from "@/components/ToolSearchInput";
 import { categories, searchTools, tools } from "@/lib/tools";
 
@@ -34,8 +34,8 @@ export default async function ToolsPage({
           All {tools.length} tools, one search away
         </h1>
         <p className="mt-3 text-[15px] leading-7 text-slate-600">
-          Filter by category or search by what you need. Every tool runs locally in your browser and
-          is free to use.
+          Filter by category or search by what you need. Every tool is listed alphabetically below,
+          runs locally in your browser and is free to use.
         </p>
       </div>
 
@@ -102,11 +102,7 @@ export default async function ToolsPage({
           </p>
         </div>
       ) : (
-        <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {results.map((tool) => (
-            <ToolCard key={tool.slug} tool={tool} />
-          ))}
-        </div>
+        <ToolLetterDirectory tools={results} />
       )}
 
       <div className="mt-12 flex flex-col items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 px-6 py-5 sm:flex-row sm:items-center">

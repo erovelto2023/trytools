@@ -11,7 +11,7 @@ export default function HeroSearch() {
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
 
-  const results = useMemo(() => searchTools(query).slice(0, 5), [query]);
+  const results = useMemo(() => searchTools(query), [query]);
   const showResults = focused && query.trim().length > 0;
 
   function open(slug: string) {
@@ -52,23 +52,25 @@ export default function HeroSearch() {
               Nothing found. <button type="button" onClick={() => router.push("/tools")} className="font-medium text-brand-600">Browse all tools</button>
             </p>
           ) : (
-            results.map((tool) => (
-              <button
-                key={tool.slug}
-                type="button"
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => open(tool.slug)}
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-slate-50"
-              >
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600">
-                  <ToolIcon name={tool.icon} className="h-4 w-4" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-slate-900">{tool.name}</span>
-                  <span className="block truncate text-xs text-slate-500">{tool.category}</span>
-                </span>
-              </button>
-            ))
+            <div className="max-h-80 overflow-y-auto">
+              {results.map((tool) => (
+                <button
+                  key={tool.slug}
+                  type="button"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => open(tool.slug)}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-slate-50"
+                >
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600">
+                    <ToolIcon name={tool.icon} className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-slate-900">{tool.name}</span>
+                    <span className="block truncate text-xs text-slate-500">{tool.category}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
           )}
         </div>
       )}

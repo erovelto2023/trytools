@@ -1,3 +1,14 @@
+import { WORD_LAB_TOOLS } from "./wordlab/catalog";
+import { CARD_TOOLS } from "./cards/catalog";
+import { BOARD_TOOLS } from "./boards/catalog";
+import { puzzleGroupFor, type PuzzleGroup } from "./puzzleGroups";
+import type { CardGroup } from "./cardGroups";
+import type { BoardGroup } from "./boardGroups";
+
+export type { PuzzleGroup } from "./puzzleGroups";
+export type { CardGroup } from "./cardGroups";
+export type { BoardGroup } from "./boardGroups";
+
 export type ToolCategory =
   | "Text"
   | "Developer"
@@ -7,6 +18,9 @@ export type ToolCategory =
   | "Security"
   | "Generators"
   | "Games"
+  | "Puzzles"
+  | "Cards"
+  | "Boards"
   | "Marketing";
 
 export type Tool = {
@@ -17,6 +31,12 @@ export type Tool = {
   category: ToolCategory;
   icon: string;
   keywords: string[];
+  /** The grouping used by the Puzzles category page. */
+  puzzleGroup?: PuzzleGroup;
+  /** The five-collection grouping used by the Cards category page. */
+  cardGroup?: CardGroup;
+  /** The four-collection grouping used by the Boards category page. */
+  boardGroup?: BoardGroup;
   popular?: boolean;
 };
 
@@ -68,6 +88,25 @@ export const categories: { name: ToolCategory; slug: string; description: string
     slug: "games",
     description: "Build and play point-and-click adventures in the browser.",
     icon: "Gamepad2",
+  },
+  {
+    name: "Puzzles",
+    slug: "puzzles",
+    description:
+      "Printable word, number, logic, visual, brain-teaser and adventure puzzle makers.",
+    icon: "Puzzle",
+  },
+  {
+    name: "Cards",
+    slug: "cards",
+    description: "Printable game cards, playing decks, oracle cards and study cards.",
+    icon: "Shapes",
+  },
+  {
+    name: "Boards",
+    slug: "boards",
+    description: "Printable bingo, race, adventure, strategy, quiz and challenge boards.",
+    icon: "LayoutGrid",
   },
   {
     name: "Marketing",
@@ -308,6 +347,243 @@ export const tools: Tool[] = [
     popular: true,
   },
   {
+    slug: "word-search-maker",
+    puzzleGroup: puzzleGroupFor("word-search-maker"),
+    name: "Word Search Maker",
+    description: "Build printable word search puzzles, answer keys and puzzle books.",
+    about:
+      "Design a word search at any grid size, in any of eight print sizes from 5×6 to A4. Place words across, down, diagonally and backwards, then download a print-ready PDF with a solution page where every answer is circled or highlighted in colour. Save word lists, keep finished puzzles in your library, and assemble multi-page puzzle books with covers, title pages, a table of contents, decorative colouring pages, background art and watermarks. Everything is generated in your browser — nothing is uploaded.",
+    category: "Puzzles",
+    icon: "Puzzle",
+    keywords: [
+      "word search",
+      "wordsearch maker",
+      "puzzle generator",
+      "printable puzzle",
+      "answer key",
+      "puzzle book",
+      "kdp interior",
+      "word list",
+    ],
+    popular: true,
+  },
+  {
+    slug: "crossword-maker",
+    puzzleGroup: puzzleGroupFor("crossword-maker"),
+    name: "Crossword Maker",
+    description: "Build printable crossword puzzles, answer keys and puzzle books.",
+    about:
+      "Turn a list of words and clues into a proper interlocking crossword, in any of eight print sizes from 5×6 to A4. Every answer gets an Across or Down number, clues sit under the grid, and a matching answer key comes with it. Save word and clue lists, keep finished crosswords in your library, and assemble multi-page puzzle books with covers, title pages, a table of contents, decorative colouring pages, background art and watermarks. Everything is generated in your browser — nothing is uploaded.",
+    category: "Puzzles",
+    icon: "Grid3x3",
+    keywords: [
+      "crossword",
+      "crossword maker",
+      "crossword puzzle generator",
+      "printable crossword",
+      "crossword book",
+      "answer key",
+      "puzzle book",
+      "kdp interior",
+    ],
+    popular: true,
+  },
+  {
+    slug: "double-puzzle-maker",
+    puzzleGroup: puzzleGroupFor("double-puzzle-maker"),
+    name: "Double Puzzle Maker",
+    description: "Turn words into double puzzles where circled letters spell a secret phrase.",
+    about:
+      "Scramble each word in your list, then let one circled letter per word fill a numbered blank in the final phrase. Solvers unscramble the words to reveal the secret answer, and a matching solution page shows every word and the completed phrase. Print in any of eight page sizes from 5×6 to A4 with clue hints, save word lists and puzzles, and assemble puzzle books with covers, title pages, contents, decorative pages, background art and watermarks. Everything is generated in your browser — nothing is uploaded.",
+    category: "Puzzles",
+    icon: "Shapes",
+    keywords: [
+      "double puzzle",
+      "double puzzle maker",
+      "scrambled words",
+      "word scramble",
+      "secret phrase",
+      "printable puzzle",
+      "answer key",
+      "puzzle book",
+      "kdp interior",
+    ],
+    popular: true,
+  },
+  {
+    slug: "fallen-phrase-maker",
+    puzzleGroup: puzzleGroupFor("fallen-phrase-maker"),
+    name: "Fallen Phrase Maker",
+    description: "Drop the letters into the grid to rebuild a hidden phrase.",
+    about:
+      "Type any phrase and its letters fall straight down into columns under the board. The billboard prints as empty squares — with the spaces between words as black squares, and the punctuation already in place — and every column's fallen letters wait in a pile beneath it — solvers put each letter back in the right row of its own column to rebuild the phrase. Lines wrap only between words, so a word is never cut across two rows. Add a few pre-filled hint letters to ease beginners in, choose how many columns the board has, and print a solution page with the completed grid. Eight page sizes from 5×6 to A4 come with borders, palettes, fonts, header art, watermarks and background images. Save phrase lists, keep puzzles in your library, and assemble puzzle books with covers, contents and decorative pages. Everything is generated in your browser — nothing is uploaded.",
+    category: "Puzzles",
+    icon: "ArrowDownToLine",
+    keywords: [
+      "fallen phrase",
+      "fallen phrases",
+      "fallen phrase maker",
+      "letter drop puzzle",
+      "hidden phrase",
+      "rebuild the phrase",
+      "printable puzzle",
+      "answer key",
+      "puzzle book",
+    ],
+    popular: true,
+  },
+  {
+    slug: "math-squares-maker",
+    puzzleGroup: puzzleGroupFor("math-squares-maker"),
+    name: "Math Squares Maker",
+    description: "Build printable math square puzzles where every row and column is an equation.",
+    about:
+      "Each row and column is an equation read from left to right, and its total is printed at the end of the line. Choose a size from 3×3 to 10×10, a number range (digits 1–9 by default), which operators to use — addition, subtraction, multiplication and division, with addition always available as a fallback — and how many squares are pre-filled as clues. Eight page sizes from 5×6 to A4 come with borders, palettes, fonts, header art, watermarks and background images, and the download includes an answer key. Save number sets and puzzles, and assemble puzzle books with covers, contents, decorative pages and linked puzzle and solution pages. Everything is generated in your browser — nothing is uploaded.",
+    category: "Puzzles",
+    icon: "Grid2x2",
+    keywords: [
+      "math squares",
+      "math square puzzle",
+      "math puzzle maker",
+      "number puzzle",
+      "addition squares",
+      "arithmetic worksheet",
+      "printable math puzzle",
+      "answer key",
+      "puzzle book",
+    ],
+  },
+  {
+    slug: "letter-tiles-maker",
+    puzzleGroup: puzzleGroupFor("letter-tiles-maker"),
+    name: "Letter Tiles Maker",
+    description: "Cut any message into letter tiles, scramble them and print a reorder-the-tiles puzzle.",
+    about:
+      "Your message is cut into tiles of two, three or four characters and shuffled, and solvers rearrange the tiles to rebuild it — every tile stays whole, so the letters inside one are always in the right order. Optional blank tiles below the puzzle give students somewhere to write the finished message, and a matching solution page prints the tiles in order with the completed phrase. Eight page sizes from 5×6 to A4 come with borders, palettes, fonts, header art, watermarks and background images. Save phrase lists, keep puzzles in your library, and assemble puzzle books with covers, contents, decorative pages and linked puzzle and solution pages. Everything is generated in your browser — nothing is uploaded.",
+    category: "Puzzles",
+    icon: "Blocks",
+    keywords: [
+      "letter tiles",
+      "letter tile puzzle",
+      "scrambled message",
+      "sentence scramble",
+      "tile puzzle maker",
+      "word tiles",
+      "printable puzzle",
+      "answer key",
+      "puzzle book",
+    ],
+  },
+  {
+    slug: "cryptogram-maker",
+    puzzleGroup: puzzleGroupFor("cryptogram-maker"),
+    name: "Cryptogram Maker",
+    description: "Turn any message into a cryptogram with number or letter substitutions and an answer key.",
+    about:
+      "Each letter of the message is replaced by a number or a different letter, and solvers write the decoded message under each symbol. A few letters can be given away to give the solver a head start, and a matching solution page prints the message and the full substitution key. Eight page sizes from 5×6 to A4 come with borders, palettes, fonts, header art, watermarks and background images. Save message lists, keep puzzles in your library, and assemble puzzle books with covers, contents, decorative pages and linked puzzle and solution pages. Everything is generated in your browser — nothing is uploaded.",
+    category: "Puzzles",
+    icon: "KeyRound",
+    keywords: [
+      "cryptogram",
+      "cryptogram puzzle",
+      "cipher puzzle",
+      "secret code",
+      "decode the message",
+      "substitution cipher",
+      "number code",
+      "printable puzzle",
+      "answer key",
+      "puzzle book",
+    ],
+  },
+  {
+    slug: "number-blocks-maker",
+    puzzleGroup: puzzleGroupFor("number-blocks-maker"),
+    name: "Number Blocks Maker",
+    description: "Build number-block grids where every row and column adds up to its printed total.",
+    about:
+      "Choose a grid from 3×3 to 10×10 and a number range, and every cell is filled with a number from that range. A few cells are shown to start and the rest stay blank, while the totals to the right of each row and below each column let solvers work out the missing numbers. Eight page sizes from 5×6 to A4 come with borders, palettes, fonts, header art, watermarks and background images. Print a PDF with a solution page, keep puzzles in your library, and assemble puzzle books with covers, contents, decorative pages and linked puzzle and solution pages. Everything is generated in your browser — nothing is uploaded.",
+    category: "Puzzles",
+    icon: "Grid3x3",
+    keywords: [
+      "number blocks",
+      "number grid",
+      "number puzzle",
+      "row sums",
+      "column sums",
+      "addition puzzle",
+      "missing numbers",
+      "printable math puzzle",
+      "answer key",
+      "puzzle book",
+    ],
+  },
+  {
+    slug: "mass-deduction-book-maker",
+    puzzleGroup: puzzleGroupFor("mass-deduction-book-maker"),
+    name: "Mass Elimination Mystery Book Maker",
+    description: "Build one mystery book with a long first-name register, page-and-chapter clues and one verified answer.",
+    about:
+      "Create a printable mass-elimination mystery book. The register is a dense continuous run of first names across virtual pages and chapters, with page numbers and facing-page relationships built into the puzzle. The generator writes a book-specific set of 18 to 30 questions using name characteristics, page details, proximity, chapter references and external knowledge, then validates that every question is true for the answer and that exactly one name survives. Export a print-ready interior with the complete register, a separate answer key and a rule-out audit. A new seed produces a new register, answer and question set.",
+    category: "Puzzles",
+    icon: "Users",
+    keywords: [
+      "mass elimination mystery",
+      "cross off names",
+      "name register puzzle",
+      "page clue puzzle",
+      "whodunit book",
+      "murder mystery book",
+      "elimination puzzle",
+      "puzzle book generator",
+      "answer key",
+      "kdp interior",
+    ],
+  },
+  {
+    slug: "logic-grid-mystery-maker",
+    puzzleGroup: puzzleGroupFor("logic-grid-mystery-maker"),
+    name: "Logic Grid Mystery Book Maker",
+    description: "Build solver-verified WHO / WHAT / WHERE logic-grid mystery books.",
+    about:
+      "Build a book of classic logic-grid mysteries. Each case gives five suspects, five weapons and five rooms, a set of evidence clues, a blank suspect-and-weapon / suspect-and-room grid, and WHO / WHAT / WHERE answer lines. A brute-force solver rejects any case with more than one solution. Export a print-ready interior with weapon cards, clues, grids and a separate answer key. Everything runs in your browser.",
+    category: "Puzzles",
+    icon: "Grid3x3",
+    keywords: [
+      "logic grid",
+      "logic puzzle book",
+      "who what where",
+      "murder mystery puzzle",
+      "suspects weapons rooms",
+      "deduction grid",
+      "printable logic puzzle",
+      "answer key",
+      "puzzle book generator",
+    ],
+  },
+  {
+    slug: "detective-puzzle-maker",
+    puzzleGroup: puzzleGroupFor("detective-puzzle-maker"),
+    name: "Illustrated Case File Maker",
+    description: "Generate illustrated detective case pages with portraits, clues and answer lines.",
+    about:
+      "Build a complete detective puzzle from a verified deduction engine. Choose the investigation type, difficulty, candidate count and clue count, or start with the five-part Blackwood case preset. The illustrated case-file edition gives every investigation a nine-person cast with portraits, witness statements, an illustrative scene reference, a blank attribute grid and an answer line. Every clue is tested against the full candidate roster and a section is rejected unless exactly one candidate remains. Add cases to a chaptered puzzle book, review the elimination proof and answer key, then export a print-ready interior, a separate answer key, an editable manuscript or your candidate data as CSV. Everything is generated in your browser.",
+    category: "Puzzles",
+    icon: "Fingerprint",
+    keywords: [
+      "detective puzzle",
+      "detective puzzle generator",
+      "illustrated puzzle book",
+      "case file puzzle",
+      "murder mystery puzzle",
+      "deduction puzzle",
+      "logic puzzle book",
+      "puzzle book",
+      "answer key",
+      "printable detective game",
+    ],
+  },
+  {
     slug: "adventure-game-studio",
     name: "Adventure Game Studio",
     description: "Build and play point-and-click adventure games — no code, no install.",
@@ -342,10 +618,61 @@ export const tools: Tool[] = [
       "book studio",
     ],
   },
+  ...WORD_LAB_TOOLS.map((tool) => ({
+    slug: tool.slug,
+    name: tool.name,
+    description: tool.description,
+    about: tool.about,
+    category: tool.category,
+    puzzleGroup: tool.puzzleGroup,
+    icon: tool.icon,
+    keywords: tool.keywords,
+  })),
+  ...CARD_TOOLS.map((tool) => ({
+    slug: tool.slug,
+    name: tool.name,
+    description: tool.description,
+    about: tool.about,
+    category: tool.category,
+    cardGroup: tool.cardGroup,
+    icon: tool.icon,
+    keywords: tool.keywords,
+  })),
+  ...BOARD_TOOLS.map((tool) => ({
+    slug: tool.slug,
+    name: tool.name,
+    description: tool.description,
+    about: tool.about,
+    category: tool.category,
+    boardGroup: tool.boardGroup,
+    icon: tool.icon,
+    keywords: tool.keywords,
+  })),
 ];
 
 export function getTool(slug: string): Tool | undefined {
   return tools.find((tool) => tool.slug === slug);
+}
+
+/** Puzzle tools in one collection, sorted alphabetically by display name. */
+export function puzzleToolsByGroup(group: PuzzleGroup, source: Tool[] = tools): Tool[] {
+  return source
+    .filter((tool) => tool.puzzleGroup === group)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Card tools in one collection, sorted alphabetically by display name. */
+export function cardToolsByGroup(group: CardGroup, source: Tool[] = tools): Tool[] {
+  return source
+    .filter((tool) => tool.cardGroup === group)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Board tools in one collection, sorted alphabetically by display name. */
+export function boardToolsByGroup(group: BoardGroup, source: Tool[] = tools): Tool[] {
+  return source
+    .filter((tool) => tool.boardGroup === group)
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function categorySlug(name: string): string {
@@ -362,9 +689,14 @@ export function searchTools(query: string): Tool[] {
 
   return tools.filter((tool) => {
     const haystack = [
+      tool.slug,
       tool.name,
       tool.description,
+      tool.about,
       tool.category,
+      tool.puzzleGroup,
+      tool.cardGroup,
+      tool.boardGroup,
       ...tool.keywords,
     ]
       .join(" ")

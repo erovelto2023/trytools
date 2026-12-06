@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import PuzzleGroupSections from "@/components/PuzzleGroupSections";
+import CardGroupSections from "@/components/CardGroupSections";
+import BoardGroupSections from "@/components/BoardGroupSections";
 import ToolCard from "@/components/ToolCard";
 import { ToolIcon } from "@/components/ToolIcon";
 import { categories, getCategoryBySlug, tools } from "@/lib/tools";
@@ -47,11 +50,19 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         </div>
       </div>
 
-      <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {categoryTools.map((tool) => (
-          <ToolCard key={tool.slug} tool={tool} />
-        ))}
-      </div>
+      {category.name === "Puzzles" ? (
+        <PuzzleGroupSections tools={categoryTools} />
+      ) : category.name === "Cards" ? (
+        <CardGroupSections tools={categoryTools} />
+      ) : category.name === "Boards" ? (
+        <BoardGroupSections tools={categoryTools} />
+      ) : (
+        <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {categoryTools.map((tool) => (
+            <ToolCard key={tool.slug} tool={tool} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
