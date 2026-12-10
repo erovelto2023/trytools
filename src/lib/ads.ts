@@ -1,7 +1,6 @@
 import { safeDb } from "./mongodb";
 import { AdSettings, Advertisement, type AdSettingsDoc, type AdvertisementDoc } from "./models";
 import {
-  AD_PLACEMENTS,
   startOfUtcDay,
   type AdDurationMonths,
   type AdPlacement,
@@ -95,9 +94,10 @@ function toPublicAdvertisement(doc: AdvertisementDoc & { _id: unknown }): Public
 /** Ads that are paid, in date range, and use this placement or both placements. */
 function liveFilter(placement: "floating" | "inline") {
   const today = startOfUtcDay();
-  const placements: AdPlacement[] = AD_PLACEMENTS.filter(
-    (value) => value === placement || value === "both"
-  );
+  // Written out as literal values so the database filter keeps the exact
+  // placement type, not a plain string array.
+  const placements: ("floating" | "inline" | "both")[] =
+    placement === "floating" ? ["floating", "both"] : ["inline", "both"];
   return {
     active: true,
     paid: true,
