@@ -1,5 +1,6 @@
 import { Schema, model, models, type Model } from "mongoose";
 import { PLAN_IDS, type PlanId, type PlanStatus } from "./plans";
+import type { AdPlacement } from "./ad-constants";
 
 export type UserRole = "user" | "admin";
 
@@ -102,6 +103,76 @@ const AffiliateSchema = new Schema<AffiliateDoc>(
     active: { type: Boolean, default: true, index: true },
     priority: { type: Number, default: 0 },
     clicks: { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+
+export type AdvertisementSource = "admin" | "request";
+
+export type AdvertisementDoc = {
+  name: string;
+  title: string;
+  url: string;
+  description: string;
+  imageUrl: string;
+  ctaText: string;
+  placement: AdPlacement;
+  active: boolean;
+  paid: boolean;
+  priority: number;
+  startDate: Date;
+  endDate: Date;
+  durationMonths: number;
+  contactName: string;
+  contactEmail: string;
+  notes: string;
+  source: AdvertisementSource;
+  clicks: number;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const AdvertisementSchema = new Schema<AdvertisementDoc>(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 120 },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    url: { type: String, required: true, trim: true },
+    description: { type: String, default: "", maxlength: 300 },
+    imageUrl: { type: String, default: "" },
+    ctaText: { type: String, default: "Learn more" },
+    placement: { type: String, enum: ["floating", "inline", "both"], default: "both" },
+    active: { type: Boolean, default: false, index: true },
+    paid: { type: Boolean, default: false, index: true },
+    priority: { type: Number, default: 0 },
+    startDate: { type: Date, required: true, index: true },
+    endDate: { type: Date, required: true, index: true },
+    durationMonths: { type: Number, default: 1, min: 1, max: 12 },
+    contactName: { type: String, default: "", maxlength: 120 },
+    contactEmail: { type: String, default: "", lowercase: true, trim: true, maxlength: 200 },
+    notes: { type: String, default: "", maxlength: 2000 },
+    source: { type: String, enum: ["admin", "request"], default: "admin" },
+    clicks: { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+
+AdvertisementSchema.index({ active: 1, paid: 1, startDate: 1, endDate: 1 });
+
+export type AdSettingsDoc = {
+  key: string;
+  checkoutLinks: Record<string, string>;
+  fallbackCheckoutUrl: string;
+  contactEmail: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const AdSettingsSchema = new Schema<AdSettingsDoc>(
+  {
+    key: { type: String, required: true, unique: true, index: true },
+    checkoutLinks: { type: Schema.Types.Mixed, default: {} },
+    fallbackCheckoutUrl: { type: String, default: "" },
+    contactEmail: { type: String, default: "", lowercase: true, trim: true, maxlength: 200 },
   },
   { timestamps: true }
 );
@@ -448,6 +519,13 @@ export const Post: Model<PostDoc> =
 export const Affiliate: Model<AffiliateDoc> =
   (models.Affiliate as Model<AffiliateDoc>) || model<AffiliateDoc>("Affiliate", AffiliateSchema);
 
+export const Advertisement: Model<AdvertisementDoc> =
+  (models.Advertisement as Model<AdvertisementDoc>) ||
+  model<AdvertisementDoc>("Advertisement", AdvertisementSchema);
+
+export const AdSettings: Model<AdSettingsDoc> =
+  (models.AdSettings as Model<AdSettingsDoc>) || model<AdSettingsDoc>("AdSettings", AdSettingsSchema);
+
 export const BillingEvent: Model<BillingEventDoc> =
   (models.BillingEvent as Model<BillingEventDoc>) ||
   model<BillingEventDoc>("BillingEvent", BillingEventSchema);
@@ -725,3 +803,90 @@ const WordLabPuzzleSchema = new Schema<WordLabPuzzleDoc>(
 export const WordLabPuzzle: Model<WordLabPuzzleDoc> =
   (models.WordLabPuzzle as Model<WordLabPuzzleDoc>) ||
   model<WordLabPuzzleDoc>("WordLabPuzzle", WordLabPuzzleSchema);
+
+export type LandingPageDoc = {
+  title: string;
+  slug: string;
+  status: "draft" | "published";
+  mode: "builder" | "html";
+  blocks: unknown[];
+  html: string;
+  headCode: string;
+  bodyCode: string;
+  metaTitle: string;
+  metaDescription: string;
+  ogImage: string;
+  theme: "light" | "dark";
+  accent: string;
+  noindex: boolean;
+  views: number;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const LandingPageSchema = new Schema<LandingPageDoc>(
+  {
+    title: { type: String, default: "", trim: true, maxlength: 160 },
+    slug: { type: String, required: true, unique: true, index: true, trim: true, maxlength: 80 },
+    status: { type: String, enum: ["draft", "published"], default: "draft", index: true },
+    mode: { type: String, enum: ["builder", "html"], default: "builder" },
+    blocks: { type: Schema.Types.Mixed, default: [] },
+    html: { type: String, default: "" },
+    headCode: { type: String, default: "" },
+    bodyCode: { type: String, default: "" },
+    metaTitle: { type: String, default: "", maxlength: 160 },
+    metaDescription: { type: String, default: "", maxlength: 320 },
+    ogImage: { type: String, default: "", maxlength: 600 },
+    theme: { type: String, enum: ["light", "dark"], default: "light" },
+    accent: { type: String, default: "#4f46e5", maxlength: 20 },
+    noindex: { type: Boolean, default: false },
+    views: { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+
+LandingPageSchema.index({ updatedAt: -1 });
+
+export const LandingPage: Model<LandingPageDoc> =
+  (models.LandingPage as Model<LandingPageDoc>) ||
+  model<LandingPageDoc>("LandingPage", LandingPageSchema);
+
+export type PageImageDoc = {
+  fileName: string;
+  contentType: string;
+  size: number;
+  data: Buffer;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const PageImageSchema = new Schema<PageImageDoc>(
+  {
+    fileName: { type: String, default: "image", maxlength: 160 },
+    contentType: { type: String, required: true, maxlength: 80 },
+    size: { type: Number, default: 0 },
+    data: { type: Buffer, required: true },
+  },
+  { timestamps: true }
+);
+
+export const PageImage: Model<PageImageDoc> =
+  (models.PageImage as Model<PageImageDoc>) || model<PageImageDoc>("PageImage", PageImageSchema);
+
+export type ToolAccessDoc = {
+  key: string;
+  access: Record<string, string[]>;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const ToolAccessSchema = new Schema<ToolAccessDoc>(
+  {
+    key: { type: String, required: true, unique: true, index: true },
+    access: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+export const ToolAccess: Model<ToolAccessDoc> =
+  (models.ToolAccess as Model<ToolAccessDoc>) || model<ToolAccessDoc>("ToolAccess", ToolAccessSchema);

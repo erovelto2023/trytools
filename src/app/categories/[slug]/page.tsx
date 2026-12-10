@@ -8,6 +8,7 @@ import BoardGroupSections from "@/components/BoardGroupSections";
 import ToolCard from "@/components/ToolCard";
 import { ToolIcon } from "@/components/ToolIcon";
 import { categories, getCategoryBySlug, tools } from "@/lib/tools";
+import { accessFor, getToolAccessMap } from "@/lib/tool-access";
 
 export function generateStaticParams() {
   return categories.map((category) => ({ slug: category.slug }));
@@ -33,6 +34,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   if (!category) notFound();
 
   const categoryTools = tools.filter((tool) => tool.category === category.name);
+  const accessMap = await getToolAccessMap();
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-12 sm:px-6">
@@ -51,15 +53,15 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       </div>
 
       {category.name === "Puzzles" ? (
-        <PuzzleGroupSections tools={categoryTools} />
+        <PuzzleGroupSections tools={categoryTools} accessMap={accessMap} />
       ) : category.name === "Cards" ? (
-        <CardGroupSections tools={categoryTools} />
+        <CardGroupSections tools={categoryTools} accessMap={accessMap} />
       ) : category.name === "Boards" ? (
-        <BoardGroupSections tools={categoryTools} />
+        <BoardGroupSections tools={categoryTools} accessMap={accessMap} />
       ) : (
         <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {categoryTools.map((tool) => (
-            <ToolCard key={tool.slug} tool={tool} />
+            <ToolCard key={tool.slug} tool={tool} allowedPlans={accessFor(accessMap, tool.slug)} />
           ))}
         </div>
       )}

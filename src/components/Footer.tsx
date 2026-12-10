@@ -26,8 +26,8 @@ export default function Footer() {
               />
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-6 text-slate-500">
-              Free, fast browser tools for the small jobs that slow you down. No installs, no uploads,
-              no nonsense.
+              Fast browser tools for the small jobs that slow you down. No installs, no uploads, no
+              nonsense. Free tools, plus Pro and Premium.
             </p>
             <ul className="mt-5 flex items-center gap-2.5">
               {socials.map(({ label, href, Icon }) => (
@@ -97,6 +97,11 @@ export default function Footer() {
               <li>
                 <Link href="/pricing" className="text-sm text-slate-600 transition hover:text-brand-600">
                   Pricing
+                </Link>
+              </li>
+              <li>
+                <Link href="/advertise" className="text-sm text-slate-600 transition hover:text-brand-600">
+                  Advertise with us
                 </Link>
               </li>
               <li>

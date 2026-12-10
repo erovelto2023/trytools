@@ -34,7 +34,7 @@ export default function AuthShell({
             {[
               { icon: Zap, text: "22 browser tools, no installs" },
               { icon: Lock, text: "Files never leave your device" },
-              { icon: Check, text: "Free forever, no card required" },
+              { icon: Check, text: "Free account, no card required" },
             ].map((item) => (
               <li key={item.text} className="flex items-center gap-2.5">
                 <span className="grid h-6 w-6 place-items-center rounded-lg bg-white/10">

@@ -4,27 +4,41 @@ import { redirect } from "next/navigation";
 import AuthShell from "@/components/AuthShell";
 import RegisterForm from "./RegisterForm";
 import { getCurrentUser } from "@/lib/auth";
+import { checkoutUrl, isPlanId, plans, type PlanId } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Create your account" };
 
-export default async function RegisterPage() {
+export default async function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ plan?: string }>;
+}) {
+  const { plan: planParam } = await searchParams;
+  const plan: PlanId | null = isPlanId(planParam) && planParam !== "free" ? planParam : null;
+
   const user = await getCurrentUser();
-  if (user) redirect("/dashboard");
+  if (user) redirect(plan ? "/pricing" : "/dashboard");
+
+  const url = plan ? checkoutUrl(plan) : null;
 
   return (
     <AuthShell
-      title="Create your free account"
-      subtitle="A dashboard, saved favourites and the tools you use most."
+      title={plan ? `Create your account, then get ${plans[plan].name}` : "Create your free account"}
+      subtitle={
+        plan
+          ? `${plans[plan].priceLabel}. Sign up with the email you want the membership on, then finish secure checkout.`
+          : "A dashboard, saved favourites and the tools you use most."
+      }
       footer={
         <>
           Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-brand-600 hover:underline">
+          <Link href={`/login?next=${encodeURIComponent(plan ? "/pricing" : "/dashboard")}`} className="font-semibold text-brand-600 hover:underline">
             Sign in
           </Link>
         </>
       }
     >
-      <RegisterForm />
+      <RegisterForm plan={plan} checkoutUrl={url} />
     </AuthShell>
   );
 }

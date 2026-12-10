@@ -1,9 +1,16 @@
 import ToolCard from "@/components/ToolCard";
 import { CARD_GROUPS } from "@/lib/cardGroups";
 import { cardToolsByGroup, type Tool } from "@/lib/tools";
+import { accessFor, type ToolAccessMap } from "@/lib/tool-permissions";
 
 /** Renders the card-generator collections, each sorted alphabetically. */
-export default function CardGroupSections({ tools }: { tools: Tool[] }) {
+export default function CardGroupSections({
+  tools,
+  accessMap,
+}: {
+  tools: Tool[];
+  accessMap: ToolAccessMap;
+}) {
   return (
     <div className="mt-9 space-y-12">
       {CARD_GROUPS.map((group) => {
@@ -21,7 +28,7 @@ export default function CardGroupSections({ tools }: { tools: Tool[] }) {
             <p className="mt-2 text-[13px] leading-6 text-slate-500">{group.description}</p>
             <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {grouped.map((tool) => (
-                <ToolCard key={tool.slug} tool={tool} />
+                <ToolCard key={tool.slug} tool={tool} allowedPlans={accessFor(accessMap, tool.slug)} />
               ))}
             </div>
           </section>

@@ -7,12 +7,15 @@ import { getTool, popularTools, tools, type Tool } from "@/lib/tools";
 import ToolCard from "@/components/ToolCard";
 import RecentlyUsedTools from "@/components/RecentlyUsedTools";
 import { plans } from "@/lib/plans";
+import { accessFor, getToolAccessMap } from "@/lib/tool-access";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage() {
   const user = await getCurrentUserRecord();
   if (!user) redirect("/login?next=/dashboard");
+
+  const accessMap = await getToolAccessMap();
 
   const favorites = user.favorites
     .map((slug) => getTool(slug))
@@ -86,7 +89,7 @@ export default async function DashboardPage() {
           ) : (
             <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {favorites.map((tool) => (
-                <ToolCard key={tool.slug} tool={tool} />
+                <ToolCard key={tool.slug} tool={tool} allowedPlans={accessFor(accessMap, tool.slug)} />
               ))}
             </div>
           )}
@@ -101,7 +104,7 @@ export default async function DashboardPage() {
           </div>
           <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {suggestions.map((tool) => (
-              <ToolCard key={tool.slug} tool={tool} />
+              <ToolCard key={tool.slug} tool={tool} allowedPlans={accessFor(accessMap, tool.slug)} />
             ))}
           </div>
         </section>

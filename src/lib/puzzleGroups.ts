@@ -129,6 +129,7 @@ const GROUP_BY_SLUG: Record<string, PuzzleGroup> = {
   "whats-missing": "Visual & Spatial Puzzles",
   "spatial-awareness": "Visual & Spatial Puzzles",
   maze: "Visual & Spatial Puzzles",
+  "maze-maker": "Visual & Spatial Puzzles",
   "hidden-object": "Visual & Spatial Puzzles",
   "optical-illusion": "Visual & Spatial Puzzles",
   "picture-rebus": "Visual & Spatial Puzzles",

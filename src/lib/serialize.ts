@@ -1,4 +1,8 @@
-import type { AffiliateDoc, PostDoc } from "./models";
+import type { AdPlacement } from "./ad-constants";
+import { formatDateInput } from "./ad-constants";
+import type { AdvertisementDoc, AffiliateDoc, LandingPageDoc, PostDoc } from "./models";
+import { adStatus, type AdStatus } from "./ads";
+import { DEFAULT_ACCENT, sanitizeBlocks, type AdminPage } from "./pages";
 
 type WithId = { _id: unknown };
 
@@ -32,6 +36,30 @@ export type AdminPost = {
   updatedAt: string;
 };
 
+export type AdminAdvertisement = {
+  id: string;
+  name: string;
+  title: string;
+  url: string;
+  description: string;
+  imageUrl: string;
+  ctaText: string;
+  placement: AdPlacement;
+  active: boolean;
+  paid: boolean;
+  priority: number;
+  startDate: string;
+  endDate: string;
+  durationMonths: number;
+  contactName: string;
+  contactEmail: string;
+  notes: string;
+  source: "admin" | "request";
+  clicks: number;
+  status: AdStatus;
+  createdAt: string;
+};
+
 export function serializeAffiliate(doc: WithId & AffiliateDoc): AdminAffiliate {
   return {
     id: String(doc._id),
@@ -63,5 +91,54 @@ export function serializePost(doc: WithId & PostDoc): AdminPost {
     views: doc.views ?? 0,
     createdAt: (doc.createdAt ?? new Date()).toISOString(),
     updatedAt: (doc.updatedAt ?? doc.createdAt ?? new Date()).toISOString(),
+  };
+}
+
+export function serializePage(doc: WithId & LandingPageDoc): AdminPage {
+  return {
+    id: String(doc._id),
+    title: doc.title ?? "",
+    slug: doc.slug ?? "",
+    status: doc.status === "published" ? "published" : "draft",
+    mode: doc.mode === "html" ? "html" : "builder",
+    blocks: sanitizeBlocks(doc.blocks),
+    html: doc.html ?? "",
+    headCode: doc.headCode ?? "",
+    bodyCode: doc.bodyCode ?? "",
+    metaTitle: doc.metaTitle ?? "",
+    metaDescription: doc.metaDescription ?? "",
+    ogImage: doc.ogImage ?? "",
+    theme: doc.theme === "dark" ? "dark" : "light",
+    accent: doc.accent || DEFAULT_ACCENT,
+    noindex: Boolean(doc.noindex),
+    views: doc.views ?? 0,
+    createdAt: (doc.createdAt ?? new Date()).toISOString(),
+    updatedAt: (doc.updatedAt ?? doc.createdAt ?? new Date()).toISOString(),
+  };
+}
+
+export function serializeAdvertisement(doc: WithId & AdvertisementDoc): AdminAdvertisement {
+  return {
+    id: String(doc._id),
+    name: doc.name,
+    title: doc.title,
+    url: doc.url,
+    description: doc.description ?? "",
+    imageUrl: doc.imageUrl ?? "",
+    ctaText: doc.ctaText ?? "Learn more",
+    placement: doc.placement ?? "both",
+    active: Boolean(doc.active),
+    paid: Boolean(doc.paid),
+    priority: doc.priority ?? 0,
+    startDate: formatDateInput(doc.startDate),
+    endDate: formatDateInput(doc.endDate),
+    durationMonths: doc.durationMonths ?? 1,
+    contactName: doc.contactName ?? "",
+    contactEmail: doc.contactEmail ?? "",
+    notes: doc.notes ?? "",
+    source: doc.source === "request" ? "request" : "admin",
+    clicks: doc.clicks ?? 0,
+    status: adStatus(doc),
+    createdAt: (doc.createdAt ?? new Date()).toISOString(),
   };
 }

@@ -9,9 +9,11 @@ const entry = (
   description: string,
   about: string,
   icon: string,
-  keywords: string[]
+  keywords: string[],
+  /** Use when the page address differs from the lab name. */
+  slug?: string
 ): LabCatalogEntry => ({
-  slug: `${labSlug}-maker`,
+  slug: slug ?? `${labSlug}-maker`,
   labSlug,
   name,
   description,
@@ -167,7 +169,8 @@ const puzzleEntry = (
   name: string,
   description: string,
   icon: string,
-  keywords: string[]
+  keywords: string[],
+  slug?: string
 ) =>
   entry(
     labSlug,
@@ -175,7 +178,8 @@ const puzzleEntry = (
     description,
     `${description} Every puzzle is generated in your browser with a full answer key, then printed on eight page sizes with borders, palettes, fonts, header art, watermarks and background images. Nothing is uploaded.`,
     icon,
-    keywords
+    keywords,
+    slug
   );
 
 /** Number, logic and visual puzzle makers that share the same studio and PDF pipeline. */
@@ -215,7 +219,7 @@ WORD_LAB_TOOLS.push(
   puzzleEntry("scheduling", "Scheduling Logic Maker", "Fit activities into a timetable from scheduling clues.", "Clock", ["scheduling", "timetable puzzle", "logic puzzle", "deduction"]),
   puzzleEntry("island-bridge", "Island and Bridge Maker", "Count the bridges on an island map and spot the odd-degree islands.", "Link2", ["island bridge", "bridge counting", "odd degree", "graph puzzle", "logic puzzle"]),
   puzzleEntry("deductive-reasoning", "Deductive Reasoning Maker", "A mixed set of short deduction questions.", "Brain", ["deductive reasoning", "logic questions", "brain teaser", "worksheet"]),
-  puzzleEntry("maze", "Maze Maker", "Generate a printable maze with a solved route.", "Blocks", ["maze", "maze maker", "printable maze", "path puzzle"]),
+  puzzleEntry("maze", "Grid Maze Maker", "Generate a printable square maze with a solved route.", "Blocks", ["grid maze", "square maze", "printable maze", "path puzzle"], "grid-maze-maker"),
   puzzleEntry("spot-difference", "Spot the Difference Maker", "Two nearly identical scenes with differences to find.", "Search", ["spot the difference", "picture puzzle", "visual puzzle", "worksheet"]),
   puzzleEntry("hidden-object", "Hidden Object Maker", "A busy scene with objects hidden among the shapes.", "Search", ["hidden object", "seek and find", "picture puzzle", "visual puzzle"]),
   puzzleEntry("picture-matching", "Picture Matching Maker", "Match pairs of shape pictures in a shuffled set.", "Shapes", ["picture matching", "matching pairs", "visual puzzle", "worksheet"]),

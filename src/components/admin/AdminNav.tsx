@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, CreditCard, FileText, Inbox, LayoutDashboard, Megaphone, Users } from "lucide-react";
+import { ArrowUpRight, CreditCard, FileText, Inbox, LayoutDashboard, LayoutTemplate, Megaphone, Users, Wrench } from "lucide-react";
 
 const items = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/admin/blog", label: "Blog posts", icon: FileText, exact: false },
   { href: "/admin/affiliates", label: "Affiliates", icon: Megaphone, exact: false },
+  { href: "/admin/ads", label: "Ads", icon: Megaphone, exact: false },
+  { href: "/admin/pages", label: "Pages", icon: LayoutTemplate, exact: false },
+  { href: "/admin/tools", label: "Tools", icon: Wrench, exact: false },
   { href: "/admin/users", label: "Users", icon: Users, exact: false },
   { href: "/admin/requests", label: "Requests", icon: Inbox, exact: false },
   { href: "/admin/plans", label: "Plans", icon: CreditCard, exact: false },

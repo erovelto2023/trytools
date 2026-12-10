@@ -1,5 +1,22 @@
 import type { LabShape, LabTone, LabToolConfig } from "../types";
 import { figure, makeRandom, sheet, table, text } from "../sheet";
+import {
+  DOT_SEQUENCES,
+  DOT_SHAPES,
+  DOT_SIZES,
+  MAX_DOTS,
+  MIN_DOTS,
+  UPLOAD_SHAPE_ID,
+  dotsInstruction,
+  dotSequenceFor,
+  dotSizeFor,
+  dotsAnswerShapes,
+  dotsPuzzleShapes,
+  fitWith,
+  planDots,
+} from "../dots";
+import { decodeTrace } from "../trace";
+import { designShapes, parseDotDesign } from "../stickers";
 
 type Point = [number, number];
 
@@ -76,126 +93,92 @@ function mirrorShapes(shapes: LabShape[]): LabShape[] {
 
 /* ------------------------------------------------------------------ dots */
 
-const PICTURES: Record<string, Point[]> = {
-  star: Array.from({ length: 10 }, (_, index) => {
-    const angle = (-90 + index * 36) * (Math.PI / 180);
-    const radius = index % 2 === 0 ? 38 : 17;
-    return [50 + Math.cos(angle) * radius, 50 + Math.sin(angle) * radius] as Point;
-  }),
-  fish: [
-    [5, 35],
-    [16, 50],
-    [30, 35],
-    [55, 30],
-    [75, 38],
-    [85, 50],
-    [75, 62],
-    [55, 70],
-    [30, 65],
-    [16, 50],
-    [5, 65],
-  ],
-  rocket: [
-    [50, 8],
-    [62, 30],
-    [62, 62],
-    [75, 78],
-    [62, 75],
-    [58, 88],
-    [50, 80],
-    [42, 88],
-    [38, 75],
-    [25, 78],
-    [38, 62],
-    [38, 30],
-  ],
-};
-
-function resample(points: Point[], count: number): Point[] {
-  const closed = [...points, points[0]];
-  const lengths: number[] = [];
-  let total = 0;
-  for (let index = 0; index < closed.length - 1; index += 1) {
-    const length = Math.hypot(closed[index + 1][0] - closed[index][0], closed[index + 1][1] - closed[index][1]);
-    lengths.push(length);
-    total += length;
-  }
-  const result: Point[] = [];
-  for (let step = 0; step < count; step += 1) {
-    let distance = (step / count) * total;
-    for (let index = 0; index < lengths.length; index += 1) {
-      if (distance <= lengths[index] || index === lengths.length - 1) {
-        const ratio = lengths[index] ? distance / lengths[index] : 0;
-        result.push([
-          closed[index][0] + (closed[index + 1][0] - closed[index][0]) * ratio,
-          closed[index][1] + (closed[index + 1][1] - closed[index][1]) * ratio,
-        ]);
-        break;
-      }
-      distance -= lengths[index];
-    }
-  }
-  return result;
-}
-
-function dotShapes(points: Point[], withLines: boolean): LabShape[] {
-  const shapes: LabShape[] = [];
-  if (withLines) {
-    shapes.push({ kind: "polygon", points, fill: "none", stroke: "accent", width: 1.4 });
-  }
-  points.forEach(([x, y], index) => {
-    shapes.push({ kind: "circle", cx: x, cy: y, r: 2.8, fill: "white", stroke: "ink", width: 0.8 });
-    shapes.push({
-      kind: "text",
-      x,
-      y: y + 0.2,
-      text: String(index + 1),
-      size: 2.6,
-      tone: "ink",
-      align: "center",
-      bold: true,
-    });
-  });
-  return shapes;
-}
-
 const connectDots: LabToolConfig = {
   slug: "connect-dots",
-  tagline: "Join the numbered dots in order to reveal a picture.",
+  tagline: "Join the numbered dots to reveal a picture.",
   instructions:
-    "Start at dot 1 and join the dots in numerical order. The last dot joins back to dot 1. Then colour or decorate the finished picture.",
+    "Start at the first dot and join the dots in order. The last dot joins back to the first. Then colour or decorate the finished picture.",
   fields: [
-    { key: "option", label: "Picture", options: [
-      { value: "star", label: "Star" },
-      { value: "fish", label: "Fish" },
-      { value: "rocket", label: "Rocket" },
-    ] },
-    { key: "number", label: "Number of dots", min: 12, max: 30, step: 1 },
+    {
+      key: "option",
+      label: "Picture",
+      options: [
+        { value: UPLOAD_SHAPE_ID, label: "Your uploaded picture" },
+        ...DOT_SHAPES.map((shape) => ({ value: shape.id, label: `${shape.label} — ${shape.level}` })),
+      ],
+      hint: "Easy shapes suit small children. Upload your own picture below to use that instead.",
+    },
+    {
+      key: "number",
+      label: "Number of dots",
+      min: MIN_DOTS,
+      max: MAX_DOTS,
+      step: 1,
+      hint: "10 to 20 for first counting, 20 to 40 for kindergarten, 40 to 80 for school age.",
+    },
+    {
+      key: "canvas",
+      label: "Build your own dots",
+      hint: "Press Auto dots to follow the picture, then drag any dot to move it. Click empty space to add a dot. Add eyes, a smile and more with the sticker buttons.",
+    },
+    { key: "option2", label: "Counting", options: DOT_SEQUENCES },
+    { key: "option3", label: "Dot size", options: DOT_SIZES },
+    { key: "option4", label: "Number size", options: DOT_SIZES },
+    { key: "flag", label: "Mark the first dot with a star", hint: "Shows children where to start." },
   ],
-  defaults: { option: "star", number: 20 },
+  defaults: { option: "star", number: 20, option2: "numbers", option3: "auto", option4: "auto", flag: true },
   examples: [
     { label: "Star", spec: { option: "star", number: 20 } },
     { label: "Fish", spec: { option: "fish", number: 22 } },
-    { label: "Rocket", spec: { option: "rocket", number: 18 } },
+    { label: "Butterfly", spec: { option: "butterfly", number: 44 } },
   ],
   build(spec) {
-    const key = PICTURES[spec.option] ? spec.option : "star";
-    const count = Math.max(12, Math.min(30, Math.round(spec.number) || 20));
-    const points = resample(PICTURES[key], count);
+    const sequence = dotSequenceFor(spec.option2);
+    const traced = decodeTrace(spec.lines);
+    const wantsUpload = spec.option === UPLOAD_SHAPE_ID;
+    const design = parseDotDesign(spec.dots);
+    const manual = design.dots.length >= 3 ? design.dots : undefined;
+    const layout = planDots({
+      picture: spec.option,
+      count: manual ? manual.length : spec.number,
+      sequence,
+      dotSize: dotSizeFor(spec.option3),
+      numberSize: dotSizeFor(spec.option4),
+      startMarker: spec.flag,
+      custom: wantsUpload && traced ? traced.points : undefined,
+      manual,
+    });
+    const art = designShapes(design);
+
+    // Inner marks of a line drawing, such as the dog's face. They sit inside
+    // the outline, so the puzzle keeps the face and the answer key shows it.
+    const marks = wantsUpload && traced && traced.details?.length ? traced.details : [];
+    const markPoints = traced ? marks.map((mark) => fitWith(traced.points, mark)) : [];
+    const whiteMarks: LabShape[] = traced && wantsUpload && traced.holes?.length
+      ? traced.holes.map((hole) => ({ kind: "polygon", points: fitWith(traced.points, hole), fill: "white", stroke: "none" }))
+      : [];
+    const faintMarks: LabShape[] = markPoints.map((points) => ({ kind: "polygon", points, fill: "soft", stroke: "none" }));
+    const inkMarks: LabShape[] = markPoints.map((points) => ({ kind: "polygon", points, fill: "ink", stroke: "none" }));
+
     return {
       puzzle: sheet([
-        figure(dotShapes(points, false), 1.6),
-        text("Join 1 to 2 to 3, and keep going until you return to 1.", { size: "small", align: "center" }),
+        figure([...faintMarks, ...whiteMarks, ...dotsPuzzleShapes(layout, spec.flag), ...art], 1),
+        text(dotsInstruction(sequence), { size: "small", align: "center" }),
       ]),
-      answer: sheet([
-        figure([...dotShapes(points, true), { kind: "text", x: 50, y: 94, text: `Finished picture: ${key}`, size: 4, tone: "ink", align: "center", bold: true }], 1.6),
-      ]),
+      answer: sheet([figure([...dotsAnswerShapes(layout), ...inkMarks, ...whiteMarks, ...art], 1)]),
       stats: [
-        { label: "Dots", value: count },
-        { label: "Picture", value: key.charAt(0).toUpperCase() + key.slice(1) },
-        { label: "Line segments", value: count },
+        { label: "Dots", value: layout.points.length },
+        { label: "Picture", value: manual ? "Your dots" : layout.shape.label },
+        {
+          label: "Sheet check",
+          value: layout.issues.length ? (layout.suggestion ? `Try ${layout.suggestion} dots` : "Needs work") : "Pass",
+        },
       ],
-      answerNote: "Answer key — the completed picture",
+      warning:
+        wantsUpload && !traced && !manual
+          ? "Add a picture, or press Auto dots after you draw dots by hand."
+          : layout.warning,
+      answerNote: "Answer key — the finished picture",
     };
   },
 };

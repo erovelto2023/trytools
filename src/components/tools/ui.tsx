@@ -60,10 +60,11 @@ export function DownloadLink({
 
 export function TextArea({
   label,
+  hint,
   mono = false,
   className = "",
   ...props
-}: TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; mono?: boolean }) {
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; hint?: string; mono?: boolean }) {
   return (
     <div>
       {label && <label className="label">{label}</label>}
@@ -73,6 +74,7 @@ export function TextArea({
           mono ? "font-mono text-[13px]" : ""
         } ${className}`}
       />
+      {hint && <p className="mt-1.5 text-[11px] text-slate-400">{hint}</p>}
     </div>
   );
 }

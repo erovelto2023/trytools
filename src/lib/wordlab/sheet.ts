@@ -92,6 +92,10 @@ export function defaultLabSpec(): LabSpec {
     text: "",
     number: 0,
     option: "",
+    option2: "",
+    option3: "",
+    option4: "",
+    dots: "",
     flag: false,
     seed: 11,
   };

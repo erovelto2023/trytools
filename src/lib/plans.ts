@@ -84,7 +84,7 @@ export const plans: Record<PlanId, Plan> = {
     priceLabel: "Free forever",
     blurb: "The everyday browser tools, with a dashboard to keep them close.",
     highlights: [
-      "14 browser tools — text, JSON, Base64, colours and more",
+      "Every free browser tool — text, JSON, puzzles and generators",
       "Save favourites to your dashboard",
       "Files never leave your device",
       "Community support",
@@ -107,7 +107,7 @@ export const plans: Record<PlanId, Plan> = {
     blurb: "The producer toolkit: image, developer and game-building tools.",
     highlights: [
       "Everything in Free",
-      "9 advanced tools — image compression and resizing, hashing, UUIDs, CSV",
+      "The Pro tools — images, hashing, UUIDs, CSV and the game studio",
       "Adventure Game Studio with HTML export",
       "20 studio projects",
       "Email support",

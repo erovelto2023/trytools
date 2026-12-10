@@ -69,6 +69,11 @@ export type LabSpec = {
   text: string;
   number: number;
   option: string;
+  option2?: string;
+  option3?: string;
+  option4?: string;
+  /** Dots and stickers placed by hand on the designer canvas, as JSON. */
+  dots?: string;
   flag: boolean;
   seed: number;
 };
@@ -79,6 +84,9 @@ export type LabField =
   | { key: "text"; label: string; placeholder?: string; hint?: string }
   | { key: "number"; label: string; min?: number; max?: number; step?: number; hint?: string }
   | { key: "option"; label: string; options: { value: string; label: string }[]; hint?: string }
+  | { key: "option2" | "option3" | "option4"; label: string; options: { value: string; label: string }[]; hint?: string }
+  | { key: "image"; label: string; hint?: string }
+  | { key: "canvas"; label: string; hint?: string }
   | { key: "flag"; label: string; hint?: string };
 
 export type LabExample = {

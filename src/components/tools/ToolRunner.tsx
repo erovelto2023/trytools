@@ -19,6 +19,8 @@ import LetterTilesMaker from "./LetterTilesMaker";
 import CryptogramMaker from "./CryptogramMaker";
 import NumberBlocksMaker from "./NumberBlocksMaker";
 import MassEliminationMaker from "./MassEliminationMaker";
+import WorksheetBuilder from "./WorksheetBuilder";
+import MazeMaker from "./MazeMaker";
 import DetectivePuzzleMaker from "./DetectivePuzzleMaker";
 import LogicGridMysteryMaker from "./LogicGridMysteryMaker";
 import { wordLabRegistry } from "./WordLabTools";
@@ -57,6 +59,8 @@ const registry: Record<string, ComponentType> = {
   "cryptogram-maker": CryptogramMaker,
   "number-blocks-maker": NumberBlocksMaker,
   "mass-deduction-book-maker": MassEliminationMaker,
+  "worksheet-builder": WorksheetBuilder,
+  "maze-maker": MazeMaker,
   "detective-puzzle-maker": DetectivePuzzleMaker,
   "logic-grid-mystery-maker": LogicGridMysteryMaker,
   ...wordLabRegistry,

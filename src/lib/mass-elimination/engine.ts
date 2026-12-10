@@ -2,8 +2,10 @@ import { hashSeed, randomFor, shuffled } from "../deduction/random";
 import {
   MASS_CLUE_COMPLEXITIES,
   MASS_CLUE_KINDS,
+  isPageOverlayKey,
   MASS_DIFFICULTIES,
   MASS_MYSTERY_TYPES,
+  MASS_THEMES,
   themeMassText,
 } from "./types";
 import type {
@@ -13,10 +15,14 @@ import type {
   MassClueKind,
   MassDifficulty,
   MassBookDesign,
+  MassCustomFont,
   MassEliminationBook,
   MassEliminationSettings,
   MassEliminationStep,
+  MassExtraBlock,
+  MassPageElement,
   MassMysteryType,
+  MassTheme,
   MassPage,
   MassQualityCheck,
 } from "./types";
@@ -27,6 +33,8 @@ const DEFAULT_MASS_BOOK_DESIGN: MassBookDesign = {
   coverStyle: "classic",
   coverTagline: "Every name is a suspect. Only one is the answer.",
   accentColor: "#9d773f",
+  bodyFont: "serif",
+  grayscale: false,
   printPreset: "digital",
   kdpBleed: true,
   pageBorder: "hairline",
@@ -43,16 +51,150 @@ const DEFAULT_MASS_BOOK_DESIGN: MassBookDesign = {
   introduction: "",
   showClueTypes: true,
   cluesHeading: "The questions",
+  cluesTitlePage: false,
+  evidenceCards: false,
+  sideCases: false,
   cluesIntro:
     "Cross off the names that fail each question. Read carefully: every question is true for the answer, and only one name survives the full set.",
   answerKeyHeading: "Answer key",
   showAudit: true,
+  showChallenge: true,
+  challengeHeading: "Challenge to the reader",
+  challengeText:
+    "Before you turn to the answer key, name the answer, the page it is printed on, and the chapter. Write the three answers below, then check the solution.",
+  showEpilogue: true,
+  epilogueHeading: "Epilogue",
+  epilogueText:
+    "The {place} case is closed, and {name} was the {noun}. The register is filed away. Somewhere in the next book, another long list of names is already waiting to be crossed out.",
+  showCaseFile: true,
+  showCastCards: false,
+  castPortraits: [],
+  caseFileHeading: "The case file",
+  caseFileText:
+    "The body of {victim} was found in {place} on {date}, and every guest in the house had a reason to lie. The investigator wrote down every name on the guest list until the pages filled. One of those names belongs to the {noun}. Cross off the names that fail each question, and the name left at the end is the answer.",
+  storyMode: false,
   backMatterHeading: "About the book",
   backMatterText:
     "This mass-elimination mystery was generated with TryTools. Every clue is true for the solution, and the final question leaves exactly one name standing.",
   showNotesPage: true,
   notesHeading: "Notes",
+  extraPages: [],
+  pageOverlays: [],
+  pageFonts: [],
 };
+
+// Earlier default text had a fixed day and time that did not match the case facts.
+const LEGACY_CASE_FILE_TEXTS = [
+  "At 9:40 on a wet Friday, the body of {victim} was found in {place}, and every guest in the house had a reason to lie. The investigator wrote down every name on the guest list until the pages filled. One of those names belongs to the {noun}. Cross off the names that fail each question, and the last name left is the answer.",
+  "At 9:40 on a wet Friday, the body of {victim} was found at {place}, and every guest in the house had a reason to lie. The investigator wrote down every name on the guest list until the pages filled. One of those names belongs to the {noun}. Cross off the names that fail each question, and the last name left is the answer.",
+];
+
+function legacyCaseFileText(text: string): string {
+  return LEGACY_CASE_FILE_TEXTS.includes(text) ? DEFAULT_MASS_BOOK_DESIGN.caseFileText : text;
+}
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const FONT_DATA = /^data:[a-z0-9.+-]+\/[a-z0-9.+-]+;base64,/i;
+
+/** Keep uploads that are font data URLs with a safe id and file name. */
+function normalizeCustomFonts(raw: unknown): MassCustomFont[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const fonts: MassCustomFont[] = [];
+  raw.slice(0, 4).forEach((font, index) => {
+    if (!font || typeof font !== "object") return;
+    const src = typeof font.src === "string" ? font.src : "";
+    if (!FONT_DATA.test(src) || src.length > 3_000_000) return;
+    let id = String(font.id ?? "")
+      .replace(/[^a-z0-9]/gi, "")
+      .slice(0, 12);
+    if (!id) id = `font${index + 1}`;
+    if (seen.has(id)) id = `${id}${index + 1}`;
+    seen.add(id);
+    const ext = /\.otf$/i.test(String(font.fileName ?? "")) ? "otf" : "ttf";
+    const name = String(font.name ?? "").trim().slice(0, 48) || `Font ${index + 1}`;
+    fonts.push({ id, name, fileName: `${id}.${ext}`, src });
+  });
+  return fonts;
+}
+
+function normalizePageElements(raw: unknown, accent: string): MassPageElement[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, 160).flatMap((element, index) => {
+    if (!element || typeof element !== "object") return [];
+    const type =
+      element.type === "image" ||
+      element.type === "line" ||
+      element.type === "box" ||
+      element.type === "names"
+        ? element.type
+        : "text";
+    const x = Math.max(0, Math.min(98, Number(element.x) || 0));
+    const y = Math.max(0, Math.min(98, Number(element.y) || 0));
+    const w = Math.max(2, Math.min(100 - x, Number(element.w) || 20));
+    const h = Math.max(0.5, Math.min(100 - y, Number(element.h) || 6));
+    const color = HEX_COLOR.test(String(element.color ?? ""))
+      ? String(element.color)
+      : type === "line"
+        ? accent
+        : "#25201a";
+    const fill = HEX_COLOR.test(String(element.fill ?? "")) ? String(element.fill) : "";
+    const borderColor = HEX_COLOR.test(String(element.borderColor ?? ""))
+      ? String(element.borderColor)
+      : type === "box"
+        ? accent
+        : "";
+    const src =
+      typeof element.src === "string" &&
+      /^data:image\/(png|jpeg);base64,/.test(element.src) &&
+      element.src.length < 4_000_000
+        ? element.src
+        : "";
+    const align =
+      element.align === "center" || element.align === "right" ? element.align : "left";
+    const valign =
+      element.valign === "middle" || element.valign === "bottom" ? element.valign : "top";
+    const fontFamily =
+      element.fontFamily === "times" ||
+      element.fontFamily === "helvetica" ||
+      element.fontFamily === "courier"
+        ? element.fontFamily
+        : undefined;
+    const highlight = HEX_COLOR.test(String(element.highlight ?? ""))
+      ? String(element.highlight)
+      : "";
+    return [
+      {
+        id: String(element.id || `element-${index + 1}`),
+        type,
+        x,
+        y,
+        w,
+        h,
+        text: String(element.text ?? "").slice(0, 4000),
+        src,
+        color,
+        fill,
+        borderColor,
+        radius: Math.max(0, Math.min(40, Number(element.radius) || 0)),
+        fontSize: Math.max(5, Math.min(96, Number(element.fontSize) || 12)),
+        bold: element.bold === true,
+        italic: element.italic === true,
+        align,
+        valign,
+        fontFamily,
+        fontId: typeof element.fontId === "string" ? element.fontId.slice(0, 12) : "",
+        lineHeight: Math.max(0.8, Math.min(3, Number(element.lineHeight) || 1.35)),
+        highlight,
+        dash:
+          element.dash === "dashed" || element.dash === "dotted" ? element.dash : "solid",
+        locked: element.locked === true,
+        opacity: Math.max(0.1, Math.min(1, Number(element.opacity) || 1)),
+        strokeWidth: Math.max(0.2, Math.min(8, Number(element.strokeWidth) || 1)),
+      },
+    ];
+  });
+}
 
 export const MASS_ELIMINATION_REFERENCES = {
   presidents: [
@@ -177,6 +319,76 @@ const GENERIC_CHAPTER_TITLES = [
   "A House Divided",
   "The Final Rehearsal",
   "The Last Word",
+  "A Change of Address",
+  "The Guest Book",
+  "A Door Left Open",
+  "The Long Corridor",
+  "A Cold Supper",
+  "The Telephone Call",
+  "A Room with No View",
+  "The Early Train",
+  "A Note in the Margin",
+  "The Last Ferry",
+  "A Shift in the Weather",
+  "The Silent Bell",
+  "A Matter of Minutes",
+  "The Second Key",
+  "A Late Reply",
+  "The Locked Drawer",
+  "A Change of Plan",
+  "The Missing Ledger",
+  "A Cry in the Hall",
+  "The Old Photograph",
+  "A Question of Honour",
+  "The Last Train",
+  "A Face in the Crowd",
+  "The Broken Clock",
+  "A Letter Unsent",
+  "The Cold Fireplace",
+  "A Name on the List",
+  "The Fourth Guest",
+  "A Room Above",
+  "The Silent Partner",
+  "A Debt Repaid",
+  "The Wrong Coat",
+  "A Matter of Taste",
+  "The Open Window",
+  "A Small Betrayal",
+  "The Missing Page",
+  "A Voice Downstairs",
+  "The Third Door",
+  "A Light in the Attic",
+  "The Unlocked Safe",
+  "A Promise Kept",
+  "The Empty Frame",
+  "A Sudden Storm",
+  "The Last Witness",
+  "A Change of Heart",
+  "The Long Night",
+  "A Note in Red",
+  "The Second Visitor",
+  "A Broken Promise",
+  "The Quiet Room",
+  "A Shadow at the Door",
+  "The Missing Ticket",
+  "A Seat by the Fire",
+  "The Wrong Number",
+  "A Final Letter",
+  "The Closed Road",
+  "A House of Cards",
+];
+
+const SURNAMES = [
+  "Whitfield", "Bancroft", "Marsh", "Ellery", "Hollis", "Crane", "Dunmore", "Ashby",
+  "Fairfax", "Lockhart", "Sutton", "Merrick", "Barlow", "Kendrick", "Prescott", "Rowe",
+  "Langley", "Carver", "Winslow", "Thatcher", "Osborne", "Huxley", "Bramble", "Dane",
+  "Fenwick", "Gale", "Haywood", "Ingram", "Jarvis", "Keller", "Lomax", "Mercer",
+  "Nash", "Otway", "Pike", "Quill", "Radley", "Selby", "Thorne", "Underwood",
+  "Vance", "Wilder", "Yardley", "Ainsley", "Blake", "Caldwell", "Dalton", "Everett",
+  "Frost", "Graves", "Hartley", "Ivory", "Jennings", "Keating", "Lawson", "Marlow",
+  "Neville", "Orton", "Pemberton", "Quincy", "Ravenhill", "Sandoval", "Tremaine", "Upton",
+  "Voss", "Wexford", "Yates", "Aldridge", "Benton", "Chase", "Devlin", "Emery",
+  "Fletcher", "Garrick", "Hendry", "Isley", "Jansen", "Kerr", "Lowell", "Maddox",
 ];
 
 export function defaultMassEliminationSettings(overrides: Partial<MassEliminationSettings> = {}): MassEliminationSettings {
@@ -185,15 +397,17 @@ export function defaultMassEliminationSettings(overrides: Partial<MassEliminatio
     subtitle: "A mass elimination mystery",
     author: "TryTools Press",
     description:
-      "One long register of first names. One killer. A chain of questions that sends the reader through the pages, crossing off every name that cannot be the answer.",
+      "One long register of names. One killer. A chain of questions that sends the reader through the pages, crossing off every name that cannot be the answer.",
     chapters: 8,
     namesPerPage: 240,
     pageSizeVariation: 0,
     questionCount: 18,
     seed: 20261206,
     answerName: "",
+    useSurnames: false,
     clueKinds: [...MASS_CLUE_KINDS],
     mystery: "killer",
+    theme: "mystery",
     difficulty: "medium",
     clueComplexity: "moderate",
     design: { ...DEFAULT_MASS_BOOK_DESIGN },
@@ -208,12 +422,18 @@ export function normalizeMassEliminationSettings(settings: MassEliminationSettin
   const mystery = MASS_MYSTERY_TYPES.some((item) => item.value === settings.mystery)
     ? settings.mystery
     : "killer";
+  const theme: MassTheme = MASS_THEMES.some((item) => item.value === settings.theme)
+    ? settings.theme
+    : "mystery";
   const difficulty = MASS_DIFFICULTIES.some((item) => item.value === settings.difficulty)
     ? settings.difficulty
     : "medium";
   const clueComplexity = MASS_CLUE_COMPLEXITIES.some((item) => item.value === settings.clueComplexity)
     ? settings.clueComplexity
     : "moderate";
+  const accentColor = HEX_COLOR.test(settings.design?.accentColor ?? "")
+    ? String(settings.design?.accentColor)
+    : DEFAULT_MASS_BOOK_DESIGN.accentColor;
   const design: MassBookDesign = {
     ...DEFAULT_MASS_BOOK_DESIGN,
     ...(settings.design ?? {}),
@@ -224,31 +444,188 @@ export function normalizeMassEliminationSettings(settings: MassEliminationSettin
       settings.design?.pageBorder === "none" || settings.design?.pageBorder === "double"
         ? settings.design.pageBorder
         : "hairline",
-    accentColor: /^#[0-9a-f]{6}$/i.test(settings.design?.accentColor ?? "")
-      ? settings.design.accentColor
-      : DEFAULT_MASS_BOOK_DESIGN.accentColor,
+    accentColor,
     printPreset: settings.design?.printPreset === "kdp-6x9" ? "kdp-6x9" : "digital",
     kdpBleed: settings.design?.kdpBleed !== false,
     showRegisterPageExtras: settings.design?.showRegisterPageExtras !== false,
     printFriendlyPages: settings.design?.printFriendlyPages !== false,
+    grayscale: settings.design?.grayscale === true,
+    bodyFont:
+      settings.design?.bodyFont === "sans" || settings.design?.bodyFont === "typewriter"
+        ? settings.design.bodyFont
+        : "serif",
+    showCaseFile: settings.design?.showCaseFile !== false,
+    showCastCards: settings.design?.showCastCards === true,
+    pageOverlays: Array.isArray(settings.design?.pageOverlays)
+      ? settings.design.pageOverlays.slice(0, 200).flatMap((overlay) => {
+          if (!overlay || typeof overlay !== "object") return [];
+          const key = String(overlay.key ?? "");
+          if (!isPageOverlayKey(key)) return [];
+          const background = HEX_COLOR.test(String(overlay.background ?? ""))
+            ? String(overlay.background)
+            : "";
+          return [
+            {
+              key,
+              background,
+              elements: normalizePageElements(overlay.elements, accentColor),
+            },
+          ];
+        })
+      : [],
+    pageFonts: normalizeCustomFonts(settings.design?.pageFonts),
+    castPortraits: Array.isArray(settings.design?.castPortraits)
+      ? settings.design.castPortraits
+          .slice(0, 4)
+          .map((item) => (typeof item === "string" && item.startsWith("data:image/") ? item : ""))
+      : [],
+    caseFileHeading: String(settings.design?.caseFileHeading ?? DEFAULT_MASS_BOOK_DESIGN.caseFileHeading),
+    caseFileText: legacyCaseFileText(String(settings.design?.caseFileText ?? DEFAULT_MASS_BOOK_DESIGN.caseFileText)),
+    storyMode: settings.design?.storyMode === true,
+    cluesTitlePage: settings.design?.cluesTitlePage === true,
+    evidenceCards: settings.design?.evidenceCards === true,
+    sideCases: settings.design?.sideCases === true,
+    showChallenge: settings.design?.showChallenge !== false,
+    showEpilogue: settings.design?.showEpilogue !== false,
+    challengeHeading: String(settings.design?.challengeHeading ?? DEFAULT_MASS_BOOK_DESIGN.challengeHeading),
+    challengeText: String(settings.design?.challengeText ?? DEFAULT_MASS_BOOK_DESIGN.challengeText),
+    epilogueHeading: String(settings.design?.epilogueHeading ?? DEFAULT_MASS_BOOK_DESIGN.epilogueHeading),
+    epilogueText: String(settings.design?.epilogueText ?? DEFAULT_MASS_BOOK_DESIGN.epilogueText),
     pageNoteLines: [0, 3, 4, 5, 8].includes(Number(settings.design?.pageNoteLines))
       ? Number(settings.design.pageNoteLines)
       : DEFAULT_MASS_BOOK_DESIGN.pageNoteLines,
+    extraPages: Array.isArray(settings.design?.extraPages)
+      ? settings.design.extraPages.slice(0, 40).flatMap((page, index) => {
+          if (!page || typeof page !== "object") return [];
+          const kind = page.kind === "blank" || page.kind === "notes" ? page.kind : "text";
+          const body = String(page.body ?? "").slice(0, 6000);
+          const rawBlocks = Array.isArray(page.blocks) ? page.blocks : [];
+          const blocks: MassExtraBlock[] = [];
+          rawBlocks.slice(0, 24).forEach((block, blockIndex) => {
+            if (!block || typeof block !== "object") return;
+            const id = String(block.id || `block-${blockIndex + 1}`);
+            if (block.type === "image") {
+              const src =
+                typeof block.src === "string" &&
+                /^data:image\/(png|jpeg);base64,/.test(block.src) &&
+                block.src.length < 4_000_000
+                  ? block.src
+                  : "";
+              if (src) {
+                blocks.push({
+                  id,
+                  type: "image",
+                  src,
+                  caption: String(block.caption ?? "").slice(0, 160),
+                });
+              }
+              return;
+            }
+            if (block.type === "clue") {
+              blocks.push({
+                id,
+                type: "clue",
+                title: String(block.title ?? "").slice(0, 120),
+                text: String(block.text ?? "").slice(0, 2000),
+                lines: Math.max(0, Math.min(8, Math.round(Number(block.lines) || 4))),
+              });
+              return;
+            }
+            if (block.type === "quote") {
+              blocks.push({
+                id,
+                type: "quote",
+                text: String(block.text ?? "").slice(0, 2000),
+                source: String(block.source ?? "").slice(0, 120),
+              });
+              return;
+            }
+            if (block.type === "divider") {
+              blocks.push({ id, type: "divider" });
+              return;
+            }
+            blocks.push({ id, type: "text", text: String(block.text ?? "").slice(0, 6000) });
+          });
+          return [
+            {
+              id: String(page.id || `extra-${index + 1}`),
+              placement: page.placement === "back" ? "back" : "front",
+              kind,
+              heading: String(page.heading ?? "").slice(0, 120),
+              body,
+              elements: normalizePageElements(page.elements, accentColor),
+              background: HEX_COLOR.test(String(page.background ?? ""))
+                ? String(page.background)
+                : "",
+              blocks:
+                blocks.length > 0
+                  ? blocks
+                  : kind === "text" && body.trim()
+                    ? [{ id: `extra-${index + 1}-text`, type: "text", text: body }]
+                    : [],
+            },
+          ];
+        })
+      : [],
   };
   return {
     ...settings,
-    chapters: Math.max(6, Math.min(12, Math.round(Number(settings.chapters) || 8))),
-    namesPerPage: Math.max(40, Math.min(240, Math.round(Number(settings.namesPerPage) || 240))),
+    chapters: Math.max(4, Math.min(80, Math.round(Number(settings.chapters) || 8))),
+    namesPerPage: Math.max(
+      40,
+      Math.min(settings.useSurnames === true ? 220 : 300, Math.round(Number(settings.namesPerPage) || 240))
+    ),
+    useSurnames: settings.useSurnames === true,
     pageSizeVariation: Math.max(0, Math.min(40, Math.round(Number(settings.pageSizeVariation) || 0))),
-    questionCount: Math.max(18, Math.min(30, Math.round(Number(settings.questionCount) || 18))),
+    questionCount: Math.max(8, Math.min(40, Math.round(Number(settings.questionCount) || 18))),
     seed: Math.round(Number(settings.seed) || 1),
     answerName: String(settings.answerName ?? "").trim(),
     clueKinds,
     mystery,
+    theme,
     difficulty,
     clueComplexity,
     design,
   };
+}
+
+/**
+ * Printed entries may carry a surname, but every question tests the first
+ * name. This rewording keeps the clue text true in both modes.
+ */
+function firstNamesText(text: string): string {
+  return text
+    .replace(
+      /The killer is the first name printed on their page\./g,
+      "The killer is the first entry on their page."
+    )
+    .replace(
+      /The killer is the last name printed on their page\./g,
+      "The killer is the last entry on their page."
+    )
+    .replace(
+      /The first name printed on the killer's page shares at least one letter with the killer's name\./g,
+      "The first entry on the killer's page has a first name that shares at least one letter with the killer's first name."
+    )
+    .replace(
+      /The last name printed on the facing page ends in ([A-Z])\./g,
+      "The last entry on the facing page has a first name that ends in $1."
+    )
+    .replace(/\bgroup of names\b/g, "group of first names")
+    .replace(/\bthree-letter name\b/g, "three-letter first name")
+    .replace(/\bprinted names\b/g, "printed first names")
+    .replace(/\bprinted name\b/g, "printed first name")
+    .replace(/\brepeated name\b/g, "repeated first name")
+    .replace(/\bnames beginning\b/g, "first names beginning")
+    .replace(/\bname beginning\b/g, "first name beginning")
+    .replace(/\bname ending\b/g, "first name ending")
+    .replace(/\bcontains a name\b/g, "contains a first name")
+    .replace(
+      /\bname (is|has|contains|does|starts|begins|uses|rhymes|shares|comes|longer|shorter)\b/g,
+      "first name $1"
+    )
+    .replace(/\bkiller's name\b/g, "killer's first name")
+    .replace(/\bthe answer's name\b/g, "the answer's first name");
 }
 
 function normalizeAnswerName(value: string): string {
@@ -467,7 +844,7 @@ function buildLayout(settings: MassEliminationSettings, answerName: string, rand
     const pageNumber = index + 1;
     const size =
       variation > 0
-        ? settings.namesPerPage + Math.floor(random() * (maxExtra + 1))
+        ? Math.min(360, settings.namesPerPage + Math.floor(random() * (maxExtra + 1)))
         : settings.namesPerPage;
     return {
       pageNumber,
@@ -541,40 +918,35 @@ function buildLayout(settings: MassEliminationSettings, answerName: string, rand
   placeReference(chapterStart + 2, 5, "George");
   placeReference(chapterStart + 4, 5, "Ringo");
 
-  let fillerIndex = 0;
-  const fillerNames = shuffled(FIRST_NAMES, random);
-  const firstCount = fillerNames.length;
-
-  function nextFiller(pageUsed: Set<string>): string {
-    for (let attempt = 0; attempt < firstCount * 3; attempt += 1) {
-      const first = fillerNames[(fillerIndex * 7 + settings.seed) % firstCount];
-      fillerIndex += 1;
-      const key = first.toUpperCase();
-      if (reservedNames.has(key)) continue;
-      if (pageUsed.has(key)) continue;
-      if (lettersOf(first).includes(sequence)) continue;
-      return first;
-    }
-    throw new Error("The first-name pool ran out of names for this page. Reduce the number of names per page.");
-  }
-
   const answerFirstInitial = lettersOf(answerName)[0];
+  // One clean pool per page is much faster than retrying a global list.
+  const fillerPool = FIRST_NAMES.filter((name) => {
+    const key = name.toUpperCase();
+    return !reservedNames.has(key) && !lettersOf(name).includes(sequence);
+  });
 
   for (const page of pageSpecs) {
     const pageUsed = new Set(
       page.slots.filter((name): name is string => Boolean(name)).map((name) => name.toUpperCase())
     );
+    const available = fillerPool.filter((name) => {
+      const key = name.toUpperCase();
+      if (pageUsed.has(key)) return false;
+      // Keep the answer page below three M names unless the answer itself starts with M.
+      if (page.pageNumber === answerPage && answerFirstInitial !== "M" && lettersOf(name)[0] === "M") {
+        return false;
+      }
+      return true;
+    });
+    const ordered = shuffled(available, random);
+    let nextIndex = 0;
     for (let slot = 0; slot < page.slots.length; slot += 1) {
       if (page.slots[slot]) continue;
-      let candidate = "";
-      for (let attempt = 0; attempt < 4000; attempt += 1) {
-        candidate = nextFiller(pageUsed);
-        const firstInitial = lettersOf(candidate)[0];
-        // Keep the answer page below three M names unless the answer itself starts with M.
-        if (page.pageNumber === answerPage && firstInitial === "M" && answerFirstInitial !== "M") continue;
-        break;
+      const candidate = ordered[nextIndex];
+      nextIndex += 1;
+      if (!candidate) {
+        throw new Error("The first-name pool ran out of names for this page. Reduce the number of names per page.");
       }
-      if (!candidate) throw new Error(`Could not fill page ${page.pageNumber}.`);
       page.slots[slot] = candidate;
       pageUsed.add(candidate.toUpperCase());
     }
@@ -637,6 +1009,12 @@ function buildLayout(settings: MassEliminationSettings, answerName: string, rand
   });
 
   const candidates = pages.flatMap((page) => page.candidates);
+  if (settings.useSurnames) {
+    const pool = shuffled(SURNAMES, random);
+    candidates.forEach((candidate, index) => {
+      candidate.surname = pool[index % pool.length];
+    });
+  }
   const answer = candidates.find((candidate) => candidate.pageNumber === answerPage && candidate.name === answerName);
   if (!answer) throw new Error("The answer could not be placed in the register.");
 
@@ -665,6 +1043,84 @@ function buildCluePool(data: EngineData): ClueDefinition[] {
   const seenText = new Set<string>();
   const pageByNumber = new Map(pages.map((page) => [page.pageNumber, page]));
   const pageOf = (candidate: MassCandidate) => pageByNumber.get(candidate.pageNumber)!;
+  // Per-chapter lookups keep the clue tests fast on books with tens of thousands of names.
+  const chapterHasThreeLetter = new Set<number>();
+  const chapterHasNameEndingA = new Set<number>();
+  const chapterNames = new Map<number, Set<string>>();
+  const nearThreeLetter = new Set<number>();
+  candidates.forEach((candidate) => {
+    const letters = lettersOf(candidate.name);
+    if (letters.length === 3) {
+      chapterHasThreeLetter.add(candidate.chapterNumber);
+      for (let step = -10; step <= 10; step += 1) nearThreeLetter.add(candidate.globalIndex + step);
+    }
+    if (finalLetter(candidate.name) === "A") chapterHasNameEndingA.add(candidate.chapterNumber);
+    const names = chapterNames.get(candidate.chapterNumber) ?? new Set<string>();
+    names.add(candidate.name);
+    chapterNames.set(candidate.chapterNumber, names);
+  });
+  const chapterHasRepeatedPage = new Set<number>();
+  pages.forEach((page) => {
+    if (pageHasRepeatedName(page)) chapterHasRepeatedPage.add(page.chapterNumber);
+  });
+  const chapterHasAllBeatles = new Set<number>();
+  chapterNames.forEach((names, chapterNumber) => {
+    if (BEATLES.every((beatle) => names.has(beatle))) chapterHasAllBeatles.add(chapterNumber);
+  });
+
+  // Page-level facts are computed once, so a clue test is a lookup, not a scan.
+  type PageFacts = {
+    count: number;
+    initialCounts: Map<string, number>;
+    vowelStarters: number;
+    hasThreeLetter: boolean;
+    hasConsecutiveRepeat: boolean;
+    maxNameLength: number;
+    endings: Set<string>;
+    hasPresident: boolean;
+  };
+  const pageStats = new Map<number, PageFacts>();
+  pages.forEach((page) => {
+    const initialCounts = new Map<string, number>();
+    const endings = new Set<string>();
+    let vowelStarters = 0;
+    let hasThreeLetter = false;
+    let hasRepeat = false;
+    let maxNameLength = 0;
+    let hasPresident = false;
+    page.candidates.forEach((candidate) => {
+      const letters = lettersOf(candidate.name);
+      const initial = letters[0] ?? "";
+      initialCounts.set(initial, (initialCounts.get(initial) ?? 0) + 1);
+      if (startsWithVowel(candidate.name)) vowelStarters += 1;
+      if (letters.length === 3) hasThreeLetter = true;
+      if (hasConsecutiveRepeat(candidate.name)) hasRepeat = true;
+      if (PRESIDENT_FIRST_NAMES.has(letters)) hasPresident = true;
+      maxNameLength = Math.max(maxNameLength, letters.length);
+      const last = finalLetter(candidate.name);
+      if (last) endings.add(last);
+    });
+    pageStats.set(page.pageNumber, {
+      count: page.candidates.length,
+      initialCounts,
+      vowelStarters,
+      hasThreeLetter,
+      hasConsecutiveRepeat: hasRepeat,
+      maxNameLength,
+      endings,
+      hasPresident,
+    });
+  });
+  const statsOf = (candidate: MassCandidate) => pageStats.get(candidate.pageNumber)!;
+  const facingStatsOf = (candidate: MassCandidate) => pageStats.get(pageOf(candidate).facingPage);
+  const lengthRank = new Map<string, number>();
+  pages.forEach((page) => {
+    const ranked = [...page.candidates].sort((a, b) => {
+      const lengthDiff = lettersOf(b.name).length - lettersOf(a.name).length;
+      return lengthDiff || a.name.localeCompare(b.name);
+    });
+    ranked.forEach((item, index) => lengthRank.set(item.id, index + 1));
+  });
   const answerLetters = lettersOf(answer.name);
   const answerFirstInitial = answerLetters[0] ?? "A";
 
@@ -812,12 +1268,12 @@ function buildCluePool(data: EngineData): ClueDefinition[] {
   add(
     "Page characteristics",
     "The killer's page has fewer than three names beginning with M.",
-    (candidate) => countInitial(pageOf(candidate), "M") < 3
+    (candidate) => (statsOf(candidate).initialCounts.get("M") ?? 0) < 3
   );
   add(
     "Page characteristics",
     "A three-letter name appears on the killer's page.",
-    (candidate) => pageOf(candidate).candidates.some((other) => lettersOf(other.name).length === 3)
+    (candidate) => statsOf(candidate).hasThreeLetter
   );
   add(
     "Page characteristics",
@@ -831,31 +1287,26 @@ function buildCluePool(data: EngineData): ClueDefinition[] {
   add(
     "Page characteristics",
     `The killer's page contains a name ending in ${answerLastLetter}.`,
-    (candidate) => pageOf(candidate).candidates.some((other) => finalLetter(other.name) === answerLastLetter)
+    (candidate) => statsOf(candidate).endings.has(answerLastLetter)
   );
   const answerPageDouble = answerPageObject.candidates.some((candidate) => hasConsecutiveRepeat(candidate.name));
   if (answerPageDouble) {
     add(
       "Page characteristics",
       "The killer's page contains a name with consecutive repeated letters.",
-      (candidate) => pageOf(candidate).candidates.some((other) => hasConsecutiveRepeat(other.name))
+      (candidate) => statsOf(candidate).hasConsecutiveRepeat
     );
   }
   add(
     "Page characteristics",
     `The killer's page contains a name longer than ${Math.max(8, answerLetters.length - 1)} letters.`,
-    (candidate) =>
-      pageOf(candidate).candidates.some(
-        (other) => lettersOf(other.name).length > Math.max(8, answerLetters.length - 1)
-      )
+    (candidate) => statsOf(candidate).maxNameLength > Math.max(8, answerLetters.length - 1)
   );
   const pageVowelStarters = answerPageObject.candidates.filter((candidate) => startsWithVowel(candidate.name)).length;
   add(
     "Page characteristics",
     `The killer's page has fewer than ${pageVowelStarters + 1} names beginning with a vowel.`,
-    (candidate) =>
-      pageOf(candidate).candidates.filter((other) => startsWithVowel(other.name)).length <
-      pageVowelStarters + 1
+    (candidate) => statsOf(candidate).vowelStarters < pageVowelStarters + 1
   );
   add(
     "Page characteristics",
@@ -884,12 +1335,7 @@ function buildCluePool(data: EngineData): ClueDefinition[] {
   add(
     "Proximity",
     "A three-letter name appears within ten entries of the killer.",
-    (candidate) =>
-      candidates.some(
-        (other) =>
-          lettersOf(other.name).length === 3 &&
-          Math.abs(other.globalIndex - candidate.globalIndex) <= 10
-      )
+    (candidate) => nearThreeLetter.has(candidate.globalIndex)
   );
   const presidentCandidate = candidates.find((candidate) => candidate.name === "Franklin");
   if (presidentCandidate) {
@@ -930,22 +1376,14 @@ function buildCluePool(data: EngineData): ClueDefinition[] {
   );
   add(
     "Book layout relationships",
-    "The page facing the killer's page contains the first name of a US president.",
-    (candidate) => {
-      const facing = pageByNumber.get(pageOf(candidate).facingPage);
-      return Boolean(
-        facing?.candidates.some((other) => PRESIDENT_FIRST_NAMES.has(lettersOf(other.name)))
-      );
-    }
+          "The page facing the killer's page contains the first name of a US president.",
+    (candidate) => Boolean(facingStatsOf(candidate)?.hasPresident)
   );
   if (facingPage?.candidates.some((candidate) => lettersOf(candidate.name)[0] === "F")) {
     add(
       "Book layout relationships",
       "The page facing the killer's page contains a name beginning with F.",
-      (candidate) => {
-        const facing = pageByNumber.get(pageOf(candidate).facingPage);
-        return Boolean(facing?.candidates.some((other) => lettersOf(other.name)[0] === "F"));
-      }
+      (candidate) => Boolean((facingStatsOf(candidate)?.initialCounts.get("F") ?? 0) > 0)
     );
   }
   add(
@@ -962,10 +1400,7 @@ function buildCluePool(data: EngineData): ClueDefinition[] {
   add(
     "Chapter relationships",
     "The killer's chapter contains all four Beatles.",
-    (candidate) => {
-      const chapterCandidates = candidates.filter((other) => other.chapterNumber === candidate.chapterNumber);
-      return BEATLES.every((beatle) => chapterCandidates.some((other) => other.name === beatle));
-    }
+    (candidate) => chapterHasAllBeatles.has(candidate.chapterNumber)
   );
   add(
     "Chapter relationships",
@@ -980,29 +1415,17 @@ function buildCluePool(data: EngineData): ClueDefinition[] {
   add(
     "Chapter relationships",
     "The killer's chapter contains a three-letter name.",
-    (candidate) =>
-      candidates.some(
-        (other) =>
-          other.chapterNumber === candidate.chapterNumber && lettersOf(other.name).length === 3
-      )
+    (candidate) => chapterHasThreeLetter.has(candidate.chapterNumber)
   );
   add(
     "Chapter relationships",
     "The killer's chapter contains a page with a repeated name.",
-    (candidate) =>
-      pages.some(
-        (page) =>
-          page.chapterNumber === candidate.chapterNumber && pageHasRepeatedName(page)
-      )
+    (candidate) => chapterHasRepeatedPage.has(candidate.chapterNumber)
   );
   add(
     "Chapter relationships",
     "The killer's chapter contains a name ending in A.",
-    (candidate) =>
-      candidates.some(
-        (other) =>
-          other.chapterNumber === candidate.chapterNumber && finalLetter(other.name) === "A"
-      )
+    (candidate) => chapterHasNameEndingA.has(candidate.chapterNumber)
   );
   add(
     "Chapter relationships",
@@ -1015,14 +1438,7 @@ function buildCluePool(data: EngineData): ClueDefinition[] {
     add(
       "Book layout relationships",
       `The page facing the killer's page contains at least ${Math.max(1, facingFirstVowel - 1)} names beginning with a vowel.`,
-      (candidate) => {
-        const facing = pageByNumber.get(pageOf(candidate).facingPage);
-        return Boolean(
-          facing &&
-            facing.candidates.filter((other) => startsWithVowel(other.name)).length >=
-              Math.max(1, facingFirstVowel - 1)
-        );
-      }
+      (candidate) => (facingStatsOf(candidate)?.vowelStarters ?? 0) >= Math.max(1, facingFirstVowel - 1)
     );
     const facingLast = finalLetter(facingPage.candidates[facingPage.candidates.length - 1]?.name ?? "");
     if (facingLast) {
@@ -1126,7 +1542,7 @@ function buildCluePool(data: EngineData): ClueDefinition[] {
   add(
     "Page characteristics",
     `The killer's page contains exactly ${answerPageInitialCount} names beginning with ${answerPageInitial}.`,
-    (candidate) => countInitial(pageOf(candidate), answerPageInitial) === answerPageInitialCount
+    (candidate) => (statsOf(candidate).initialCounts.get(answerPageInitial) ?? 0) === answerPageInitialCount
   );
   add(
     "Chapter relationships",
@@ -1340,7 +1756,7 @@ function buildCluePool(data: EngineData): ClueDefinition[] {
   add(
     "Counting patterns",
     `The killer's page contains exactly ${answerVowelStarters} names beginning with a vowel.`,
-    (candidate) => pageOf(candidate).candidates.filter((other) => startsWithVowel(other.name)).length === answerVowelStarters
+    (candidate) => statsOf(candidate).vowelStarters === answerVowelStarters
   );
   add(
     "Odd and even patterns",
@@ -1481,16 +1897,16 @@ function buildCluePool(data: EngineData): ClueDefinition[] {
   add(
     "Relative ranking",
     `The killer is the ${answerRank}${answerRank % 10 === 1 && answerRank !== 11 ? "st" : answerRank % 10 === 2 && answerRank !== 12 ? "nd" : answerRank % 10 === 3 && answerRank !== 13 ? "rd" : "th"} longest name on the page.`,
-    (candidate) => {
-      const ranked = [...pageOf(candidate).candidates].sort((a, b) => {
-        const lengthDiff = lettersOf(b.name).length - lettersOf(a.name).length;
-        return lengthDiff || a.name.localeCompare(b.name);
-      });
-      return ranked.findIndex((item) => item.id === candidate.id) + 1 === answerRank;
-    }
+    (candidate) => lengthRank.get(candidate.id) === answerRank
   );
   const referenceA = referenceCandidates[0];
   const referenceB = referenceCandidates[1];
+  const referenceAChapter = referenceA
+    ? candidates.find((item) => item.name === referenceA.name)?.chapterNumber
+    : undefined;
+  const referenceBChapter = referenceB
+    ? candidates.find((item) => item.name === referenceB.name)?.chapterNumber
+    : undefined;
   if (referenceA && referenceB) {
     add(
       "Nearest neighbor",
@@ -1520,9 +1936,9 @@ function buildCluePool(data: EngineData): ClueDefinition[] {
       "Cross-chapter deductions",
       `The killer's chapter is after the chapter containing ${referenceA.name} and before the chapter containing ${referenceB.name}.`,
       (candidate) => {
-        const a = candidates.find((item) => item.name === referenceA.name);
-        const b = candidates.find((item) => item.name === referenceB.name);
-        return Boolean(a && b && candidate.chapterNumber > a.chapterNumber && candidate.chapterNumber < b.chapterNumber);
+        const a = referenceAChapter ?? 0;
+        const b = referenceBChapter ?? 0;
+        return a > 0 && b > 0 && candidate.chapterNumber > a && candidate.chapterNumber < b;
       }
     );
   }
@@ -1537,10 +1953,7 @@ function buildCluePool(data: EngineData): ClueDefinition[] {
       add(
         "Cross-chapter deductions",
         `The killer's chapter is ${after ? "after" : "before"} the chapter containing ${crossReference.name}.`,
-        (candidate) => {
-          const reference = candidates.find((item) => item.name === crossReference.name);
-          return Boolean(reference && (after ? candidate.chapterNumber > reference.chapterNumber : candidate.chapterNumber < reference.chapterNumber));
-        }
+        (candidate) => (after ? candidate.chapterNumber > found.chapterNumber : candidate.chapterNumber < found.chapterNumber)
       );
   }
   }
@@ -1629,9 +2042,19 @@ function buildCluePool(data: EngineData): ClueDefinition[] {
 function buildCombinationPool(data: EngineData, basePool: ClueDefinition[]): ClueDefinition[] {
   const combinations: ClueDefinition[] = [];
   const seen = new Set<string>();
-  const base = basePool.filter(
-    (clue) => clue.matches.length > 1 && clue.matches.length < data.candidates.length
-  );
+  // Every pair is tested against the whole register, so keep the pair pool
+  // small on big books. A few clues from each kind still give variety.
+  const perKind = new Map<MassClueKind, number>();
+  const base = basePool
+    .filter((clue) => clue.matches.length > 1 && clue.matches.length < data.candidates.length)
+    .sort((a, b) => b.matches.length - a.matches.length)
+    .filter((clue) => {
+      const count = perKind.get(clue.kind) ?? 0;
+      if (count >= 2) return false;
+      perKind.set(clue.kind, count + 1);
+      return true;
+    })
+    .slice(0, 48);
 
   for (let firstIndex = 0; firstIndex < base.length; firstIndex += 1) {
     const first = base[firstIndex];
@@ -1651,6 +2074,37 @@ function buildCombinationPool(data: EngineData, basePool: ClueDefinition[]): Clu
   }
 
   return combinations;
+}
+
+/**
+ * Move a clue that solves the book too early to the end, so the questions
+ * before it still do useful work. The final clue always stays last.
+ */
+function deferEarlySolve(
+  data: EngineData,
+  order: ClueDefinition[],
+  finalClue: ClueDefinition
+): ClueDefinition[] {
+  const working = [...order];
+  for (let pass = 0; pass < working.length; pass += 1) {
+    let survivors = data.candidates;
+    let solveIndex = -1;
+    for (let index = 0; index < working.length; index += 1) {
+      const ids = new Set(working[index].matches.map((candidate) => candidate.id));
+      survivors = survivors.filter((candidate) => ids.has(candidate.id));
+      if (survivors.length <= 1) {
+        solveIndex = index;
+        break;
+      }
+    }
+    if (solveIndex === -1 || solveIndex >= working.length - 1) break;
+    const finalIndex = working.indexOf(finalClue);
+    if (finalIndex !== -1 && solveIndex >= finalIndex - 1) break;
+    const [moved] = working.splice(solveIndex, 1);
+    const insertAt = working.indexOf(finalClue);
+    working.splice(insertAt === -1 ? working.length : insertAt, 0, moved);
+  }
+  return working;
 }
 
 function chooseClues(
@@ -1749,14 +2203,24 @@ function chooseClues(
     .filter((clue) => clue.kind === "Combination clues")
     .sort(byStrength);
 
-  return [
-    ...context,
-    ...names,
-    ...combinations,
-    ...(pageRepeat ? [pageRepeat] : []),
-    ...(pageSizeAnchor ? [pageSizeAnchor] : []),
-    uniqueSequence,
-  ];
+  // A clue that matches only the answer solves the book at once. Keep those
+  // last, or every later question is a no-op and the book fails its checks.
+  const isIdentifying = (clue: ClueDefinition) => clue.matches.length === 1;
+  const identifying = [...context, ...names, ...combinations].filter(isIdentifying);
+
+  return deferEarlySolve(
+    data,
+    [
+      ...context.filter((clue) => !isIdentifying(clue)),
+      ...names.filter((clue) => !isIdentifying(clue)),
+      ...combinations.filter((clue) => !isIdentifying(clue)),
+      ...(pageRepeat ? [pageRepeat] : []),
+      ...(pageSizeAnchor ? [pageSizeAnchor] : []),
+      ...identifying,
+      uniqueSequence,
+    ],
+    uniqueSequence
+  );
 }
 
 function applyClues(data: EngineData, order: ClueDefinition[]) {
@@ -1938,7 +2402,10 @@ export function generateMassEliminationBook(input: MassEliminationSettings): Mas
     chapters,
     answerId: answer.id,
     answerName: answer.name,
-    clues: clues.map((clue) => ({ ...clue, text: themeMassText(clue.text, settings.mystery) })),
+    clues: clues.map((clue) => ({
+      ...clue,
+      text: themeMassText(firstNamesText(clue.text), settings.mystery),
+    })),
     history,
     quality: {
       valid: checks.every((check) => check.passed),

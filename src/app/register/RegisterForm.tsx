@@ -2,16 +2,25 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, UserPlus } from "lucide-react";
+import { ArrowRight, Loader2, UserPlus } from "lucide-react";
 import { ErrorNote } from "@/components/tools/ui";
+import { plans, type PlanId } from "@/lib/plans";
 
-export default function RegisterForm() {
+export default function RegisterForm({
+  plan = null,
+  checkoutUrl = null,
+}: {
+  plan?: PlanId | null;
+  checkoutUrl?: string | null;
+}) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const continuesToCheckout = Boolean(plan && checkoutUrl);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -37,7 +46,12 @@ export default function RegisterForm() {
         return;
       }
 
-      router.push("/dashboard");
+      if (continuesToCheckout && checkoutUrl) {
+        window.location.assign(checkoutUrl);
+        return;
+      }
+
+      router.push(plan ? "/pricing" : "/dashboard");
       router.refresh();
     } catch {
       setError("Network error. Check your connection and try again.");
@@ -48,6 +62,20 @@ export default function RegisterForm() {
   return (
     <form onSubmit={submit} className="space-y-4">
       {error && <ErrorNote message={error} />}
+
+      {plan && (
+        <div className="rounded-xl border border-brand-200 bg-brand-50/60 px-3.5 py-3">
+          <p className="text-[10px] font-semibold tracking-wider text-brand-700 uppercase">Selected plan</p>
+          <p className="mt-0.5 text-[13px] font-semibold text-slate-900">
+            {plans[plan].name} <span className="font-normal text-slate-500">· {plans[plan].priceLabel}</span>
+          </p>
+          <p className="mt-1 text-[11px] leading-5 text-slate-500">
+            {continuesToCheckout
+              ? "After you create the account you go straight to secure checkout. Nothing is charged before that."
+              : "Create the account first and we will arrange checkout with you."}
+          </p>
+        </div>
+      )}
 
       <div>
         <label className="label" htmlFor="name">
@@ -98,12 +126,20 @@ export default function RegisterForm() {
       </div>
 
       <button type="submit" disabled={loading} className="btn-primary w-full !py-3">
-        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-        {loading ? "Creating account…" : "Create free account"}
+        {loading ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : continuesToCheckout ? (
+          <ArrowRight className="h-4 w-4" />
+        ) : (
+          <UserPlus className="h-4 w-4" />
+        )}
+        {loading ? "Creating account…" : continuesToCheckout ? "Create account & continue" : "Create free account"}
       </button>
 
       <p className="text-center text-[11px] leading-5 text-slate-400">
-        No credit card, no trial. Free tools stay free.
+        {plan
+          ? `You can cancel ${plans[plan].name} whenever you like. Your free tools keep working either way.`
+          : "No credit card, no trial. Free tools stay free."}
       </p>
     </form>
   );

@@ -4,9 +4,10 @@ import { ArrowRight, SlidersHorizontal } from "lucide-react";
 import ToolLetterDirectory from "@/components/ToolLetterDirectory";
 import ToolSearchInput from "@/components/ToolSearchInput";
 import { categories, searchTools, tools } from "@/lib/tools";
+import { accessFor, getToolAccessMap } from "@/lib/tool-access";
 
 export const metadata: Metadata = {
-  title: "All free online tools",
+  title: "All online tools",
   description:
     "Browse every TryTools utility: text formatting, developer converters, image compression, calculators, password and QR code generators.",
 };
@@ -25,6 +26,7 @@ export default async function ToolsPage({
   }
 
   const activeCategory = categories.find((item) => item.slug === category);
+  const accessMap = await getToolAccessMap();
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-12 sm:px-6">
@@ -34,8 +36,8 @@ export default async function ToolsPage({
           All {tools.length} tools, one search away
         </h1>
         <p className="mt-3 text-[15px] leading-7 text-slate-600">
-          Filter by category or search by what you need. Every tool is listed alphabetically below,
-          runs locally in your browser and is free to use.
+          Filter by category or search by what you need. Every tool is listed alphabetically below and
+          runs locally in your browser. Many are free; the rest come with Pro or Premium.
         </p>
       </div>
 
@@ -102,7 +104,7 @@ export default async function ToolsPage({
           </p>
         </div>
       ) : (
-        <ToolLetterDirectory tools={results} />
+        <ToolLetterDirectory tools={results} plansFor={(slug) => accessFor(accessMap, slug)} />
       )}
 
       <div className="mt-12 flex flex-col items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 px-6 py-5 sm:flex-row sm:items-center">

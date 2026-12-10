@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, Lock, Sparkles, Zap } from "lucide-react";
+import { ArrowRight, ChevronRight, Info, Lock, Sparkles, Tag, Zap } from "lucide-react";
 import ToolRunner from "@/components/tools/ToolRunner";
 import ToolCard from "@/components/ToolCard";
 import FloatingAd from "@/components/FloatingAd";
@@ -9,8 +9,11 @@ import ToolFavorite from "@/components/ToolFavorite";
 import { ToolIcon } from "@/components/ToolIcon";
 import { categorySlug, getTool, relatedTools } from "@/lib/tools";
 import { getFloatingAffiliates } from "@/lib/affiliates";
+import { getFloatingAdvertisements } from "@/lib/ads";
 import { getCurrentUserRecord } from "@/lib/auth";
-import { canAccessTool, effectivePlan, minimumPlanFor, plans } from "@/lib/plans";
+import { effectivePlan, planBadgeClass, plans } from "@/lib/plans";
+import { accessFor, getToolAccessMap, lowestPlanFor } from "@/lib/tool-access";
+import { categoryStyle } from "@/lib/category-style";
 import PlanGate from "@/components/tools/PlanGate";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +28,7 @@ export async function generateMetadata({
   if (!tool) return { title: "Tool not found" };
 
   return {
-    title: `${tool.name} — Free online tool`,
+    title: `${tool.name} — Online tool`,
     description: tool.description,
     alternates: { canonical: `/tools/${tool.slug}` },
     openGraph: { title: `${tool.name} · TryTools`, description: tool.description },
@@ -38,45 +41,94 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
   if (!tool) notFound();
 
   const related = relatedTools(tool);
-  const affiliates = await getFloatingAffiliates();
+  const [affiliates, advertisements] = await Promise.all([
+    getFloatingAffiliates(),
+    getFloatingAdvertisements(),
+  ]);
 
   const viewer = await getCurrentUserRecord();
   const currentPlan = effectivePlan(viewer);
-  const requiredPlan = minimumPlanFor(tool.slug);
-  const allowed = canAccessTool(currentPlan, tool.slug);
+  const accessMap = await getToolAccessMap();
+  const access = accessFor(accessMap, tool.slug);
+  const requiredPlan = lowestPlanFor(access);
+  const allowed = requiredPlan !== null && access.includes(currentPlan);
+  const style = categoryStyle(tool.category);
+  const group = tool.puzzleGroup ?? tool.cardGroup ?? tool.boardGroup ?? tool.category;
 
   return (
     <>
-      <div className="border-b border-slate-100 bg-slate-50/60">
-        <div className="mx-auto max-w-5xl px-5 py-8 sm:px-6">
+      <div className="relative overflow-hidden border-b border-slate-100 bg-slate-50/60">
+        <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 h-72 ${style.wash}`} />
+        <div aria-hidden="true" className="grid-bg pointer-events-none absolute inset-0 opacity-30" />
+        <div className="pointer-events-none absolute -top-24 -right-16 h-56 w-56 rounded-full bg-white/50 blur-3xl" />
+
+        <div className="relative mx-auto max-w-5xl px-5 py-8 sm:px-6">
           <nav className="flex flex-wrap items-center gap-1.5 text-[12px] text-slate-500">
-            <Link href="/tools" className="hover:text-brand-600">Tools</Link>
-            <ChevronRight className="h-3 w-3" />
-            <Link href={`/categories/${categorySlug(tool.category)}`} className="hover:text-brand-600">
+            <Link href="/tools" className="transition hover:text-slate-900">
+              Tools
+            </Link>
+            <ChevronRight className="h-3 w-3 text-slate-300" />
+            <Link
+              href={`/categories/${categorySlug(tool.category)}`}
+              className={`transition hover:underline ${style.text}`}
+            >
               {tool.category}
             </Link>
-            <ChevronRight className="h-3 w-3" />
+            <ChevronRight className="h-3 w-3 text-slate-300" />
             <span className="text-slate-700">{tool.name}</span>
           </nav>
 
-          <div className="mt-5 flex items-start gap-4">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-brand-600 shadow-sm ring-1 ring-slate-200">
-              <ToolIcon name={tool.icon} className="h-5 w-5" />
+          <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-start">
+            <span
+              className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-linear-to-br ${style.gradient} text-white shadow-lg shadow-slate-900/10 sm:h-16 sm:w-16`}
+            >
+              <ToolIcon name={tool.icon} className="h-6 w-6" />
             </span>
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-[32px]">
+
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wider uppercase ring-1 ring-inset ${style.pill}`}
+                >
+                  {group}
+                </span>
+                {requiredPlan === null ? (
+                  <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-semibold tracking-wider text-amber-700 uppercase ring-1 ring-amber-200 ring-inset">
+                    Temporarily unavailable
+                  </span>
+                ) : requiredPlan === "free" ? (
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold tracking-wider text-emerald-700 uppercase ring-1 ring-emerald-200 ring-inset">
+                    Free tool
+                  </span>
+                ) : (
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wider uppercase ring-1 ring-inset ${planBadgeClass(requiredPlan)}`}
+                  >
+                    {plans[requiredPlan].name} members
+                  </span>
+                )}
+              </div>
+
+              <h1 className="mt-2.5 text-2xl font-semibold tracking-tight text-slate-900 sm:text-[34px]">
                 {tool.name}
               </h1>
-              <p className="mt-1.5 max-w-2xl text-[14px] leading-6 text-slate-600">{tool.description}</p>
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-medium text-slate-500">
-                <span className="flex items-center gap-1"><Zap className="h-3.5 w-3.5 text-brand-500" /> Instant results</span>
-                <span className="flex items-center gap-1"><Lock className="h-3.5 w-3.5 text-brand-500" /> Processed in your browser</span>
-                <span className="flex items-center gap-1">
-                  <Sparkles className="h-3.5 w-3.5 text-brand-500" />
-                  {requiredPlan === "free" ? "Free tool" : `${plans[requiredPlan].name} members`}
+              <p className="mt-2 max-w-2xl text-[14.5px] leading-7 text-slate-600">{tool.description}</p>
+
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/80 px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-xs backdrop-blur">
+                  <Zap className="h-3.5 w-3.5 text-amber-500" /> Instant results
                 </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/80 px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-xs backdrop-blur">
+                  <Lock className="h-3.5 w-3.5 text-emerald-500" /> Processed in your browser
+                </span>
+                {requiredPlan === "free" && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/80 px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-xs backdrop-blur">
+                    <Sparkles className="h-3.5 w-3.5 text-brand-500" /> No sign-up to try
+                  </span>
+                )}
               </div>
-              <div className="mt-3">
+
+              <div className="mt-4">
                 <ToolFavorite slug={tool.slug} />
               </div>
             </div>
@@ -87,49 +139,90 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
       <div className="mx-auto max-w-5xl px-5 py-8 sm:px-6">
         {allowed ? (
           <ToolRunner slug={tool.slug} />
-        ) : (
+        ) : requiredPlan ? (
           <PlanGate
             requiredPlan={requiredPlan}
             currentPlan={currentPlan}
             signedIn={Boolean(viewer)}
           />
+        ) : (
+          <div className="card p-8 text-center">
+            <h2 className="text-lg font-semibold tracking-tight text-slate-900">
+              This tool is temporarily unavailable
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-[13px] leading-6 text-slate-500">
+              It has been taken offline for now. Try one of the related tools below, or check back soon.
+            </p>
+          </div>
         )}
 
-        <section className="mt-10 grid gap-6 rounded-2xl border border-slate-200 bg-white p-6 sm:grid-cols-3">
-          <div className="sm:col-span-2">
-            <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase">About this tool</h2>
-            <p className="mt-2 text-[14px] leading-7 text-slate-700">{tool.about}</p>
+        <section className="mt-10 grid gap-4 lg:grid-cols-3">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-2">
+            <div className="flex items-center gap-2.5">
+              <span className={`grid h-8 w-8 place-items-center rounded-lg ring-1 ring-inset ${style.pill}`}>
+                <Info className="h-4 w-4" />
+              </span>
+              <h2 className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                About this tool
+              </h2>
+            </div>
+            <p className="mt-3 text-[14.5px] leading-7 text-slate-700">{tool.about}</p>
           </div>
-          <div className="rounded-xl bg-slate-50 p-4">
-            <p className="text-xs font-semibold text-slate-900">Keywords</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
+
+          <div className={`rounded-2xl border bg-white p-6 shadow-xs ${style.border}`}>
+            <div className="flex items-center gap-2.5">
+              <span className={`grid h-8 w-8 place-items-center rounded-lg ring-1 ring-inset ${style.pill}`}>
+                <Tag className="h-4 w-4" />
+              </span>
+              <h2 className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                Keywords
+              </h2>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-1.5">
               {tool.keywords.map((keyword) => (
-                <span key={keyword} className="rounded-full bg-white px-2 py-0.5 text-[11px] text-slate-500 ring-1 ring-slate-200 ring-inset">
+                <span
+                  key={keyword}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset ${style.pill}`}
+                >
                   {keyword}
                 </span>
               ))}
             </div>
+
+            <Link
+              href={`/categories/${categorySlug(tool.category)}`}
+              className={`mt-5 inline-flex items-center gap-1 text-[11.5px] font-semibold hover:underline ${style.text}`}
+            >
+              More {tool.category.toLowerCase()} tools <ArrowRight className="h-3 w-3" />
+            </Link>
           </div>
         </section>
 
         {related.length > 0 && (
-          <section className="mt-10">
-            <div className="flex items-end justify-between">
-              <h2 className="text-lg font-semibold tracking-tight text-slate-900">You might also need</h2>
-              <Link href="/tools" className="text-[12px] font-semibold text-brand-600 hover:underline">
-                All tools →
+          <section className="mt-12">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className={`text-[11px] font-semibold tracking-wider uppercase ${style.text}`}>
+                  Keep going
+                </p>
+                <h2 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
+                  You might also need
+                </h2>
+              </div>
+              <Link href="/tools" className="btn-secondary">
+                All tools <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            <div className="mt-5 grid gap-4 sm:grid-cols-3">
               {related.map((item) => (
-                <ToolCard key={item.slug} tool={item} />
+                <ToolCard key={item.slug} tool={item} allowedPlans={accessFor(accessMap, item.slug)} />
               ))}
             </div>
           </section>
         )}
       </div>
 
-      <FloatingAd affiliates={affiliates} />
+      <FloatingAd affiliates={affiliates} advertisements={advertisements} />
     </>
   );
 }

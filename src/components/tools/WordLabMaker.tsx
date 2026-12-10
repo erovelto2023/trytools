@@ -12,6 +12,9 @@ import {
   defaultDesign,
   paletteFor,
 } from "@/lib/word-search/presets";
+import ImageTraceField from "./wordlab/ImageTraceField";
+import DotDesigner from "./wordlab/DotDesigner";
+import { UPLOAD_SHAPE_ID } from "@/lib/wordlab/dots";
 import { configForLab } from "@/lib/wordlab/tools";
 import { WORD_LAB_TOOLS } from "@/lib/wordlab/catalog";
 import { defaultLabSpec } from "@/lib/wordlab/sheet";
@@ -153,6 +156,15 @@ export default function WordLabMaker({ lab }: { lab: string }) {
 
   function patchSpec(patch: Partial<LabSpec>) {
     setSpec((current) => ({ ...current, ...patch }));
+  }
+
+  function patchOption(key: "option" | "option2" | "option3" | "option4", value: string) {
+    setSpec((current) => {
+      if (key === "option2") return { ...current, option2: value };
+      if (key === "option3") return { ...current, option3: value };
+      if (key === "option4") return { ...current, option4: value };
+      return { ...current, option: value };
+    });
   }
 
   function patchDesign(patch: Partial<DesignSpec>) {
@@ -310,15 +322,59 @@ export default function WordLabMaker({ lab }: { lab: string }) {
         </div>
       );
     }
-    if (field.key === "option") {
+    if (field.key === "image") {
       return (
-        <Select
+        <ImageTraceField
           key={field.key}
           label={field.label}
-          value={spec.option}
-          options={field.options}
-          onChange={(event) => patchSpec({ option: event.target.value })}
+          hint={field.hint}
+          value={spec.lines}
+          onTrace={(trace) => setSpec((current) => ({ ...current, lines: trace, option: UPLOAD_SHAPE_ID }))}
+          onClear={() =>
+            setSpec((current) => ({
+              ...current,
+              lines: "",
+              option: current.option === UPLOAD_SHAPE_ID ? "star" : current.option,
+            }))
+          }
         />
+      );
+    }
+    if (field.key === "canvas") {
+      return (
+        <div key={field.key}>
+          <p className="mb-2 text-[12px] font-medium text-slate-600">{field.label}</p>
+          <DotDesigner
+            value={spec.dots ?? ""}
+            count={spec.number}
+            trace={spec.lines}
+            onChange={(dots) => patchSpec({ dots })}
+            onTrace={(lines) => setSpec((current) => ({ ...current, lines, option: UPLOAD_SHAPE_ID }))}
+            onClearTrace={() => {
+              setSpec((current) => ({
+                ...current,
+                lines: "",
+                option: current.option === UPLOAD_SHAPE_ID ? "star" : current.option,
+              }));
+            }}
+          />
+          {field.hint ? <div className="mt-1"><Hint>{field.hint}</Hint></div> : null}
+        </div>
+      );
+    }
+    if (field.key === "option" || field.key === "option2" || field.key === "option3" || field.key === "option4") {
+      const key = field.key;
+      const current = spec[key] || field.options[0]?.value || "";
+      return (
+        <div key={key}>
+          <Select
+            label={field.label}
+            value={current}
+            options={field.options}
+            onChange={(event) => patchOption(key, event.target.value)}
+          />
+          {field.hint ? <div className="mt-1"><Hint>{field.hint}</Hint></div> : null}
+        </div>
       );
     }
     return (

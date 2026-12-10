@@ -3,8 +3,9 @@ import { AlertTriangle, Check, CreditCard, Webhook } from "lucide-react";
 import { CopyButton } from "@/components/tools/ui";
 import { safeDb } from "@/lib/mongodb";
 import { BillingEvent } from "@/lib/models";
-import { minimumPlanFor, PLAN_IDS, plans, toolsIncludedIn, type PlanId } from "@/lib/plans";
+import { PLAN_IDS, planRank, plans, type PlanId } from "@/lib/plans";
 import { tools } from "@/lib/tools";
+import { accessFor, getToolAccessMap } from "@/lib/tool-access";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Plans & billing" };
@@ -92,6 +93,8 @@ export default async function AdminPlansPage() {
     }[]
   );
 
+  const accessMap = await getToolAccessMap();
+
   const endpoints = [
     {
       name: "GrooveSell",
@@ -122,7 +125,15 @@ export default async function AdminPlansPage() {
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
         {PLAN_IDS.map((id) => {
           const plan = plans[id];
-          const included = tools.filter((tool) => minimumPlanFor(tool.slug) === id);
+          const accessOf = (slug: string) => accessFor(accessMap, slug);
+          const opens = tools.filter((tool) => accessOf(tool.slug).includes(id)).length;
+          const onlyHere = tools.filter((tool) => {
+            const allowed = accessOf(tool.slug);
+            return (
+              allowed.includes(id) &&
+              !PLAN_IDS.some((other) => planRank(other) < planRank(id) && allowed.includes(other))
+            );
+          });
           return (
             <section key={id} className={`rounded-2xl border bg-white p-5 ${PLAN_COLOURS[id]}`}>
               <div className="flex items-center justify-between">
@@ -132,7 +143,7 @@ export default async function AdminPlansPage() {
               <p className="mt-1.5 text-[12px] leading-5 text-slate-500">{plan.blurb}</p>
 
               <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
-                <span>{toolsIncludedIn(id)} tools unlocked</span>
+                <span>{opens} tools open</span>
                 <span>{plan.limits.studioProjects} studio projects</span>
                 <span>{plan.limits.campaignBriefs} campaign briefs</span>
               </div>
@@ -141,14 +152,24 @@ export default async function AdminPlansPage() {
                 New at this level
               </p>
               <ul className="mt-1.5 space-y-1">
-                {included.length === 0 && <li className="text-[12px] text-slate-400">—</li>}
-                {included.map((tool) => (
+                {onlyHere.length === 0 && <li className="text-[12px] text-slate-400">—</li>}
+                {onlyHere.slice(0, 4).map((tool) => (
                   <li key={tool.slug} className="flex items-start gap-1.5 text-[12px] text-slate-600">
                     <Check className="mt-0.5 h-3 w-3 shrink-0 text-emerald-500" />
                     {tool.name}
                   </li>
                 ))}
+                {onlyHere.length > 4 && (
+                  <li className="text-[11px] text-slate-400">+{onlyHere.length - 4} more</li>
+                )}
               </ul>
+
+              <Link
+                href="/admin/tools"
+                className="mt-3 inline-block text-[11px] font-semibold text-brand-600 hover:underline"
+              >
+                Manage tool access →
+              </Link>
             </section>
           );
         })}

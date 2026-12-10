@@ -5,13 +5,14 @@ import { getCurrentUserRecord } from "@/lib/auth";
 import {
   checkoutUrl,
   effectivePlan,
-  minimumPlanFor,
   PLAN_IDS,
   planBadgeClass,
+  planRank,
   plans,
   type PlanId,
 } from "@/lib/plans";
 import { tools } from "@/lib/tools";
+import { accessFor, getToolAccessMap } from "@/lib/tool-access";
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -29,6 +30,25 @@ const CARD_STYLES: Record<PlanId, string> = {
 export default async function PricingPage() {
   const viewer = await getCurrentUserRecord();
   const currentPlan = effectivePlan(viewer);
+  const viewerRank = planRank(currentPlan);
+
+  const accessMap = await getToolAccessMap();
+  const includedIn = (plan: PlanId) => tools.filter((tool) => accessFor(accessMap, tool.slug).includes(plan));
+
+  const counts: Record<PlanId, number> = {
+    free: includedIn("free").length,
+    pro: includedIn("pro").length,
+    premium: includedIn("premium").length,
+  };
+
+  /** Tools that are new at a level, rather than already available below it. */
+  const onlyAt = (plan: PlanId): number => {
+    const below = PLAN_IDS.filter((id) => planRank(id) < planRank(plan));
+    return tools.filter((tool) => {
+      const access = accessFor(accessMap, tool.slug);
+      return access.includes(plan) && !below.some((id) => access.includes(id));
+    }).length;
+  };
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-12 sm:px-6">
@@ -46,9 +66,10 @@ export default async function PricingPage() {
       <div className="mt-10 grid gap-5 lg:grid-cols-3">
         {PLAN_IDS.map((id) => {
           const plan = plans[id];
+          const level = planRank(id);
           const isCurrent = Boolean(viewer) && currentPlan === id;
+          const isIncluded = Boolean(viewer) && viewerRank > level;
           const url = checkoutUrl(id);
-          const newTools = tools.filter((tool) => minimumPlanFor(tool.slug) === id);
 
           return (
             <section
@@ -68,10 +89,10 @@ export default async function PricingPage() {
                 {viewer && (
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 ring-inset ${
-                      isCurrent ? planBadgeClass(id) : "bg-slate-50 text-slate-400 ring-slate-200"
+                      isCurrent || isIncluded ? planBadgeClass(id) : "bg-slate-50 text-slate-400 ring-slate-200"
                     }`}
                   >
-                    {isCurrent ? "Current plan" : effectivePlan(viewer) === id ? "Included" : plan.name}
+                    {isCurrent ? "Current plan" : isIncluded ? "Included" : plan.name}
                   </span>
                 )}
               </div>
@@ -94,11 +115,12 @@ export default async function PricingPage() {
                     {highlight}
                   </li>
                 ))}
-                {newTools.length > 0 && (
-                  <li className="pt-1 text-[11px] leading-5 text-slate-400">
-                    Includes {newTools.map((tool) => tool.name).join(", ")}.
-                  </li>
-                )}
+                <li className="flex items-start gap-2 border-t border-slate-100 pt-3 text-[12px] leading-5 text-slate-500">
+                  <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" />
+                  {id === "free"
+                    ? `${counts.free} free tools, and new ones join them as they ship.`
+                    : `Opens ${counts[id]} of ${tools.length} tools today${onlyAt(id) > 0 ? ` — ${onlyAt(id)} new at this level` : ""}.`}
+                </li>
               </ul>
 
               <div className="mt-6">
@@ -106,13 +128,21 @@ export default async function PricingPage() {
                   <span className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-[13px] font-semibold text-slate-500">
                     <Check className="h-4 w-4" /> Your current plan
                   </span>
+                ) : isIncluded ? (
+                  <span className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-[13px] font-semibold text-slate-500">
+                    <Check className="h-4 w-4" /> Included in your plan
+                  </span>
                 ) : id === "free" ? (
                   <Link href={viewer ? "/dashboard" : "/register"} className="btn-secondary w-full">
                     {viewer ? "Go to dashboard" : "Create free account"}
                   </Link>
+                ) : !viewer ? (
+                  <Link href={`/register?plan=${id}`} className="btn-primary w-full">
+                    Create account &amp; get {plan.name} <ArrowRight className="h-4 w-4" />
+                  </Link>
                 ) : url ? (
                   <a href={url} className="btn-primary w-full" rel="noreferrer">
-                    Get {plan.name} <ArrowRight className="h-4 w-4" />
+                    Upgrade to {plan.name} <ArrowRight className="h-4 w-4" />
                   </a>
                 ) : (
                   <span className="flex w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-2.5 text-center text-[12px] text-slate-500">
@@ -129,36 +159,38 @@ export default async function PricingPage() {
       </div>
 
       <section className="mt-12 rounded-3xl border border-slate-200 bg-white p-6">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-brand-500" />
-          <h2 className="text-sm font-semibold text-slate-900">What each level unlocks</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-brand-500" />
+            <h2 className="text-sm font-semibold text-slate-900">What each level unlocks</h2>
+          </div>
+          <Link href="/tools" className="text-[12px] font-semibold text-brand-600 hover:underline">
+            Browse all {tools.length} tools →
+          </Link>
         </div>
 
-        <div className="mt-5 grid gap-6 sm:grid-cols-3">
-          {PLAN_IDS.map((id) => {
-            const included = tools.filter((tool) => minimumPlanFor(tool.slug) === id);
-            return (
-              <div key={id}>
-                <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-                  {plans[id].name}
-                </p>
-                <ul className="mt-2 space-y-1.5">
-                  {included.length === 0 ? (
-                    <li className="text-[12px] text-slate-400">
-                      {id === "premium" ? "Adds the AI campaign studio." : "—"}
-                    </li>
-                  ) : (
-                    included.map((tool) => (
-                      <li key={tool.slug} className="text-[12px] leading-5 text-slate-600">
-                        {tool.name}
-                      </li>
-                    ))
-                  )}
-                </ul>
-              </div>
-            );
-          })}
+        <div className="mt-5 grid gap-4 sm:grid-cols-3">
+          {PLAN_IDS.map((id) => (
+            <div key={id} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+              <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                {plans[id].name}
+              </p>
+              <p className="mt-1.5 text-[20px] font-semibold tracking-tight text-slate-900">
+                {counts[id]} <span className="text-[12px] font-medium text-slate-400">tools</span>
+              </p>
+              <p className="mt-1 text-[12px] leading-5 text-slate-500">
+                {id === "free"
+                  ? "Everything open to free members, across text, developer, puzzles, cards and boards."
+                  : `Adds ${onlyAt(id)} tool${onlyAt(id) === 1 ? "" : "s"} that lower levels cannot open.`}
+              </p>
+            </div>
+          ))}
         </div>
+
+        <p className="mt-4 text-[11px] leading-5 text-slate-400">
+          The library grows every week, and new tools land in the free tier unless they are assigned to a
+          membership.
+        </p>
       </section>
 
       <p className="mt-6 text-center text-[11px] leading-5 text-slate-400">

@@ -34,7 +34,7 @@ export default function RequestToolPage() {
         </h1>
         <p className="mt-3 text-[15px] leading-7 text-slate-600">
           Every tool on TryTools started as someone&apos;s annoying little task. Tell me what you
-          keep doing by hand and I&apos;ll look at building a free, browser-based version.
+          keep doing by hand and I&apos;ll look at what it would take to build it.
         </p>
       </div>
 

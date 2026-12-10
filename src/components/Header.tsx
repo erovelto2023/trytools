@@ -90,6 +90,9 @@ export default function Header({ user }: { user: SessionUser | null }) {
             <Link href="/pricing" className="btn-ghost">
               Pricing
             </Link>
+            <Link href="/advertise" className="btn-ghost">
+              Advertise
+            </Link>
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
@@ -217,6 +220,9 @@ export default function Header({ user }: { user: SessionUser | null }) {
               </Link>
               <Link href="/pricing" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 Pricing
+              </Link>
+              <Link href="/advertise" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                Advertise
               </Link>
               {user ? (
                 <>

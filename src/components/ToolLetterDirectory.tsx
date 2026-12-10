@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import type { Tool } from "@/lib/tools";
+import { planBadgeClass, plans, type PlanId } from "@/lib/plans";
+import { defaultAccessFor, lowestPlanFor } from "@/lib/tool-permissions";
+import { categoryStyle } from "@/lib/category-style";
 import { ToolIcon } from "./ToolIcon";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -14,8 +17,51 @@ function anchorFor(letter: string): string {
   return `letter-${letter === "#" ? "other" : letter}`;
 }
 
+function DirectoryRow({ tool, allowedPlans }: { tool: Tool; allowedPlans: PlanId[] }) {
+  const required = lowestPlanFor(allowedPlans);
+  const style = categoryStyle(tool.category);
+
+  return (
+    <Link
+      href={`/tools/${tool.slug}`}
+      className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-brand-200 hover:bg-brand-50/20"
+    >
+      <span
+        className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-linear-to-br ${style.gradient} text-white shadow-sm shadow-slate-900/10`}
+      >
+        <ToolIcon name={tool.icon} className="h-4 w-4" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[13px] font-medium text-slate-800">{tool.name}</span>
+        <span className="block truncate text-[11px] text-slate-400">
+          {tool.puzzleGroup ?? tool.cardGroup ?? tool.boardGroup ?? tool.category}
+        </span>
+      </span>
+      {required === null ? (
+        <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 ring-1 ring-amber-200 ring-inset">
+          Off
+        </span>
+      ) : required !== "free" ? (
+        <span
+          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 ring-inset ${planBadgeClass(required)}`}
+        >
+          {plans[required].name}
+        </span>
+      ) : null}
+      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-300 transition group-hover:text-brand-500" />
+    </Link>
+  );
+}
+
 /** A complete A–Z directory of the tools in the current result set. */
-export default function ToolLetterDirectory({ tools }: { tools: Tool[] }) {
+export default function ToolLetterDirectory({
+  tools,
+  plansFor,
+}: {
+  tools: Tool[];
+  /** Permission lookup, so restricted tools are labelled correctly. */
+  plansFor?: (slug: string) => PlanId[];
+}) {
   const groups = new Map<string, Tool[]>();
 
   [...tools]
@@ -81,22 +127,11 @@ export default function ToolLetterDirectory({ tools }: { tools: Tool[] }) {
 
             <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {group.map((tool) => (
-                <Link
+                <DirectoryRow
                   key={tool.slug}
-                  href={`/tools/${tool.slug}`}
-                  className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-brand-200 hover:bg-brand-50/20"
-                >
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 ring-1 ring-brand-100/70">
-                    <ToolIcon name={tool.icon} className="h-4 w-4" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-medium text-slate-800">{tool.name}</span>
-                    <span className="block truncate text-[11px] text-slate-400">
-                      {tool.puzzleGroup ?? tool.cardGroup ?? tool.boardGroup ?? tool.category}
-                    </span>
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-300 transition group-hover:text-brand-500" />
-                </Link>
+                  tool={tool}
+                  allowedPlans={plansFor ? plansFor(tool.slug) : defaultAccessFor(tool.slug)}
+                />
               ))}
             </div>
           </section>

@@ -3,8 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Eye } from "lucide-react";
 import AffiliateCard from "@/components/AffiliateCard";
+import AdvertisementCard from "@/components/AdvertisementCard";
 import PostCard from "@/components/PostCard";
 import { getInlineAffiliate, getPostBySlug, getPublishedPosts, registerPostView } from "@/lib/blog";
+import { getInlineAdvertisement } from "@/lib/ads";
 import { readingTime, renderMarkdown } from "@/lib/markdown";
 import { popularTools } from "@/lib/tools";
 
@@ -40,8 +42,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
   await registerPostView(slug);
 
-  const [affiliate, allPosts] = await Promise.all([
+  const [affiliate, advertisement, allPosts] = await Promise.all([
     getInlineAffiliate(post.affiliateId),
+    getInlineAdvertisement(),
     getPublishedPosts(4),
   ]);
 
@@ -99,12 +102,14 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
         <div className="article" dangerouslySetInnerHTML={{ __html: html }} />
 
+        {advertisement && <AdvertisementCard advertisement={advertisement} />}
         {affiliate && <AffiliateCard affiliate={affiliate} />}
 
         <div className="mt-12 rounded-2xl bg-slate-900 p-6">
           <h2 className="text-lg font-semibold text-white">Try it for yourself</h2>
           <p className="mt-1 text-[13px] leading-6 text-slate-300">
-            Every tool on TryTools is free and runs in your browser. No sign-up, no uploads.
+            Every tool runs in your browser. Free tools need no sign-up; paid tools come with a
+            membership. No uploads.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {popularTools().slice(0, 3).map((tool) => (
