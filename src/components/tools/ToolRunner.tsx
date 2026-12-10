@@ -10,6 +10,7 @@ import { PasswordGenerator } from "./SecurityTools";
 import { QrCodeGenerator } from "./GeneratorTools";
 import { AdventureGameStudio } from "./GameTools";
 import { ClickCampaigns } from "./MarketingTools";
+import { WeddingPlanner } from "./WeddingTools";
 import WordSearchMaker from "./WordSearchMaker";
 import CrosswordMaker from "./CrosswordMaker";
 import DoublePuzzleMaker from "./DoublePuzzleMaker";
@@ -68,6 +69,7 @@ const registry: Record<string, ComponentType> = {
   ...boardRegistry,
   "adventure-game-studio": AdventureGameStudio,
   clickcampaigns: ClickCampaigns,
+  "wedding-planner": WeddingPlanner,
 };
 
 export const RECENT_TOOLS_KEY = "trytools-recent-tools";

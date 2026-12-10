@@ -21,7 +21,8 @@ export type ToolCategory =
   | "Puzzles"
   | "Cards"
   | "Boards"
-  | "Marketing";
+  | "Marketing"
+  | "Planner";
 
 export type Tool = {
   slug: string;
@@ -113,6 +114,12 @@ export const categories: { name: ToolCategory; slug: string; description: string
     slug: "marketing",
     description: "Plan campaigns and content with AI specialists, powered by OpenRouter.",
     icon: "Megaphone",
+  },
+  {
+    name: "Planner",
+    slug: "planner",
+    description: "Run a whole wedding: budget, guests, vendors, seating and the day itself.",
+    icon: "HeartPulse",
   },
 ];
 
@@ -674,6 +681,28 @@ export const tools: Tool[] = [
       "funnels",
       "copywriting",
       "book studio",
+    ],
+  },
+  {
+    slug: "wedding-planner",
+    name: "AURA Wedding Planner",
+    description:
+      "Plan a whole wedding in one workspace: budget, guests, vendors, seating, travel and the day itself.",
+    about:
+      "AURA Wedding Planner is a full planning workspace with its own sign-in and its own database. The dashboard holds tasks, meetings, milestones and live alerts, and the planning hub groups the work into five phases: planning and legal, design and media, events and catering, day-of logistics, and the return and registry. Each phase has its own pages — timelines, vendors, leads, contracts, vision board, music, photo and video, food and drink, invitations, guests, floor plans, transport and honeymoon — plus game packs for a bridal shower and a bachelor or bachelorette party, and a business side for proposals, invoices, items and client expenses. It runs as its own Next.js server on 127.0.0.1:3200, kept in apps/wedding-planner; this page connects to it and the planner keeps its data in MongoDB.",
+    category: "Planner",
+    icon: "HeartPulse",
+    keywords: [
+      "wedding planner",
+      "wedding workspace",
+      "wedding budget",
+      "guest list",
+      "seating plans",
+      "wedding timeline",
+      "vendor contracts",
+      "honeymoon planner",
+      "bridal shower games",
+      "bachelorette party",
     ],
   },
   ...WORD_LAB_TOOLS.map((tool) => ({
