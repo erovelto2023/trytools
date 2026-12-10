@@ -430,35 +430,39 @@ export default function Dashboard() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
       
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ position: 'relative', width: '400px' }}>
-          <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }}>🔍</span>
-          <input
-            type="text"
-            placeholder="Live search milestones, tasks, meetings, or hub links..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ width: '100%', padding: '0.6rem 1rem 0.6rem 2.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--accent-primary)', background: 'var(--bg-secondary)', fontSize: '0.85rem' }}
-          />
-          {searchQuery && (
-            <button 
-              onClick={() => setSearchQuery('')}
-              style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.9rem', color: 'var(--text-secondary)' }}
-            >
-              ❌
-            </button>
-          )}
+      <div className="page-head">
+        <div>
+          <p className="eyebrow">Wedding workspace</p>
+          <h1>Hello, {user.name.split(' ')[0]}</h1>
+          <p className="page-head-subtitle">Tasks, meetings and milestones for the big day.</p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <img 
-              src="/planner-icon.png" 
-              alt="AURA" 
-              style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--accent-secondary)' }}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+          <div className="search-field">
+            <span className="search-field-icon" aria-hidden="true">🔍</span>
+            <input
+              type="text"
+              placeholder="Search tasks, meetings, milestones..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{ width: '100%', padding: '0.6rem 2rem 0.6rem 2.5rem' }}
             />
-            <div>
-              <p style={{ fontWeight: 'bold', fontSize: '0.9rem' }}>{user.name}</p>
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Event Manager</p>
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                style={{ position: 'absolute', right: '0.6rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.8rem', color: 'var(--text-secondary)' }}
+              >
+                ✕
+              </button>
+            )}
+          </div>
+          <div className="account-chip">
+            <span className="account-avatar">
+              {user.name.split(' ').filter(Boolean).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('')}
+            </span>
+            <div style={{ minWidth: 0 }}>
+              <p className="account-name">{user.name}</p>
+              <p className="account-email">{user.email}</p>
             </div>
           </div>
         </div>
@@ -483,7 +487,7 @@ export default function Dashboard() {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1.5rem' }}>
         
         {/* Today's Tasks */}
-        <div className="card" style={{ display: 'flex', flexDirection: 'column', height: '380px' }}>
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', minHeight: '320px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem', alignItems: 'center' }}>
             <h3 style={{ fontSize: '1rem', fontFamily: 'var(--font-serif)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               📋 Today's Tasks 
@@ -594,7 +598,7 @@ export default function Dashboard() {
         </div>
 
         {/* Today's Meetings */}
-        <div className="card" style={{ display: 'flex', flexDirection: 'column', height: '380px' }}>
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', minHeight: '320px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem', alignItems: 'center' }}>
             <h3 style={{ fontSize: '1rem', fontFamily: 'var(--font-serif)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               📅 Today's Meetings 

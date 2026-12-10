@@ -244,8 +244,8 @@ export default function BudgetPage() {
       <div id="budget-print-area" className="glass-card" style={{ padding: '2rem', textAlign: 'left', background: 'white' }}>
         
         {/* Total Budget Input */}
-        <div style={{ marginBottom: '2rem', padding: '1rem', background: 'var(--bg-secondary)', borderRadius: 'var(--radius-md)' }}>
-          <label style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '0.5rem' }}>Total Budget</label>
+        <div style={{ marginBottom: '2rem', padding: '1.25rem 1.25rem 1rem', background: 'var(--bg-subtle)', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)' }}>
+          <label style={{ fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-muted)', display: 'block', marginBottom: '0.5rem' }}>Total Budget</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
             <span style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>$</span>
             <input
@@ -316,8 +316,8 @@ export default function BudgetPage() {
             const catCalculatedExpenses = expensesByCategory[category] || 0;
 
             return (
-              <details key={category} style={{ border: '1px solid var(--neutral-gray)', borderRadius: 'var(--radius-md)', background: 'var(--bg-primary)' }}>
-                <summary style={{ padding: '1rem', cursor: 'pointer', fontWeight: 'bold', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <details key={category} style={{ border: '1px solid #ece8f1', borderRadius: 'var(--radius-md)', background: 'var(--bg-secondary)' }}>
+                <summary style={{ padding: '1rem 1.1rem', cursor: 'pointer', fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span>{category} ({catItems.length})</span>
                   <div style={{ display: 'flex', gap: '1.5rem', fontSize: '0.85rem' }}>
                     <span style={{ color: 'var(--text-secondary)' }}>Est: ${catEstimated.toLocaleString()}</span>

@@ -22,7 +22,7 @@ export default function SidebarLinks() {
     {
       title: 'Phase 1: Planning & Legal',
       links: [
-        { href: '/', icon: '📊', label: 'Dashboard' },
+        { href: '/planner', icon: '📊', label: 'Dashboard' },
         { href: '/planner/timelines', icon: '🕒', label: 'Timelines' },
         { href: '/planner/budget', icon: '💰', label: 'Budget Tracker' },
         { href: '/planner/vendors', icon: '🤝', label: 'Vendors' },
@@ -76,39 +76,27 @@ export default function SidebarLinks() {
 
   return (
     <nav className="sidebar-nav">
-      {sections.map(section => (
-        <div key={section.title} style={{ marginBottom: '1.5rem' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--text-secondary)', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            {section.title}
-          </div>
-          {section.links.map(link => {
-            const isActive = link.href === '/' 
-              ? pathname === '/' 
+      {sections.map((section) => (
+        <div key={section.title}>
+          <div className="sidebar-section-title">{section.title}</div>
+          {section.links.map((link) => {
+            const isActive = link.href === '/planner'
+              ? pathname === '/planner'
               : pathname.startsWith(link.href);
-              
+
             return (
-              <Link 
-                key={link.href} 
-                href={link.href} 
+              <Link
+                key={link.href}
+                href={link.href}
                 className={`sidebar-link ${isActive ? 'active' : ''}`}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  padding: '0.5rem 0.75rem',
-                  borderRadius: 'var(--radius-md)',
-                  textDecoration: 'none',
-                  color: isActive ? 'white' : 'var(--text-primary)',
-                  background: isActive ? 'var(--accent-primary)' : 'transparent',
-                  transition: 'all 0.2s ease',
-                  marginBottom: '0.25rem'
-                }}
               >
-                <span style={{ fontSize: '1.2rem' }}>{link.icon}</span>
-                <div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: isActive ? 'bold' : 'normal' }}>{link.label}</div>
-                  {link.description && <div style={{ fontSize: '0.7rem', color: isActive ? 'rgba(255,255,255,0.8)' : 'var(--text-secondary)' }}>{link.description}</div>}
-                </div>
+                <span className="sidebar-icon" aria-hidden="true">{link.icon}</span>
+                <span className="sidebar-link-text">
+                  <span className="sidebar-link-label">{link.label}</span>
+                  {link.description && (
+                    <span className="sidebar-link-description">{link.description}</span>
+                  )}
+                </span>
               </Link>
             );
           })}
