@@ -2,10 +2,11 @@
 
 import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Code2, Loader2, RotateCcw, Search } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Code2, Loader2, RotateCcw, Search } from "lucide-react";
 import { CopyButton, ErrorNote, Input, Segmented, Select } from "@/components/tools/ui";
 import { PLAN_IDS, plans, type PlanId } from "@/lib/plans";
 import { lowestPlanFor } from "@/lib/tool-permissions";
+import { isExportLimited, type ExportRule } from "@/lib/tool-exports";
 
 export type ToolAccessRow = {
   slug: string;
@@ -14,13 +15,46 @@ export type ToolAccessRow = {
   category: string;
   plans: PlanId[];
   defaultPlans: PlanId[];
+  exports: ExportRule;
+  defaultExports: ExportRule;
   overridden: boolean;
+  exportOverridden: boolean;
 };
 
-type Filter = "all" | "not-free" | "disabled" | "overridden";
+type Filter = "all" | "not-free" | "disabled" | "overridden" | "saving-limited";
 type Format = "html" | "markdown" | "link";
 
-const PAGE_SIZE = 40;
+const PAGE_SIZE = 25;
+
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "saving-limited", label: "Saving limited" },
+  { value: "overridden", label: "Customised" },
+  { value: "not-free", label: "Paid only" },
+  { value: "disabled", label: "Off for everyone" },
+];
+
+/** Page numbers with gaps, e.g. 1 … 4 5 6 … 20. */
+function pageItems(page: number, pageCount: number): (number | "gap")[] {
+  const numbers = new Set<number>([1, pageCount]);
+  for (let n = page - 1; n <= page + 1; n += 1) {
+    if (n >= 1 && n <= pageCount) numbers.add(n);
+  }
+
+  const sorted = [...numbers].sort((a, b) => a - b);
+  const items: (number | "gap")[] = [];
+
+  sorted.forEach((n, index) => {
+    const previous = sorted[index - 1];
+    if (previous !== undefined && n - previous > 1) items.push("gap");
+    items.push(n);
+  });
+
+  return items;
+}
+
+const PAGER_BASE =
+  "inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-full border px-3 text-[12.5px] font-medium transition";
 
 const PLAN_ON_STYLES: Record<PlanId, string> = {
   free: "bg-slate-900 text-white border-slate-900",
@@ -64,7 +98,7 @@ export default function ToolAccessManager({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [filter, setFilter] = useState<Filter>("all");
-  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [page, setPage] = useState(1);
   const [savingSlug, setSavingSlug] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -82,7 +116,8 @@ export default function ToolAccessManager({
       free: rows.filter((row) => row.plans.includes("free")).length,
       paid: rows.filter((row) => row.plans.length > 0 && !row.plans.includes("free")).length,
       disabled: rows.filter((row) => row.plans.length === 0).length,
-      overridden: rows.filter((row) => row.overridden).length,
+      limited: rows.filter((row) => isExportLimited(row.exports)).length,
+      overridden: rows.filter((row) => row.overridden || row.exportOverridden).length,
     }),
     [rows]
   );
@@ -94,13 +129,17 @@ export default function ToolAccessManager({
       if (category !== "all" && row.category !== category) return false;
       if (filter === "not-free" && row.plans.includes("free")) return false;
       if (filter === "disabled" && row.plans.length > 0) return false;
-      if (filter === "overridden" && !row.overridden) return false;
+      if (filter === "overridden" && !row.overridden && !row.exportOverridden) return false;
+      if (filter === "saving-limited" && !isExportLimited(row.exports)) return false;
       if (!q) return true;
       return `${row.name} ${row.slug} ${row.category} ${row.description}`.toLowerCase().includes(q);
     });
   }, [rows, query, category, filter]);
 
-  const shown = filtered.slice(0, visible);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const current = Math.min(page, pageCount);
+  const start = (current - 1) * PAGE_SIZE;
+  const shown = filtered.slice(start, start + PAGE_SIZE);
 
   async function persist(row: ToolAccessRow, nextPlans: PlanId[] | "reset") {
     const previous = row;
@@ -114,7 +153,9 @@ export default function ToolAccessManager({
           ? {
               ...item,
               plans: nextPlans === "reset" ? item.defaultPlans : nextPlans,
+              exports: nextPlans === "reset" ? item.defaultExports : item.exports,
               overridden: nextPlans !== "reset",
+              exportOverridden: nextPlans === "reset" ? false : item.exportOverridden,
             }
           : item
       )
@@ -142,12 +183,14 @@ export default function ToolAccessManager({
             ? {
                 ...item,
                 plans: nextPlans === "reset" ? item.defaultPlans : (data.plans ?? (nextPlans as PlanId[])),
+                exports: nextPlans === "reset" ? item.defaultExports : item.exports,
                 overridden: nextPlans !== "reset",
+                exportOverridden: nextPlans === "reset" ? false : item.exportOverridden,
               }
             : item
         )
       );
-      setMessage(nextPlans === "reset" ? `${row.name} is back on its default access.` : `${row.name} updated.`);
+      setMessage(nextPlans === "reset" ? `${row.name} is back on its defaults.` : `${row.name} updated.`);
     } catch {
       setError("Network error while saving.");
       setRows((list) => list.map((item) => (item.slug === row.slug ? previous : item)));
@@ -162,14 +205,58 @@ export default function ToolAccessManager({
     void persist(row, row.plans.includes(plan) ? without : next);
   }
 
+  /** Turns saving on or off for guests or for Free members. Pro and Premium always save. */
+  async function persistExports(row: ToolAccessRow, next: ExportRule) {
+    const previous = row;
+    setSavingSlug(row.slug);
+    setError("");
+    setMessage("");
+    setRows((list) =>
+      list.map((item) => (item.slug === row.slug ? { ...item, exports: next, exportOverridden: true } : item))
+    );
+
+    try {
+      const response = await fetch("/api/admin/tools/access", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: row.slug, exports: next }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        exports?: ExportRule | null;
+        error?: string;
+      };
+
+      if (!response.ok) {
+        setError(data.error ?? "Could not save this rule.");
+        setRows((list) => list.map((item) => (item.slug === row.slug ? previous : item)));
+        return;
+      }
+
+      setRows((list) =>
+        list.map((item) =>
+          item.slug === row.slug
+            ? { ...item, exports: data.exports ?? next, exportOverridden: true }
+            : item
+        )
+      );
+      setMessage(`${row.name}: saving rule updated.`);
+    } catch {
+      setError("Network error while saving.");
+      setRows((list) => list.map((item) => (item.slug === row.slug ? previous : item)));
+    } finally {
+      setSavingSlug(null);
+    }
+  }
+
   return (
     <div className="mt-6 space-y-5">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {[
           { label: "All tools", value: counts.total },
           { label: "Open to free members", value: counts.free },
           { label: "Paid only", value: counts.paid },
           { label: "Off for everyone", value: counts.disabled },
+          { label: "Saving limited", value: counts.limited },
         ].map((stat) => (
           <div key={stat.label} className="rounded-xl border border-slate-200 bg-white px-4 py-3">
             <p className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase">{stat.label}</p>
@@ -181,7 +268,7 @@ export default function ToolAccessManager({
       {error && <ErrorNote message={error} />}
       {message && <p className="text-[11px] font-medium text-emerald-600">{message}</p>}
 
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_170px_190px]">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_200px]">
         <div className="relative">
           <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-slate-400" />
           <Input
@@ -189,7 +276,7 @@ export default function ToolAccessManager({
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
-              setVisible(PAGE_SIZE);
+              setPage(1);
             }}
             placeholder="Search by name, slug or category"
             className="pl-9"
@@ -200,39 +287,63 @@ export default function ToolAccessManager({
           value={category}
           onChange={(event) => {
             setCategory(event.target.value);
-            setVisible(PAGE_SIZE);
+            setPage(1);
           }}
           options={[{ value: "all", label: "All categories" }, ...categories.map((name) => ({ value: name, label: name }))]}
         />
-        <Select
-          aria-label="Filter"
-          value={filter}
-          onChange={(event) => {
-            setFilter(event.target.value as Filter);
-            setVisible(PAGE_SIZE);
-          }}
-          options={[
-            { value: "all", label: "All access" },
-            { value: "not-free", label: "Paid only" },
-            { value: "disabled", label: "Off for everyone" },
-            { value: "overridden", label: "Customised" },
-          ]}
-        />
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {FILTERS.map((item) => {
+          const active = filter === item.value;
+          const count =
+            item.value === "saving-limited"
+              ? counts.limited
+              : item.value === "overridden"
+                ? counts.overridden
+                : item.value === "not-free"
+                  ? counts.paid
+                  : item.value === "disabled"
+                    ? counts.disabled
+                    : counts.total;
+
+          return (
+            <button
+              key={item.value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => {
+                setFilter(item.value);
+                setPage(1);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition ${
+                active
+                  ? "border-slate-900 bg-slate-900 text-white"
+                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+              }`}
+            >
+              {item.label}
+              <span className={active ? "text-white/70" : "text-slate-400"}>{count}</span>
+            </button>
+          );
+        })}
       </div>
 
       <p className="text-[11px] leading-5 text-slate-400">
-        Toggles apply to the tool page immediately. Turning a level off hides the tool from that level;
-        turning every level off makes it unavailable to everyone. {counts.overridden} tool
+        Toggles apply to the tool page immediately. Opening and saving are separate: a tool can stay free
+        to try while saving is limited. &ldquo;No account&rdquo; controls guests, &ldquo;Free account&rdquo;
+        controls signed-in Free members; Pro and Premium always save. {counts.overridden} tool
         {counts.overridden === 1 ? "" : "s"} customised. Admins always keep access.
       </p>
 
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-        <table className="w-full min-w-[760px] text-left">
+        <table className="w-full min-w-[940px] text-left">
           <thead className="bg-slate-50/70 text-[10px] tracking-wider text-slate-500 uppercase">
             <tr>
               <th className="px-4 py-2.5 font-semibold">Tool</th>
               <th className="px-3 py-2.5 font-semibold">Category</th>
               <th className="px-3 py-2.5 font-semibold">Who can open it</th>
+              <th className="px-3 py-2.5 font-semibold">Can save PDF / image</th>
               <th className="px-3 py-2.5 text-right font-semibold">Share</th>
             </tr>
           </thead>
@@ -276,14 +387,49 @@ export default function ToolAccessManager({
                       )}
                     </div>
                   </td>
+                  <td className="px-3 py-2.5">
+                    <div className="flex flex-wrap items-center gap-1">
+                      {(
+                        [
+                          ["guest", "No account", "Guests without an account can save PDFs and images"],
+                          ["free", "Free account", "Free members can save PDFs and images"],
+                        ] as const
+                      ).map(([key, label, title]) => {
+                        const on = row.exports[key];
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            aria-pressed={on}
+                            aria-label={`${title} — ${row.name}`}
+                            title={title}
+                            disabled={savingSlug === row.slug}
+                            onClick={() => void persistExports(row, { ...row.exports, [key]: !on })}
+                            className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition disabled:opacity-60 ${
+                              on
+                                ? "border-emerald-600 bg-emerald-600 text-white"
+                                : "border-slate-200 bg-white text-slate-400 hover:border-slate-300 hover:text-slate-600"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                      {!row.exports.guest && !row.exports.free && (
+                        <span className="text-[10px] font-semibold tracking-wide text-amber-700 uppercase">
+                          Save off
+                        </span>
+                      )}
+                    </div>
+                  </td>
                   <td className="px-3 py-2.5 text-right">
                     <div className="flex items-center justify-end gap-1">
-                      {row.overridden && (
+                      {(row.overridden || row.exportOverridden) && (
                         <button
                           type="button"
                           disabled={savingSlug === row.slug}
                           onClick={() => void persist(row, "reset")}
-                          title="Reset to default access"
+                          title="Reset access and saving to defaults"
                           aria-label={`Reset access for ${row.name}`}
                           className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
                         >
@@ -304,7 +450,7 @@ export default function ToolAccessManager({
 
                 {promoSlug === row.slug && (
                   <tr className="bg-slate-50/70">
-                    <td colSpan={4} className="px-4 py-4">
+                    <td colSpan={5} className="px-4 py-4">
                       <div className="rounded-xl border border-slate-200 bg-white p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
@@ -356,12 +502,62 @@ export default function ToolAccessManager({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[11px] text-slate-500">
-          Showing {shown.length} of {filtered.length} tools
+          {filtered.length === 0
+            ? `0 of ${rows.length} tools`
+            : `Showing ${start + 1}–${start + shown.length} of ${filtered.length} ${
+                filtered.length === 1 ? "tool" : "tools"
+              }`}
+          {filtered.length !== rows.length && ` (filtered from ${rows.length})`}
         </p>
-        {filtered.length > shown.length && (
-          <button type="button" onClick={() => setVisible((count) => count + PAGE_SIZE)} className="btn-secondary">
-            Show more
-          </button>
+
+        {pageCount > 1 && (
+          <nav aria-label="Tool pages" className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPage(current - 1)}
+              disabled={current === 1}
+              className={`${PAGER_BASE} border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900 disabled:text-slate-300 disabled:hover:border-slate-200`}
+            >
+              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              Prev
+            </button>
+
+            {pageItems(current, pageCount).map((item, index) =>
+              item === "gap" ? (
+                <span key={`gap-${index}`} className="px-1 text-[12.5px] text-slate-400">
+                  …
+                </span>
+              ) : item === current ? (
+                <span
+                  key={item}
+                  aria-current="page"
+                  className={`${PAGER_BASE} border-brand-600 bg-brand-600 text-white`}
+                >
+                  {item}
+                </span>
+              ) : (
+                <button
+                  key={item}
+                  type="button"
+                  aria-label={`Page ${item}`}
+                  onClick={() => setPage(item)}
+                  className={`${PAGER_BASE} border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900`}
+                >
+                  {item}
+                </button>
+              )
+            )}
+
+            <button
+              type="button"
+              onClick={() => setPage(current + 1)}
+              disabled={current === pageCount}
+              className={`${PAGER_BASE} border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900 disabled:text-slate-300 disabled:hover:border-slate-200`}
+            >
+              Next
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </nav>
         )}
       </div>
     </div>

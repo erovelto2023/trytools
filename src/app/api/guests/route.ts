@@ -1,15 +1,54 @@
 import { NextResponse } from 'next/server';
-import clientPromise from '@/planner/lib/mongodb';
+import { randomBytes } from 'crypto';
 import { getPlannerSession } from "@/planner/auth";
 import { ObjectId } from 'mongodb';
+import { plannerDb } from '@/planner/lib/db';
 
-// Default guests to populate if empty
-const defaultGuests = [
-  { name: 'John Smith', meal: 'Beef', dietary: 'None', status: 'Confirmed' },
-  { name: 'Jane Doe', meal: 'Fish', dietary: 'Gluten Free', status: 'Confirmed' },
-  { name: 'Uncle Bob', meal: 'Vegetarian', dietary: 'Nut Allergy', status: 'Pending' },
-  { name: 'Aunt Alice', meal: 'Beef', dietary: 'None', status: 'Confirmed' },
-];
+const STATUSES = ['Confirmed', 'Pending', 'Declined'];
+
+type GuestInput = Record<string, unknown>;
+
+function newRsvpToken() {
+  return randomBytes(12).toString('hex');
+}
+
+// Keep only the guest fields we store, with safe defaults.
+function normalize(item: GuestInput) {
+  const status = typeof item.status === 'string' && STATUSES.includes(item.status) ? item.status : 'Pending';
+  return {
+    name: typeof item.name === 'string' ? item.name.trim() : '',
+    email: typeof item.email === 'string' ? item.email.trim() : '',
+    meal: typeof item.meal === 'string' ? item.meal : '',
+    dietary: typeof item.dietary === 'string' ? item.dietary.trim() : '',
+    status,
+    plusOne: item.plusOne === true,
+    plusOneAttending: item.plusOneAttending === true,
+    invitationSent: item.invitationSent === true,
+    gift: typeof item.gift === 'string' ? item.gift.trim() : '',
+    message: typeof item.message === 'string' ? item.message.trim().slice(0, 500) : '',
+    role: typeof item.role === 'string' ? item.role.trim().slice(0, 60) : '',
+    speechVolunteer: item.speechVolunteer === true,
+    paid: item.paid === true
+  };
+}
+
+// Old records may miss newer fields. Fill the gaps for the client.
+function withDefaults<T extends GuestInput>(guest: T) {
+  return {
+    ...guest,
+    email: typeof guest.email === 'string' ? guest.email : '',
+    dietary: typeof guest.dietary === 'string' ? guest.dietary : '',
+    status: typeof guest.status === 'string' ? guest.status : 'Pending',
+    plusOne: guest.plusOne === true,
+    plusOneAttending: guest.plusOneAttending === true,
+    invitationSent: guest.invitationSent === true,
+    gift: typeof guest.gift === 'string' ? guest.gift : '',
+    message: typeof guest.message === 'string' ? guest.message : '',
+    role: typeof guest.role === 'string' ? guest.role : '',
+    speechVolunteer: guest.speechVolunteer === true,
+    paid: guest.paid === true
+  };
+}
 
 export async function GET() {
   try {
@@ -18,21 +57,26 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
-    
-    const userId = session.user.id;
-    
-    const items = await db.collection('guests').find({ userId }).toArray();
-    
-    if (items.length === 0) {
-      const itemsToInsert = defaultGuests.map(item => ({ ...item, userId }));
-      await db.collection('guests').insertMany(itemsToInsert);
-      const newItems = await db.collection('guests').find({ userId }).toArray();
-      return NextResponse.json(newItems);
+    const db = await plannerDb();
+    const collection = db.collection('guests');
+    const items = await collection.find({ userId: session.user.id }).toArray();
+
+    // Give every guest an RSVP token once, so old links stay stable.
+    const missing = items.filter(guest => !guest.rsvpToken);
+    if (missing.length > 0) {
+      await Promise.all(
+        missing.map(guest =>
+          collection.updateOne(
+            { _id: guest._id, userId: session.user.id },
+            { $set: { rsvpToken: newRsvpToken() } }
+          )
+        )
+      );
+      const refreshed = await collection.find({ userId: session.user.id }).toArray();
+      return NextResponse.json(refreshed.map(withDefaults));
     }
-    
-    return NextResponse.json(items);
+
+    return NextResponse.json(items.map(withDefaults));
   } catch (error) {
     console.error('Failed to fetch guests:', error);
     return NextResponse.json({ error: 'Failed to fetch guests' }, { status: 500 });
@@ -46,18 +90,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
-    const item = await request.json();
-    
-    const itemData = {
-      ...item,
-      userId: session.user.id
-    };
-    
-    const result = await db.collection('guests').insertOne(itemData);
-    return NextResponse.json({ ...itemData, _id: result.insertedId.toString() });
+    const itemData = normalize(await request.json());
+    if (!itemData.name) {
+      return NextResponse.json({ error: 'Guest name is required' }, { status: 400 });
+    }
+
+    const db = await plannerDb();
+    const doc = { ...itemData, rsvpToken: newRsvpToken(), userId: session.user.id };
+    const result = await db.collection('guests').insertOne(doc);
+
+    return NextResponse.json({ ...doc, _id: result.insertedId.toString() });
   } catch (error) {
+    console.error('Failed to add guest:', error);
     return NextResponse.json({ error: 'Failed to add guest' }, { status: 500 });
   }
 }
@@ -69,23 +113,41 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
     const item = await request.json();
-    
-    const { _id, userId, ...dataToUpdate } = item;
-    
-    const result = await db.collection('guests').updateOne(
-      { _id: new ObjectId(_id), userId: session.user.id },
-      { $set: dataToUpdate }
-    );
-    
-    if (result.matchedCount === 0) {
+    if (!item._id) {
+      return NextResponse.json({ error: 'Guest ID required' }, { status: 400 });
+    }
+
+    if (!ObjectId.isValid(item._id)) {
+      return NextResponse.json({ error: 'Valid guest id required' }, { status: 400 });
+    }
+
+    const db = await plannerDb();
+    const guestId = new ObjectId(item._id);
+    const existing = await db.collection('guests').findOne({ _id: guestId, userId: session.user.id });
+
+    if (!existing) {
       return NextResponse.json({ error: 'Guest not found or unauthorized' }, { status: 404 });
     }
-    
-    return NextResponse.json({ success: true });
+
+    // A small update (for example only "paid") keeps every other field.
+    const updates = normalize({ ...existing, ...item });
+    if (!updates.name) {
+      return NextResponse.json({ error: 'Guest name is required' }, { status: 400 });
+    }
+
+    await db.collection('guests').updateOne(
+      { _id: guestId, userId: session.user.id },
+      { $set: updates }
+    );
+
+    const saved = await db.collection('guests').findOne({ _id: guestId, userId: session.user.id });
+    if (!saved) {
+      return NextResponse.json({ ...updates, _id: item._id });
+    }
+    return NextResponse.json(withDefaults({ ...saved, _id: item._id }));
   } catch (error) {
+    console.error('Failed to update guest:', error);
     return NextResponse.json({ error: 'Failed to update guest' }, { status: 500 });
   }
 }
@@ -97,26 +159,26 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
-    
+
     if (!id) {
       return NextResponse.json({ error: 'ID required' }, { status: 400 });
     }
-    
-    const result = await db.collection('guests').deleteOne({ 
+
+    const db = await plannerDb();
+    const result = await db.collection('guests').deleteOne({
       _id: new ObjectId(id),
-      userId: session.user.id 
+      userId: session.user.id
     });
-    
+
     if (result.deletedCount === 0) {
       return NextResponse.json({ error: 'Guest not found or unauthorized' }, { status: 404 });
     }
-    
+
     return NextResponse.json({ success: true });
   } catch (error) {
+    console.error('Failed to delete guest:', error);
     return NextResponse.json({ error: 'Failed to delete guest' }, { status: 500 });
   }
 }

@@ -5,18 +5,312 @@
     "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-200: #c7d2fe;
-  --color-brand-300: #a5b4fc;
-  --color-brand-400: #818cf8;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
-  --color-brand-800: #3730a3;
-  --color-brand-900: #312e81;
+  --color-brand-50: #eff4ff;
+  --color-brand-100: #dbe6ff;
+  --color-brand-200: #b8ccff;
+  --color-brand-300: #85a8ff;
+  --color-brand-400: #4d7dff;
+  --color-brand-500: #0052ff;
+  --color-brand-600: #0052ff;
+  --color-brand-700: #003ecc;
+  --color-brand-800: #0031a3;
+  --color-brand-900: #00277a;
 
-  --color-ink: #0b1220;
+  --color-ink: #0a0b0d;
+}
+
+/* Enables `dark:` utilities. The theme is set on <html data-theme="light|dark">. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Light theme is the default palette. Dark mode flips the shared colour
+   variables, so the existing bg-white, border-slate and bg-slate classes
+   follow without a rewrite of each page. */
+:root {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --color-white: #111418;
+  --color-slate-50: #0f1216;
+  --color-slate-100: #171b21;
+  --color-slate-200: #262c34;
+  --color-slate-300: #39414b;
+
+  /* Blue washes, dimmed for dark surfaces */
+  --color-brand-50: #0b1a3a;
+  --color-brand-100: #112550;
+  --color-brand-200: #17356f;
+}
+
+[data-theme="dark"] body {
+  background-color: #0a0b0d;
+  color: #c0c8d2;
+}
+
+/* Text on dark surfaces. The deep slate shades are the ink on light pages. */
+[data-theme="dark"] .text-slate-900,
+[data-theme="dark"] .text-slate-800,
+[data-theme="dark"] .text-slate-950,
+[data-theme="dark"] .hover\:text-slate-900:hover,
+[data-theme="dark"] .hover\:text-slate-800:hover {
+  color: #f4f6fa;
+}
+[data-theme="dark"] .text-slate-700 {
+  color: #dbe1e8;
+}
+[data-theme="dark"] .text-slate-600 {
+  color: #c0c8d2;
+}
+[data-theme="dark"] .text-slate-500 {
+  color: #96a0ac;
+}
+[data-theme="dark"] .text-slate-400 {
+  color: #7d8794;
+}
+
+/* Brand blue reads too dark on a near-black page, so lift it. */
+[data-theme="dark"] .text-brand-600,
+[data-theme="dark"] .hover\:text-brand-600:hover {
+  color: #6a97ff;
+}
+[data-theme="dark"] .text-brand-700,
+[data-theme="dark"] .hover\:text-brand-700:hover {
+  color: #8fb0ff;
+}
+
+/* White text stays white on brand colours and dark panels. */
+[data-theme="dark"] .text-white,
+[data-theme="dark"] .text-white\/90,
+[data-theme="dark"] .text-white\/80,
+[data-theme="dark"] .text-white\/75,
+[data-theme="dark"] .text-white\/70 {
+  color: #ffffff;
+}
+
+[data-theme="dark"] .grid-bg {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.055) 1px, transparent 1px);
+}
+
+[data-theme="dark"] ::selection {
+  background-color: #17356f;
+  color: #ffffff;
+}
+
+/* Component classes carry their own colours once @apply runs, so they need
+   their own dark values. */
+[data-theme="dark"] .field {
+  color: #f4f6fa;
+}
+[data-theme="dark"] .field::placeholder {
+  color: #7d8794;
+}
+[data-theme="dark"] .label {
+  color: #96a0ac;
+}
+[data-theme="dark"] .btn-secondary {
+  color: #dbe1e8;
+}
+[data-theme="dark"] .btn-ghost {
+  color: #c0c8d2;
+}
+[data-theme="dark"] .btn-ghost:hover {
+  background-color: #171b21;
+  color: #f4f6fa;
+}
+[data-theme="dark"] .chip {
+  color: #c0c8d2;
+}
+[data-theme="dark"] .article {
+  color: #c0c8d2;
+}
+[data-theme="dark"] .article p {
+  color: #c0c8d2;
+}
+[data-theme="dark"] .article h2,
+[data-theme="dark"] .article h3 {
+  color: #f4f6fa;
+}
+[data-theme="dark"] .article blockquote {
+  color: #dbe1e8;
+}
+[data-theme="dark"] .article code {
+  color: #e6ebf2;
+}
+[data-theme="dark"] .article pre {
+  background-color: #171b21;
+}
+[data-theme="dark"] .article th {
+  color: #dbe1e8;
+}
+[data-theme="dark"] .article a {
+  color: #8fb0ff;
+}
+
+/* Save controls locked by the tool's saving rule. */
+[data-tt-save-locked] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Sliders: the native track stays light on some dark setups. */
+[data-theme="dark"] input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: #2b313a;
+}
+[data-theme="dark"] input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border: 0;
+  border-radius: 50%;
+  background: #4d7dff;
+}
+[data-theme="dark"] input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: #4d7dff;
+}
+
+/* The category wash behind tool cards and tool page headers is a pale tint in
+   light mode. On dark pages it becomes a faint glow of the same hue. */
+[data-theme="dark"] .tt-wash {
+  opacity: 0.16;
+}
+
+/* Tinted pills and badges keep their hue, but dark. */
+[data-theme="dark"] .bg-indigo-50 {
+  background-color: #1b2140;
+}
+[data-theme="dark"] .text-indigo-700 {
+  color: #b4c0ff;
+}
+[data-theme="dark"] .bg-cyan-50 {
+  background-color: #07272e;
+}
+[data-theme="dark"] .text-cyan-700 {
+  color: #7fe0f0;
+}
+[data-theme="dark"] .bg-teal-50 {
+  background-color: #06282a;
+}
+[data-theme="dark"] .text-teal-700 {
+  color: #7fe3d6;
+}
+[data-theme="dark"] .bg-emerald-50 {
+  background-color: #062a1f;
+}
+[data-theme="dark"] .text-emerald-700 {
+  color: #7ce3b0;
+}
+[data-theme="dark"] .bg-green-50 {
+  background-color: #08260f;
+}
+[data-theme="dark"] .text-green-700 {
+  color: #8ce39a;
+}
+[data-theme="dark"] .bg-rose-50 {
+  background-color: #2d1017;
+}
+[data-theme="dark"] .text-rose-700 {
+  color: #ffa6b8;
+}
+[data-theme="dark"] .bg-red-50 {
+  background-color: #2c1212;
+}
+[data-theme="dark"] .text-red-700 {
+  color: #ffa3a3;
+}
+[data-theme="dark"] .bg-amber-50 {
+  background-color: #2b2109;
+}
+[data-theme="dark"] .bg-amber-100 {
+  background-color: #3a2c10;
+}
+[data-theme="dark"] .text-amber-700 {
+  color: #f7cf7a;
+}
+[data-theme="dark"] .text-amber-800,
+[data-theme="dark"] .text-amber-900 {
+  color: #ffdca8;
+}
+[data-theme="dark"] .border-amber-200 {
+  border-color: #4a3a16;
+}
+[data-theme="dark"] .bg-orange-50 {
+  background-color: #2c1a0a;
+}
+[data-theme="dark"] .text-orange-700 {
+  color: #ffbe85;
+}
+[data-theme="dark"] .bg-violet-50 {
+  background-color: #221a3e;
+}
+[data-theme="dark"] .text-violet-700 {
+  color: #c4b2ff;
+}
+[data-theme="dark"] .bg-purple-50 {
+  background-color: #251736;
+}
+[data-theme="dark"] .text-purple-700 {
+  color: #d2b3ff;
+}
+[data-theme="dark"] .bg-pink-50 {
+  background-color: #2c1220;
+}
+[data-theme="dark"] .text-pink-700 {
+  color: #ffa8d4;
+}
+[data-theme="dark"] .bg-fuchsia-50 {
+  background-color: #2c1030;
+}
+[data-theme="dark"] .text-fuchsia-700 {
+  color: #f2aaff;
+}
+[data-theme="dark"] .bg-sky-50 {
+  background-color: #08222f;
+}
+[data-theme="dark"] .text-sky-700 {
+  color: #92d4ff;
+}
+[data-theme="dark"] .bg-blue-50 {
+  background-color: #0d1f3a;
+}
+[data-theme="dark"] .text-blue-700 {
+  color: #a6c2ff;
+}
+
+/* Footer brand: the full logo has dark lettering, so dark mode uses the icon
+   and white text, like the top bar. */
+.tt-logo-mark,
+.tt-logo-word {
+  display: none;
+}
+[data-theme="dark"] .tt-logo-full {
+  display: none;
+}
+[data-theme="dark"] .tt-logo-mark {
+  display: block;
+  height: 34px;
+  width: auto;
+}
+[data-theme="dark"] .tt-logo-word {
+  display: inline;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #ffffff;
 }
 
 @layer base {
@@ -52,19 +346,19 @@
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus-visible:ring-4 focus-visible:ring-brand-200 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus-visible:ring-4 focus-visible:ring-brand-200 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:border-slate-300 hover:bg-slate-50 focus-visible:ring-4 focus-visible:ring-slate-100 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:border-slate-300 hover:bg-slate-50 focus-visible:ring-4 focus-visible:ring-slate-100 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900;
   }
 
   .card {
-    @apply rounded-2xl border border-slate-200 bg-white shadow-xs;
+    @apply rounded-3xl border border-slate-200 bg-white shadow-xs;
   }
 
   .chip {

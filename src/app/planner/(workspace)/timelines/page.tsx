@@ -1,570 +1,912 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import styles from './timelines.module.css';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
+import { formatClock, formatLongDate, parseDate } from '@/planner/lib/format';
+import {
+  CATEGORY_STYLES,
+  TIMELINE_CATEGORIES,
+  TIMELINE_DURATIONS,
+  dayLabel,
+  formatDuration,
+  minutesOfDay,
+  shiftTime
+} from '@/planner/lib/timeline';
+import type { TimelineDay, TimelineItem } from '@/planner/lib/timeline';
 
-interface TimelineItem {
-  _id?: string;
-  time: string;
-  event: string;
-  category?: string;
-  location?: string;
-  duration?: string;
-  notes?: string;
-  vendor?: string;
-  priority?: string;
-  assignedTo?: string;
-  setupTime?: string;
-  breakdownTime?: string;
-  specialInstructions?: string;
-  equipment?: string;
-  photoMoments?: string;
-  musicReq?: string;
-  day?: number;
-  isSettings?: boolean;
-  daysConfig?: Array<{ num: number, date: string }>;
-}
-
-// NEW: Vendor interface for pulling from API
-interface Vendor {
-  _id?: string;
-  name: string;
-  category: string;
-}
-
-const categoryColors: Record<string, { bg: string, text: string }> = {
-  'Preparation': { bg: '#FCE4EC', text: '#C2185B' }, // Pink
-  'Ceremony': { bg: '#E8F5E9', text: '#2E7D32' },    // Green
-  'Reception': { bg: '#E3F2FD', text: '#1565C0' },   // Blue
-  'Photos': { bg: '#FFF3E0', text: '#E65100' },      // Orange
-  'Logistics': { bg: '#ECEFF1', text: '#455A64' },   // Gray
-  'General': { bg: '#F3E5F5', text: '#6A1B9A' }      // Purple
+type Vendor = { _id?: string; name: string; category?: string };
+type Wedding = {
+  coupleNames: string;
+  weddingDate: string;
+  venue: string;
+  ceremonyTime: string;
+  receptionTime: string;
 };
+
+const EMPTY_WEDDING: Wedding = {
+  coupleNames: '',
+  weddingDate: '',
+  venue: '',
+  ceremonyTime: '',
+  receptionTime: ''
+};
+
+const field: CSSProperties = {
+  padding: '0.55rem 0.65rem',
+  borderRadius: 'var(--radius-md)',
+  border: '1px solid var(--neutral-gray)',
+  background: 'var(--bg-primary)',
+  fontSize: '0.88rem',
+  minWidth: 0,
+  width: '100%'
+};
+
+const label: CSSProperties = {
+  display: 'block',
+  fontSize: '0.72rem',
+  fontWeight: 700,
+  letterSpacing: '0.1em',
+  textTransform: 'uppercase',
+  color: 'var(--text-secondary)',
+  marginBottom: '0.3rem'
+};
+
+function shortDate(value: string) {
+  const date = parseDate(value);
+  return date ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+}
+
+function emptyDraft(day: number): TimelineItem {
+  return {
+    day,
+    time: '',
+    event: '',
+    duration: 0,
+    category: 'General',
+    location: '',
+    vendor: '',
+    assignedTo: '',
+    notes: ''
+  };
+}
 
 export default function TimelinesPage() {
   const [items, setItems] = useState<TimelineItem[]>([]);
+  const [days, setDays] = useState<TimelineDay[]>([]);
+  const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [wedding, setWedding] = useState<Wedding>(EMPTY_WEDDING);
   const [loading, setLoading] = useState(true);
-  const [selectedItem, setSelectedItem] = useState<TimelineItem | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  
-  const [newTime, setNewTime] = useState('');
-  const [newEvent, setNewEvent] = useState('');
+  const [error, setError] = useState('');
   const [currentDay, setCurrentDay] = useState(1);
-  const [selectedVendor, setSelectedVendor] = useState('All');
-  
-  // NEW: Vendors list state
-  const [vendorsList, setVendorsList] = useState<Vendor[]>([]);
+  const [vendorFilter, setVendorFilter] = useState('All');
 
-  const [daysConfig, setDaysConfig] = useState<Array<{ num: number, date: string }>>([
-    { num: 1, date: '' },
-    { num: 2, date: '' },
-    { num: 3, date: '' }
-  ]);
-  const [settingsId, setSettingsId] = useState<string | null>(null);
-
-  const [draggedItemIndex, setDraggedItemIndex] = useState<number | null>(null);
+  const [quick, setQuick] = useState({ time: '', event: '', category: 'General' });
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState<TimelineItem | null>(null);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [dayEditOpen, setDayEditOpen] = useState(false);
+  const [dayDraft, setDayDraft] = useState({ label: '', date: '' });
+  const [templateBusy, setTemplateBusy] = useState(false);
 
   useEffect(() => {
-    async function fetchData() {
+    async function load() {
       try {
-        // Fetch timeline items
-        const res = await fetch('/api/timelines');
-        if (res.ok) {
-          const data: TimelineItem[] = await res.json();
-          setItems(data);
-          
-          const settings = data.find(i => i.isSettings);
-          if (settings && settings.daysConfig) {
-            setDaysConfig(settings.daysConfig);
-            setSettingsId(settings._id!);
-          }
-        }
+        const [itemsRes, daysRes, vendorsRes, weddingRes] = await Promise.all([
+          fetch('/api/timelines'),
+          fetch('/api/timelines/days'),
+          fetch('/api/vendors'),
+          fetch('/api/wedding')
+        ]);
 
-        // NEW: Fetch vendors
-        const vendorsRes = await fetch('/api/vendors');
+        const nextWedding: Wedding = weddingRes.ok
+          ? { ...EMPTY_WEDDING, ...(await weddingRes.json()) }
+          : EMPTY_WEDDING;
+        setWedding(nextWedding);
+
+        if (itemsRes.ok) {
+          const data = await itemsRes.json();
+          if (Array.isArray(data)) setItems(data);
+        }
         if (vendorsRes.ok) {
-          const vendorsData = await vendorsRes.json();
-          setVendorsList(vendorsData);
+          const data = await vendorsRes.json();
+          if (Array.isArray(data)) setVendors(data);
         }
 
-      } catch (error) {
-        console.error('Failed to fetch data:', error);
+        let nextDays: TimelineDay[] = [{ num: 1, date: '', label: 'Wedding day' }];
+        if (daysRes.ok) {
+          const data = await daysRes.json();
+          if (Array.isArray(data.days) && data.days.length) nextDays = data.days;
+        }
+        setDays(nextDays);
+        const datedDay = nextDays.find((day) => nextWedding.weddingDate && day.date === nextWedding.weddingDate);
+        setCurrentDay((datedDay ?? nextDays[0]).num);
+      } catch (err) {
+        console.error('Failed to load the timeline:', err);
+        setError('Could not load the timeline. Reload the page to try again.');
       } finally {
         setLoading(false);
       }
     }
-    fetchData();
+    load();
   }, []);
 
-  const saveDaysConfig = async (newConfig: Array<{ num: number, date: string }>) => {
-    setDaysConfig(newConfig);
-    
-    if (settingsId) {
-      await fetch('/api/timelines', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ _id: settingsId, isSettings: true, daysConfig: newConfig, time: '00:00', event: 'Settings' })
-      });
-    } else {
+  useEffect(() => {
+    if (!draft) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setDraft(null);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [draft]);
+
+  const currentDayConfig = days.find((day) => day.num === currentDay);
+  const dayItems = items
+    .filter((item) => item.day === currentDay)
+    .sort((a, b) => a.time.localeCompare(b.time));
+  const visibleItems = dayItems.filter((item) => {
+    if (vendorFilter === 'All') return true;
+    if (vendorFilter === '__none') return !item.vendor;
+    return item.vendor === vendorFilter;
+  });
+
+  const conflicts: string[] = [];
+  dayItems.forEach((first, index) => {
+    if (!first.duration) return;
+    const end = minutesOfDay(first.time) + first.duration;
+    dayItems.slice(index + 1).forEach((second) => {
+      if (minutesOfDay(second.time) < end) {
+        conflicts.push(`${formatClock(first.time)} ${first.event} overlaps ${first.event === second.event ? 'itself' : `${formatClock(second.time)} ${second.event}`}`);
+      }
+    });
+  });
+
+  const plannedMinutes = dayItems.reduce((total, item) => total + (item.duration || 0), 0);
+  const lastEnd = dayItems.reduce((latest, item) => {
+    const end = minutesOfDay(item.time) + (item.duration || 0);
+    return Math.max(latest, end);
+  }, 0);
+  const missingVendor = dayItems.filter((item) => !item.vendor).length;
+  const missingPlace = dayItems.filter((item) => !item.location).length;
+
+  async function addItem() {
+    const time = quick.time.trim();
+    const event = quick.event.trim();
+    if (!time || !event || adding) return;
+
+    setAdding(true);
+    setError('');
+    try {
       const res = await fetch('/api/timelines', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isSettings: true, daysConfig: newConfig, time: '00:00', event: 'Settings' })
+        body: JSON.stringify({ ...quick, time, event, day: currentDay })
       });
-      if (res.ok) {
-        const data = await res.json();
-        setSettingsId(data._id);
-      }
+      if (!res.ok) throw new Error('Could not add the event');
+      const saved: TimelineItem = await res.json();
+      setItems((current) => [...current, saved]);
+      setQuick({ ...quick, event: '' });
+    } catch (err) {
+      console.error(err);
+      setError('Could not add the event. Try again.');
+    } finally {
+      setAdding(false);
     }
-  };
+  }
 
-  const addDay = () => {
-    const nextDayNum = daysConfig.length > 0 ? Math.max(...daysConfig.map(d => d.num)) + 1 : 1;
-    const newConfig = [...daysConfig, { num: nextDayNum, date: '' }];
-    saveDaysConfig(newConfig);
-    setCurrentDay(nextDayNum);
-  };
-
-  const setDayDate = (num: number, date: string) => {
-    const newConfig = daysConfig.map(d => d.num === num ? { ...d, date } : d);
-    saveDaysConfig(newConfig);
-  };
-
-  const addItem = async () => {
-    if (!newTime || !newEvent) return;
-    const item: TimelineItem = {
-      time: newTime,
-      event: newEvent,
-      category: 'General',
-      day: currentDay
-    };
-
-    const res = await fetch('/api/timelines', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(item)
-    });
-
-    if (res.ok) {
-      const savedItem = await res.json();
-      const updated = [...items, savedItem].sort((a, b) => a.time.localeCompare(b.time));
-      setItems(updated);
-      setNewTime('');
-      setNewEvent('');
-    } else {
-      alert('Failed to add event.');
-    }
-  };
-
-  const updateItem = async (updatedItem: TimelineItem) => {
-    const res = await fetch('/api/timelines', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(updatedItem)
-    });
-
-    if (res.ok) {
-      setItems(items.map(item => item._id === updatedItem._id ? updatedItem : item));
-      setIsModalOpen(false);
-      setSelectedItem(null);
-    } else {
-      alert('Failed to update event.');
-    }
-  };
-
-  const deleteItem = async (id: string) => {
-    if (!id) {
-      alert('Failed to delete event: Missing ID.');
+  async function saveDraft() {
+    if (!draft || !draft._id || savingDraft) return;
+    if (!draft.time || !draft.event.trim()) {
+      setError('Add a time and an event name.');
       return;
     }
-    if (!confirm('Are you sure you want to delete this event?')) return;
 
-    const res = await fetch(`/api/timelines?id=${id}`, {
-      method: 'DELETE'
-    });
-
-    if (res.ok) {
-      setItems(items.filter(item => item._id !== id));
-      if (selectedItem?._id === id) {
-        setIsModalOpen(false);
-        setSelectedItem(null);
-      }
-    } else {
-      alert('Failed to delete event.');
+    setSavingDraft(true);
+    setError('');
+    try {
+      const res = await fetch('/api/timelines', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(draft)
+      });
+      if (!res.ok) throw new Error('Could not save the event');
+      const saved: TimelineItem = await res.json();
+      setItems((current) => current.map((item) => (item._id === saved._id ? saved : item)));
+      setDraft(null);
+    } catch (err) {
+      console.error(err);
+      setError('Could not save the event. Try again.');
+    } finally {
+      setSavingDraft(false);
     }
-  };
+  }
 
-  const openDetails = (item: TimelineItem) => {
-    setSelectedItem(item);
-    setIsModalOpen(true);
-  };
+  async function removeItem(id?: string) {
+    if (!id) return;
+    if (!window.confirm('Delete this event?')) return;
 
-  const handlePrint = () => {
-    window.print();
-  };
+    try {
+      const res = await fetch(`/api/timelines?id=${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Could not delete the event');
+      setItems((current) => current.filter((item) => item._id !== id));
+      setDraft(null);
+    } catch (err) {
+      console.error(err);
+      setError('Could not delete the event. Try again.');
+    }
+  }
 
-  const getCategoryStyle = (category: string = 'General') => {
-    return categoryColors[category] || categoryColors['General'];
-  };
+  async function saveDays(next: TimelineDay[]) {
+    const res = await fetch('/api/timelines/days', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ days: next })
+    });
+    if (!res.ok) throw new Error('Could not save the days');
+    const data = await res.json();
+    setDays(data.days);
+    return data.days as TimelineDay[];
+  }
 
-  const handleDragStart = (e: React.DragEvent, index: number) => {
-    setDraggedItemIndex(index);
-    e.dataTransfer.effectAllowed = 'move';
-  };
+  async function addDay() {
+    const num = days.reduce((max, day) => Math.max(max, day.num), 0) + 1;
+    try {
+      const next = await saveDays([...days, { num, date: '', label: '' }]);
+      setCurrentDay(num);
+      setDayEditOpen(false);
+      setDayDraft({ label: '', date: '' });
+      if (!next.length) return;
+    } catch (err) {
+      console.error(err);
+      setError('Could not add the day. Try again.');
+    }
+  }
 
-  const handleDragOver = (e: React.DragEvent, index: number) => {
-    e.preventDefault();
-  };
+  function openDaySettings() {
+    setDayDraft({ label: currentDayConfig?.label || '', date: currentDayConfig?.date || '' });
+    setDayEditOpen((open) => !open);
+  }
 
-  const handleDrop = (e: React.DragEvent, dropIndex: number) => {
-    e.preventDefault();
-    if (draggedItemIndex === null) return;
-    
-    const updatedItems = [...items];
-    const draggedItem = updatedItems[draggedItemIndex];
-    
-    updatedItems.splice(draggedItemIndex, 1);
-    updatedItems.splice(dropIndex, 0, draggedItem);
-    
-    setItems(updatedItems);
-    setDraggedItemIndex(null);
-  };
+  async function saveDaySettings() {
+    if (!currentDayConfig) return;
+    const next = days.map((day) =>
+      day.num === currentDayConfig.num
+        ? { ...day, label: dayDraft.label.trim().slice(0, 60), date: dayDraft.date }
+        : day
+    );
+    try {
+      await saveDays(next);
+      setDayEditOpen(false);
+    } catch (err) {
+      console.error(err);
+      setError('Could not save the day. Try again.');
+    }
+  }
 
-  const budgetItems = items.filter(i => !i.isSettings);
+  async function removeDay() {
+    if (!currentDayConfig || days.length === 1) return;
+    if (items.some((item) => item.day === currentDayConfig.num)) {
+      setError('Move or delete the events on this day first.');
+      return;
+    }
+    if (!window.confirm(`Delete ${dayLabel(currentDayConfig)}?`)) return;
 
-  const filteredItems = budgetItems.filter(item => 
-    (item.day || 1) === currentDay &&
-    (selectedVendor === 'All' || item.vendor === selectedVendor)
-  );
+    const remaining = days.filter((day) => day.num !== currentDayConfig.num);
+    try {
+      await saveDays(remaining);
+      setCurrentDay(remaining[0].num);
+      setDayEditOpen(false);
+    } catch (err) {
+      console.error(err);
+      setError('Could not delete the day. Try again.');
+    }
+  }
 
-  const currentDayConfig = daysConfig.find(d => d.num === currentDay);
+  async function addStarterPlan() {
+    if (!wedding.ceremonyTime || templateBusy) return;
+    setTemplateBusy(true);
+    setError('');
 
-  if (loading) return <div className="container">Loading timeline...</div>;
+    const plan = [
+      { offset: -120, event: 'Getting ready', category: 'Preparation', duration: 60, location: 'Bridal suite' },
+      { offset: -90, event: 'Vendors arrive and set up', category: 'Logistics', duration: 60, location: wedding.venue },
+      { offset: -45, event: 'Guests arrive', category: 'Logistics', duration: 30, location: '' },
+      { offset: 0, event: 'Ceremony', category: 'Ceremony', duration: 30, location: '' },
+      { offset: 30, event: 'Group photos', category: 'Photos', duration: 45, location: '' },
+      { offset: 75, event: 'Cocktail hour', category: 'Reception', duration: 60, location: '' },
+      { offset: 135, event: 'Dinner service', category: 'Reception', duration: 90, location: '' },
+      { offset: 225, event: 'Toasts', category: 'Reception', duration: 20, location: '' },
+      { offset: 245, event: 'First dance', category: 'Reception', duration: 10, location: '' },
+      { offset: 255, event: 'Cake cutting', category: 'Reception', duration: 15, location: '' },
+      { offset: 270, event: 'Dancing', category: 'Reception', duration: 120, location: '' },
+      { offset: 390, event: 'Send-off', category: 'Reception', duration: 15, location: '' }
+    ];
+
+    try {
+      const created = await Promise.all(
+        plan.map(async (step) => {
+          const res = await fetch('/api/timelines', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              day: currentDay,
+              time: shiftTime(wedding.ceremonyTime, step.offset),
+              event: step.event,
+              category: step.category,
+              duration: step.duration,
+              location: step.location
+            })
+          });
+          return res.ok ? ((await res.json()) as TimelineItem) : null;
+        })
+      );
+      setItems((current) => [...current, ...created.filter((item): item is TimelineItem => Boolean(item))]);
+    } catch (err) {
+      console.error(err);
+      setError('Could not add the starter plan. Try again.');
+    } finally {
+      setTemplateBusy(false);
+    }
+  }
+
+  if (loading) {
+    return <div className="container">Loading the timeline...</div>;
+  }
 
   return (
-    <div className="container" style={{ maxWidth: '1000px' }}>
-      
-      {/* Print styles */}
-      <style jsx global>{`
+    <div className="container" style={{ maxWidth: '1100px' }}>
+      <style>{`
+        .print-only { display: none; }
+        .tl-row:hover { background: var(--bg-subtle); }
+        .tl-row:last-child { border-bottom: none !important; }
         @media print {
-          body * {
-            visibility: hidden;
-          }
-          #timeline-print-area, #timeline-print-area * {
-            visibility: visible;
-          }
-          #timeline-print-area {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            background: white !important;
-            padding: 2rem !important;
-          }
-          .no-print {
-            display: none !important;
-          }
-          .timeline-row-print {
-            border-bottom: 1px solid #ccc !important;
-            padding: 1rem 0 !important;
-            page-break-inside: avoid;
-          }
+          .no-print { display: none !important; }
+          .print-only { display: block; }
+          .tl-layout { display: block !important; }
+          .tl-sheet { border: none !important; box-shadow: none !important; padding: 0 !important; }
+          .tl-row { break-inside: avoid; }
+          body { background: #ffffff !important; }
         }
       `}</style>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <h1 className="title">Wedding Timeline</h1>
-        <button className="btn btn-secondary no-print" onClick={handlePrint}>
-          Save as PDF / Print
-        </button>
+      <div className="page-head" style={{ marginBottom: '1.25rem' }}>
+        <div>
+          <p className="eyebrow">Phase 1 · Planning &amp; legal</p>
+          <h1>Timelines</h1>
+          <p className="page-head-subtitle">
+            {wedding.coupleNames ? `${wedding.coupleNames} · ` : ''}
+            Plan each day in order, from the first look to the last dance.
+          </p>
+        </div>
+        <div className="no-print" style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-primary" onClick={() => window.print()}>
+            Print day
+          </button>
+          <Link href="/planner/run-sheet" className="btn btn-secondary">
+            Run sheet
+          </Link>
+          <Link href="/planner/settings/company" className="btn btn-secondary">
+            Wedding details
+          </Link>
+        </div>
       </div>
 
-      <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '1rem' }}>
-        {/* Day Selector Tabs */}
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          {daysConfig.map(day => (
-            <button
-              key={day.num}
-              onClick={() => setCurrentDay(day.num)}
-              style={{
-                padding: '0.5rem 1rem',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--neutral-gray)',
-                background: currentDay === day.num ? 'var(--accent-primary)' : 'white',
-                color: currentDay === day.num ? 'white' : 'var(--text-primary)',
-                cursor: 'pointer',
-                fontWeight: 'bold'
-              }}
-            >
-              Day {day.num} {day.date && `(${day.date})`}
+      <section className="card no-print" style={{ padding: '0.9rem 1rem', marginBottom: '1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            {days.map((day) => {
+              const active = day.num === currentDay;
+              return (
+                <button
+                  key={day.num}
+                  type="button"
+                  onClick={() => {
+                    setCurrentDay(day.num);
+                    setVendorFilter('All');
+                    setDayEditOpen(false);
+                  }}
+                  style={{
+                    padding: '0.45rem 0.8rem',
+                    borderRadius: '999px',
+                    border: `1px solid ${active ? 'var(--accent-primary)' : 'var(--neutral-gray)'}`,
+                    background: active ? 'var(--accent-primary)' : '#ffffff',
+                    color: active ? '#ffffff' : 'var(--text-primary)',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    textAlign: 'left'
+                  }}
+                >
+                  {dayLabel(day)}
+                  {day.date && (
+                    <span style={{ display: 'block', fontSize: '0.68rem', fontWeight: 500, opacity: 0.8 }}>
+                      {shortDate(day.date)}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+            <button type="button" className="btn btn-secondary" onClick={addDay}>
+              + Add day
             </button>
-          ))}
-          <button className="btn btn-secondary" onClick={addDay} style={{ padding: '0.5rem' }}>+ Add Day</button>
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-secondary" onClick={openDaySettings}>
+              Day settings
+            </button>
+            <select
+              value={vendorFilter}
+              onChange={(e) => setVendorFilter(e.target.value)}
+              aria-label="Filter by vendor"
+              style={{ ...field, width: 'auto', minWidth: '170px' }}
+            >
+              <option value="All">All vendors</option>
+              <option value="__none">No vendor yet</option>
+              {vendors.map((vendor) => (
+                <option key={vendor._id || vendor.name} value={vendor.name}>{vendor.name}</option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        {/* NEW: Vendor Filter Dropdown populated from vendorsList */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <label style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Filter by Vendor:</label>
-          <select
-            value={selectedVendor}
-            onChange={(e) => setSelectedVendor(e.target.value)}
-            style={{ padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)', background: 'white' }}
-          >
-            <option value="All">All Vendors</option>
-            {vendorsList.map(v => (
-              <option key={v._id} value={v.name}>{v.name}</option>
-            ))}
-          </select>
-        </div>
+        {dayEditOpen && currentDayConfig && (
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'flex-end', marginTop: '0.9rem', paddingTop: '0.9rem', borderTop: '1px solid var(--neutral-gray)' }}>
+            <div style={{ flex: '1 1 200px' }}>
+              <label style={label} htmlFor="day-label">Name this day</label>
+              <input
+                id="day-label"
+                value={dayDraft.label}
+                onChange={(e) => setDayDraft({ ...dayDraft, label: e.target.value })}
+                placeholder="Wedding day, Rehearsal dinner..."
+                maxLength={60}
+                style={field}
+              />
+            </div>
+            <div style={{ flex: '0 1 190px' }}>
+              <label style={label} htmlFor="day-date">Date</label>
+              <input
+                id="day-date"
+                type="date"
+                value={dayDraft.date}
+                onChange={(e) => setDayDraft({ ...dayDraft, date: e.target.value })}
+                style={field}
+              />
+            </div>
+            <button type="button" className="btn btn-primary" onClick={saveDaySettings}>Save day</button>
+            {days.length > 1 && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={removeDay}
+                style={{ color: 'var(--danger)' }}
+              >
+                Delete day
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+
+      <div className="stat-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+        {[
+          { label: 'Events', value: String(dayItems.length), note: 'on this day' },
+          { label: 'First event', value: dayItems.length ? formatClock(dayItems[0].time, '—') : '—', note: dayItems.length ? dayItems[0].event : 'nothing planned' },
+          { label: 'Last event ends', value: lastEnd ? formatClock(`${String(Math.floor((lastEnd % 1440) / 60)).padStart(2, '0')}:${String(lastEnd % 60).padStart(2, '0')}`, '—') : '—', note: lastEnd ? 'end of the last event' : 'add a duration to see this' },
+          { label: 'Planned time', value: plannedMinutes ? formatDuration(plannedMinutes) : '—', note: 'sum of event durations' }
+        ].map((stat) => (
+          <div key={stat.label} className="card" style={{ padding: '1rem' }}>
+            <p style={label}>{stat.label}</p>
+            <p style={{ fontFamily: 'var(--font-serif)', fontSize: '1.5rem', margin: 0 }}>{stat.value}</p>
+            <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>{stat.note}</p>
+          </div>
+        ))}
       </div>
 
-      {/* Date setter for current day */}
-      <div className="no-print" style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-        <label style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Set Date for Day {currentDay}:</label>
-        <input
-          type="date"
-          value={currentDayConfig?.date || ''}
-          onChange={(e) => setDayDate(currentDay, e.target.value)}
-          style={{ padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)' }}
-        />
-      </div>
-      
-      <div id="timeline-print-area" className="glass-card" style={{ padding: '2rem', textAlign: 'left', background: 'white' }}>
-        
-        {/* Printable & Screen Header */}
-        <div style={{ marginBottom: '2rem', borderBottom: '2px solid var(--neutral-gray)', paddingBottom: '1rem' }}>
-          <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '2rem', margin: 0, color: 'var(--text-primary)' }}>
-            Wedding Timeline — Day {currentDay}
-          </h2>
-          {currentDayConfig?.date ? (
-            <p style={{ margin: '0.5rem 0 0 0', fontSize: '1.2rem', color: 'var(--accent-primary)', fontWeight: 'bold' }}>
-              📅 Date: {new Date(currentDayConfig.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+      {error && (
+        <div className="no-print" style={{ padding: '0.7rem 1rem', marginBottom: '1rem', borderRadius: 'var(--radius-md)', background: '#fdecec', color: '#8c1d24', fontSize: '0.85rem' }}>
+          {error}
+        </div>
+      )}
+
+      <div className="tl-layout" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2.1fr) minmax(260px, 1fr)', gap: '1.25rem', alignItems: 'start' }}>
+        <section className="card tl-sheet" style={{ padding: '1.5rem' }}>
+          <div className="print-only" style={{ marginBottom: '1.25rem', paddingBottom: '0.9rem', borderBottom: '1px solid var(--neutral-gray)' }}>
+            <p style={{ fontSize: '0.68rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--gold)', fontWeight: 700 }}>
+              Timeline
+            </p>
+            <h2 style={{ fontSize: '1.5rem', marginTop: '0.2rem' }}>{wedding.coupleNames || 'Our wedding'}</h2>
+            <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+              {dayLabel(currentDayConfig || { num: currentDay, date: '', label: '' })}
+              {currentDayConfig?.date ? ` · ${formatLongDate(currentDayConfig.date)}` : ''}
+              {wedding.venue ? ` · ${wedding.venue}` : ''}
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '1rem', marginBottom: '1rem' }}>
+            <div>
+              <h2 style={{ fontSize: '1.3rem' }}>
+                {dayLabel(currentDayConfig || { num: currentDay, date: '', label: '' })}
+              </h2>
+              <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                {currentDayConfig?.date ? formatLongDate(currentDayConfig.date) : 'No date set for this day'}
+                {vendorFilter !== 'All' ? ' · filtered by vendor' : ''}
+              </p>
+            </div>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+              {visibleItems.length} {visibleItems.length === 1 ? 'event' : 'events'}
+            </span>
+          </div>
+
+          <div className="no-print" style={{ display: 'grid', gridTemplateColumns: '120px 1fr 150px auto', gap: '0.5rem', marginBottom: '1.25rem' }}>
+            <input
+              type="time"
+              value={quick.time}
+              onChange={(e) => setQuick({ ...quick, time: e.target.value })}
+              aria-label="Event time"
+              style={field}
+            />
+            <input
+              type="text"
+              value={quick.event}
+              onChange={(e) => setQuick({ ...quick, event: e.target.value })}
+              onKeyDown={(e) => { if (e.key === 'Enter') addItem(); }}
+              placeholder="Ceremony, first look, dinner..."
+              aria-label="Event name"
+              style={field}
+            />
+            <select
+              value={quick.category}
+              onChange={(e) => setQuick({ ...quick, category: e.target.value })}
+              aria-label="Category"
+              style={field}
+            >
+              {TIMELINE_CATEGORIES.map((category) => <option key={category}>{category}</option>)}
+            </select>
+            <button type="button" className="btn btn-primary" onClick={addItem} disabled={adding}>
+              {adding ? 'Adding...' : 'Add event'}
+            </button>
+          </div>
+
+          {dayItems.length === 0 ? (
+            <div style={{ padding: '2rem 1.25rem', textAlign: 'center', border: '1px dashed var(--neutral-gray)', borderRadius: 'var(--radius-md)' }}>
+              <p style={{ fontFamily: 'var(--font-serif)', fontSize: '1.1rem', marginBottom: '0.35rem' }}>
+                Nothing on this day yet
+              </p>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+                Add the first event above, or start from a plan built around your ceremony time.
+              </p>
+              <button
+                type="button"
+                className="btn btn-secondary no-print"
+                onClick={addStarterPlan}
+                disabled={!wedding.ceremonyTime || templateBusy}
+                title={wedding.ceremonyTime ? 'Add 12 common wedding-day events' : 'Set the ceremony time in Wedding details first'}
+              >
+                {templateBusy ? 'Adding plan...' : 'Use a starter plan'}
+              </button>
+              {!wedding.ceremonyTime && (
+                <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.6rem' }}>
+                  Set the ceremony time in <Link href="/planner/settings/company" style={{ color: 'var(--accent-primary)' }}>Wedding details</Link> to use the starter plan.
+                </p>
+              )}
+            </div>
+          ) : visibleItems.length === 0 ? (
+            <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+              No events match this vendor. Choose another vendor in the filter above.
             </p>
           ) : (
-            <p style={{ margin: '0.5rem 0 0 0', fontSize: '1.1rem', color: 'var(--text-secondary)', fontStyle: 'italic' }}>
-              📅 Date: [Not Selected]
-            </p>
-          )}
-          {selectedVendor && selectedVendor !== 'All' && (
-            <p style={{ margin: '0.5rem 0 0 0', fontSize: '1.2rem', color: 'var(--accent-primary)', fontWeight: 'bold' }}>
-              🏷️ Vendor: {selectedVendor}
-            </p>
-          )}
-        </div>
+            <div>
+              {visibleItems.map((item) => {
+                const colors = CATEGORY_STYLES[item.category] || CATEGORY_STYLES.General;
+                const ends = item.duration ? formatClock(shiftTime(item.time, item.duration)) : '';
+                return (
+                  <div
+                    key={item._id}
+                    className="tl-row"
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '86px 1fr auto',
+                      gap: '0.9rem',
+                      padding: '0.9rem 0.25rem',
+                      borderBottom: '1px solid var(--neutral-gray)',
+                      alignItems: 'start',
+                      cursor: 'pointer'
+                    }}
+                    onClick={() => setDraft({ ...item })}
+                  >
+                    <div style={{ fontVariantNumeric: 'tabular-nums' }}>
+                      <div style={{ fontWeight: 700, color: 'var(--accent-primary)' }}>{formatClock(item.time, '—')}</div>
+                      {ends && <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>to {ends}</div>}
+                      {item.duration > 0 && <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{formatDuration(item.duration)}</div>}
+                    </div>
 
-        {/* Quick Add Form */}
-        <div className="no-print" style={{ display: 'flex', gap: '1rem', marginBottom: '2rem' }}>
-          <input
-            type="time"
-            value={newTime}
-            onChange={(e) => setNewTime(e.target.value)}
-            style={{ padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)', background: 'var(--bg-primary)' }}
-          />
-          <input
-            type="text"
-            placeholder="Event Name (e.g., Cake Cutting)"
-            value={newEvent}
-            onChange={(e) => setNewEvent(e.target.value)}
-            style={{ flex: 1, padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)', background: 'var(--bg-primary)' }}
-          />
-          <button className="btn btn-primary" onClick={addItem}>Add Event</button>
-        </div>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <span style={{ width: 9, height: 9, borderRadius: '50%', background: colors.text, display: 'inline-block' }} />
+                        <span style={{ fontWeight: 600, fontSize: '1rem' }}>{item.event}</span>
+                        <span style={{ background: colors.bg, color: colors.text, padding: '0.08rem 0.55rem', borderRadius: '999px', fontSize: '0.7rem', fontWeight: 600 }}>
+                          {item.category}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap', fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}>
+                        {item.location && <span>{item.location}</span>}
+                        {item.vendor && <span>{item.vendor}</span>}
+                        {item.assignedTo && <span>Lead: {item.assignedTo}</span>}
+                        {!item.location && <span style={{ color: 'var(--warning)' }}>No place yet</span>}
+                      </div>
+                      {item.notes && (
+                        <p style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', marginTop: '0.35rem' }}>{item.notes}</p>
+                      )}
+                    </div>
 
-        {/* Timeline List */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', position: 'relative' }}>
-          
-          {/* Vertical line connecting events */}
-          <div style={{ position: 'absolute', left: '120px', top: '10px', bottom: '10px', width: '2px', background: 'var(--neutral-gray)', zIndex: 0 }}></div>
-
-          {filteredItems.map((item, index) => {
-            const colors = getCategoryStyle(item.category);
-            const mainIndex = items.findIndex(i => i._id === item._id);
-
-            return (
-              <div 
-                key={item._id} 
-                className={`${styles.timelineRow} timeline-row-print`}
-                onClick={(e) => {
-                  if (!(e.target as HTMLElement).closest('button')) {
-                    openDetails(item);
-                  }
-                }}
-                draggable={true}
-                onDragStart={(e) => handleDragStart(e, mainIndex)}
-                onDragOver={(e) => handleDragOver(e, mainIndex)}
-                onDrop={(e) => handleDrop(e, mainIndex)}
-                style={{ 
-                  display: 'flex', 
-                  gap: '2rem', 
-                  padding: '1rem', 
-                  borderRadius: 'var(--radius-md)',
-                  background: 'white',
-                  border: '1px solid transparent',
-                  cursor: 'grab',
-                  position: 'relative',
-                  zIndex: 1,
-                  alignItems: 'center',
-                  transition: 'all 0.2s ease',
-                  opacity: draggedItemIndex === mainIndex ? 0.5 : 1
-                }}
-              >
-                {/* Time column */}
-                <div style={{ fontWeight: 'bold', color: 'var(--accent-primary)', minWidth: '80px', textAlign: 'right' }}>
-                  {item.time}
-                </div>
-                
-                {/* Dot on the line (Color-coded!) */}
-                <div style={{ 
-                  width: '14px', 
-                  height: '14px', 
-                  borderRadius: '50%', 
-                  background: colors.bg, 
-                  border: `2px solid ${colors.text}`,
-                  marginLeft: '-7px' 
-                }}></div>
-                
-                {/* Content column */}
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: '600', fontSize: '1.1rem' }}>{item.event}</div>
-                  <div style={{ display: 'flex', gap: '1rem', fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.25rem', alignItems: 'center' }}>
-                    {item.category && (
-                      <span style={{ 
-                        background: colors.bg, 
-                        color: colors.text,
-                        padding: '0.1rem 0.6rem', 
-                        borderRadius: '12px',
-                        fontWeight: '600',
-                        fontSize: '0.75rem'
-                      }}>
-                        {item.category}
-                      </span>
-                    )}
-                    {item.location && <span>📍 {item.location}</span>}
-                    {item.duration && <span>⏱️ {item.duration}</span>}
-                    {item.vendor && <span style={{ color: 'var(--accent-primary)' }}>🏷️ {item.vendor}</span>}
+                    <div className="no-print" style={{ display: 'flex', gap: '0.35rem' }}>
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); setDraft({ ...item }); }}
+                        style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); removeItem(item._id); }}
+                        aria-label={`Delete ${item.event}`}
+                        style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: '1.05rem', cursor: 'pointer' }}
+                      >
+                        ×
+                      </button>
+                    </div>
                   </div>
-                  {item.notes && <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.25rem' }}>{item.notes}</div>}
-                </div>
-                
-                {/* Actions */}
-                <div className="no-print" style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button 
-                    className="btn btn-secondary" 
-                    style={{ padding: '0.25rem 0.5rem', fontSize: '0.85rem' }}
-                    onClick={(e) => { e.stopPropagation(); openDetails(item); }}
-                  >
-                    Details
-                  </button>
-                  <button 
-                    className="btn btn-secondary" 
-                    style={{ padding: '0.25rem 0.5rem', fontSize: '0.85rem', color: 'var(--danger)' }}
-                    onClick={(e) => { e.stopPropagation(); deleteItem(item._id!); }}
-                  >
-                    ✕
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-
-          {filteredItems.length === 0 && (
-            <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-secondary)' }}>
-              No events found for Day {currentDay} with filter "{selectedVendor}".
+                );
+              })}
             </div>
           )}
-        </div>
+        </section>
+
+        <aside className="no-print" style={{ display: 'grid', gap: '1rem' }}>
+          <section className="card" style={{ padding: '1.15rem' }}>
+            <h2 style={{ fontSize: '1.05rem', marginBottom: '0.75rem' }}>Day checks</h2>
+            {conflicts.length === 0 && missingVendor === 0 && missingPlace === 0 && currentDayConfig?.date ? (
+              <p style={{ fontSize: '0.85rem', color: 'var(--success)' }}>
+                All checks pass. Times do not overlap, and every event has a place and a vendor.
+              </p>
+            ) : (
+              <ul style={{ listStyle: 'none', display: 'grid', gap: '0.5rem', fontSize: '0.83rem' }}>
+                {conflicts.map((conflict) => (
+                  <li key={conflict} style={{ color: 'var(--danger)' }}>{conflict}</li>
+                ))}
+                {missingVendor > 0 && (
+                  <li style={{ color: 'var(--text-secondary)' }}>
+                    {missingVendor} {missingVendor === 1 ? 'event has' : 'events have'} no vendor yet.
+                  </li>
+                )}
+                {missingPlace > 0 && (
+                  <li style={{ color: 'var(--text-secondary)' }}>
+                    {missingPlace} {missingPlace === 1 ? 'event has' : 'events have'} no place yet.
+                  </li>
+                )}
+                {!currentDayConfig?.date && (
+                  <li style={{ color: 'var(--warning)' }}>This day has no date. Add one in Day settings.</li>
+                )}
+              </ul>
+            )}
+          </section>
+
+          <section className="card" style={{ padding: '1.15rem' }}>
+            <h2 style={{ fontSize: '1.05rem', marginBottom: '0.4rem' }}>Vendor view</h2>
+            <p style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
+              Print only one vendor&apos;s events, or hand the team the full run sheet.
+            </p>
+            <select
+              value={vendorFilter}
+              onChange={(e) => setVendorFilter(e.target.value)}
+              aria-label="Vendor view"
+              style={{ ...field, marginBottom: '0.6rem' }}
+            >
+              <option value="All">All vendors</option>
+              <option value="__none">No vendor yet</option>
+              {vendors.map((vendor) => (
+                <option key={vendor._id || vendor.name} value={vendor.name}>{vendor.name}</option>
+              ))}
+            </select>
+            <button type="button" className="btn btn-secondary" onClick={() => window.print()} style={{ width: '100%' }}>
+              Print this view
+            </button>
+          </section>
+
+          {dayItems.length === 0 && (
+            <section className="card" style={{ padding: '1.15rem' }}>
+              <h2 style={{ fontSize: '1.05rem', marginBottom: '0.4rem' }}>Quick start</h2>
+              <p style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
+                Add 12 common events from getting ready to the send-off. Times follow your ceremony time.
+              </p>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={addStarterPlan}
+                disabled={!wedding.ceremonyTime || templateBusy}
+                style={{ width: '100%' }}
+              >
+                {templateBusy ? 'Adding plan...' : 'Use a starter plan'}
+              </button>
+              {!wedding.ceremonyTime && (
+                <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.6rem' }}>
+                  Set the ceremony time first, in <Link href="/planner/settings/company" style={{ color: 'var(--accent-primary)' }}>Wedding details</Link>.
+                </p>
+              )}
+            </section>
+          )}
+
+          <section className="card" style={{ padding: '1.15rem' }}>
+            <h2 style={{ fontSize: '1.05rem', marginBottom: '0.4rem' }}>Share the day</h2>
+            <p style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
+              The run sheet shows this day with vendor contacts and guest counts.
+            </p>
+            <Link href="/planner/run-sheet" className="btn btn-secondary" style={{ width: '100%' }}>
+              Open run sheet
+            </Link>
+          </section>
+        </aside>
       </div>
 
-      {/* Details Modal */}
-      {isModalOpen && selectedItem && (
-        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
-          <div style={{ background: 'white', padding: '2rem', borderRadius: 'var(--radius-lg)', width: '90%', maxWidth: '600px', maxHeight: '90vh', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-              <h2 style={{ fontFamily: 'var(--font-serif)' }}>Edit Event Details</h2>
-              <button style={{ background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer' }} onClick={() => setIsModalOpen(false)}>✕</button>
+      {draft && (
+        <div
+          onClick={() => setDraft(null)}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(32, 22, 54, 0.45)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000, padding: '1rem' }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit event"
+            onClick={(e) => e.stopPropagation()}
+            style={{ background: '#ffffff', borderRadius: 'var(--radius-lg)', width: '100%', maxWidth: '620px', maxHeight: '90vh', overflowY: 'auto', padding: '1.75rem' }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+              <h2 style={{ fontSize: '1.35rem' }}>{draft._id ? 'Edit event' : 'New event'}</h2>
+              <button
+                type="button"
+                onClick={() => setDraft(null)}
+                aria-label="Close"
+                style={{ background: 'none', border: 'none', fontSize: '1.4rem', cursor: 'pointer', color: 'var(--text-secondary)' }}
+              >
+                ×
+              </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
               <div style={{ gridColumn: '1 / -1' }}>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Event Name</label>
-                <input type="text" value={selectedItem.event} onChange={(e) => setSelectedItem({ ...selectedItem, event: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)' }} />
-              </div>
-              
-              <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Start Time</label>
-                <input type="time" value={selectedItem.time} onChange={(e) => setSelectedItem({ ...selectedItem, time: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)' }} />
-              </div>
-              
-              <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Duration (e.g., 30 mins)</label>
-                <input type="text" value={selectedItem.duration || ''} onChange={(e) => setSelectedItem({ ...selectedItem, duration: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)' }} />
+                <label style={label} htmlFor="event-name">Event name</label>
+                <input
+                  id="event-name"
+                  value={draft.event}
+                  onChange={(e) => setDraft({ ...draft, event: e.target.value })}
+                  style={field}
+                />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Day</label>
-                <select value={selectedItem.day || 1} onChange={(e) => setSelectedItem({ ...selectedItem, day: parseInt(e.target.value) || 1 })} style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)', background: 'var(--bg-primary)' }}>
-                  {daysConfig.map(d => (
-                    <option key={d.num} value={d.num}>Day {d.num}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Category</label>
-                <input type="text" value={selectedItem.category || ''} onChange={(e) => setSelectedItem({ ...selectedItem, category: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)' }} />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Location</label>
-                <input type="text" value={selectedItem.location || ''} onChange={(e) => setSelectedItem({ ...selectedItem, location: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)' }} />
-              </div>
-
-              {/* NEW: Dropdown for Assigned Vendor pulling from vendorsList */}
-              <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Assigned Vendor</label>
-                <select 
-                  value={selectedItem.vendor || ''} 
-                  onChange={(e) => setSelectedItem({ ...selectedItem, vendor: e.target.value })} 
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)', background: 'white' }}
+                <label style={label} htmlFor="event-day">Day</label>
+                <select
+                  id="event-day"
+                  value={draft.day}
+                  onChange={(e) => setDraft({ ...draft, day: Number(e.target.value) })}
+                  style={field}
                 >
-                  <option value="">Select Vendor</option>
-                  {vendorsList.map(v => (
-                    <option key={v._id} value={v.name}>{v.name}</option>
+                  {days.map((day) => (
+                    <option key={day.num} value={day.num}>{dayLabel(day)}</option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Priority Level</label>
-                <select value={selectedItem.priority || ''} onChange={(e) => setSelectedItem({ ...selectedItem, priority: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)', background: 'var(--bg-primary)' }}>
-                  <option value="">Select Priority</option>
-                  <option value="Low">Low</option>
-                  <option value="Medium">Medium</option>
-                  <option value="High">High</option>
-                  <option value="Critical">Critical</option>
+                <label style={label} htmlFor="event-time">Start time</label>
+                <input
+                  id="event-time"
+                  type="time"
+                  value={draft.time}
+                  onChange={(e) => setDraft({ ...draft, time: e.target.value })}
+                  style={field}
+                />
+              </div>
+
+              <div>
+                <label style={label} htmlFor="event-duration">Duration</label>
+                <select
+                  id="event-duration"
+                  value={draft.duration}
+                  onChange={(e) => setDraft({ ...draft, duration: Number(e.target.value) })}
+                  style={field}
+                >
+                  {TIMELINE_DURATIONS.map((minutes) => (
+                    <option key={minutes} value={minutes}>
+                      {minutes ? formatDuration(minutes) : 'No duration'}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={label} htmlFor="event-category">Category</label>
+                <select
+                  id="event-category"
+                  value={draft.category}
+                  onChange={(e) => setDraft({ ...draft, category: e.target.value })}
+                  style={field}
+                >
+                  {TIMELINE_CATEGORIES.map((category) => <option key={category}>{category}</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label style={label} htmlFor="event-place">Place</label>
+                <input
+                  id="event-place"
+                  value={draft.location}
+                  onChange={(e) => setDraft({ ...draft, location: e.target.value })}
+                  placeholder="Garden, ballroom..."
+                  style={field}
+                />
+              </div>
+
+              <div>
+                <label style={label} htmlFor="event-vendor">Vendor</label>
+                <select
+                  id="event-vendor"
+                  value={draft.vendor}
+                  onChange={(e) => setDraft({ ...draft, vendor: e.target.value })}
+                  style={field}
+                >
+                  <option value="">No vendor</option>
+                  {vendors.map((vendor) => (
+                    <option key={vendor._id || vendor.name} value={vendor.name}>{vendor.name}</option>
+                  ))}
                 </select>
               </div>
 
               <div style={{ gridColumn: '1 / -1' }}>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Event Description / Notes</label>
-                <textarea value={selectedItem.notes || ''} onChange={(e) => setSelectedItem({ ...selectedItem, notes: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)', minHeight: '80px' }} />
+                <label style={label} htmlFor="event-lead">Who leads it</label>
+                <input
+                  id="event-lead"
+                  value={draft.assignedTo}
+                  onChange={(e) => setDraft({ ...draft, assignedTo: e.target.value })}
+                  placeholder="Planner, best man, venue manager..."
+                  style={field}
+                />
               </div>
 
               <div style={{ gridColumn: '1 / -1' }}>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Special Instructions</label>
-                <textarea value={selectedItem.specialInstructions || ''} onChange={(e) => setSelectedItem({ ...selectedItem, specialInstructions: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)', minHeight: '60px' }} />
+                <label style={label} htmlFor="event-notes">Notes</label>
+                <textarea
+                  id="event-notes"
+                  value={draft.notes}
+                  onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
+                  placeholder="Cue music, rings with the best man, sunset photos at 7 pm."
+                  rows={3}
+                  maxLength={2000}
+                  style={{ ...field, resize: 'vertical', lineHeight: 1.5 }}
+                />
               </div>
-
-              <div style={{ gridColumn: '1 / -1' }}>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Photo/Video Must-Have Moments</label>
-                <input type="text" value={selectedItem.photoMoments || ''} onChange={(e) => setSelectedItem({ ...selectedItem, photoMoments: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)' }} placeholder="e.g., First Kiss, Cake Cutting" />
-              </div>
-
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '2rem' }}>
-              <button className="btn btn-secondary" onClick={() => setIsModalOpen(false)}>Cancel</button>
-              <button className="btn btn-primary" onClick={() => updateItem(selectedItem)}>Save Changes</button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '1.5rem' }}>
+              <div>
+                {draft._id && (
+                  <button
+                    type="button"
+                    onClick={() => removeItem(draft._id)}
+                    style={{ background: 'none', border: 'none', color: 'var(--danger)', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+                  >
+                    Delete event
+                  </button>
+                )}
+              </div>
+              <div style={{ display: 'flex', gap: '0.6rem' }}>
+                <button type="button" className="btn btn-secondary" onClick={() => setDraft(null)}>Cancel</button>
+                <button type="button" className="btn btn-primary" onClick={saveDraft} disabled={savingDraft}>
+                  {savingDraft ? 'Saving...' : 'Save event'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

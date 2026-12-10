@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import clientPromise from '@/planner/lib/mongodb';
 import { getPlannerSession } from "@/planner/auth";
 import { ObjectId } from 'mongodb';
+import { plannerDb } from '@/planner/lib/db';
 
 export async function GET(request: Request) {
   try {
@@ -14,8 +14,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'User email not found in session' }, { status: 400 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
 
     const favorites = await db.collection('favorites').find({ userEmail }).toArray();
     
@@ -39,8 +38,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'User email not found in session' }, { status: 400 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
 
     const body = await request.json();
     const { promptId } = body;
@@ -83,8 +81,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'User email not found in session' }, { status: 400 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
 
     const { searchParams } = new URL(request.url);
     const promptId = searchParams.get('promptId');

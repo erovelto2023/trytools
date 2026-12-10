@@ -1,43 +1,7 @@
 import { NextResponse } from 'next/server';
-import clientPromise from '@/planner/lib/mongodb';
 import { getPlannerSession } from "@/planner/auth";
 import { ObjectId } from 'mongodb';
-
-const defaultTransportation = [
-  {
-    name: 'Guest Shuttle Alpha',
-    type: 'Luxury Shuttle Bus',
-    route: 'Westin Hotel ➔ Ceremony Venue',
-    time: '14:30',
-    capacity: 24,
-    driverName: 'Robert Vance',
-    driverPhone: '555-0141',
-    status: 'Scheduled',
-    assignedGuests: []
-  },
-  {
-    name: 'Bridal Party Limo',
-    type: 'Stretch Limousine',
-    route: 'Grand Plaza Hotel ➔ Ceremony Venue',
-    time: '15:00',
-    capacity: 10,
-    driverName: 'Michael Scott',
-    driverPhone: '555-0199',
-    status: 'Scheduled',
-    assignedGuests: []
-  },
-  {
-    name: 'Vintage Getaway Car',
-    type: 'Classic Rolls Royce',
-    route: 'Reception Venue ➔ Airport Hotel',
-    time: '23:30',
-    capacity: 2,
-    driverName: 'Alfred Pennyworth',
-    driverPhone: '555-0077',
-    status: 'Scheduled',
-    assignedGuests: []
-  }
-];
+import { plannerDb } from '@/planner/lib/db';
 
 export async function GET() {
   try {
@@ -46,19 +10,10 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
     const userId = session.user.id;
     
     const items = await db.collection('transportation').find({ userId }).toArray();
-    
-    if (items.length === 0) {
-      const itemsToInsert = defaultTransportation.map(item => ({ ...item, userId }));
-      await db.collection('transportation').insertMany(itemsToInsert);
-      const newItems = await db.collection('transportation').find({ userId }).toArray();
-      return NextResponse.json(newItems);
-    }
-    
     return NextResponse.json(items);
   } catch (error) {
     console.error('Failed to fetch transportation:', error);
@@ -73,8 +28,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
     const item = await request.json();
     
     const itemData = {
@@ -97,8 +51,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
     const item = await request.json();
     
     const { _id, userId, ...dataToUpdate } = item;
@@ -125,8 +78,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     

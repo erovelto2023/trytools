@@ -7,23 +7,9 @@ export default function PartyPlannerPage() {
   const [partyType, setPartyType] = useState<'bachelor' | 'bachelorette'>('bachelor');
 
   // --- Bachelor Data ---
-  const [bachelorItinerary, setBachelorItinerary] = useState([
-    { time: 'Friday 4:00 PM', activity: 'Arrival & Check-in at AirBnB', location: 'Downtown Loft' },
-    { time: 'Friday 7:00 PM', activity: 'Welcome Dinner & Drinks', location: 'The Prime Cut Steakhouse' },
-    { time: 'Saturday 10:00 AM', activity: 'Golf Tournament', location: 'Whistling Pines Country Club' },
-    { time: 'Saturday 2:00 PM', activity: 'Pool Party & BBQ', location: 'AirBnB Pool' },
-    { time: 'Saturday 8:00 PM', activity: 'VIP Night Out & Lounge', location: 'Skyline Lounge & Club' },
-    { time: 'Sunday 11:00 AM', activity: 'Farewell Brunch', location: 'The Daily Egg Diner' }
-  ]);
+  const [bachelorItinerary, setBachelorItinerary] = useState<{ time: string; activity: string; location: string }[]>([]);
 
-  const [bachelorAttendees, setBachelorAttendees] = useState<any[]>([
-    { name: 'Marcus Brooks', role: 'Groom', status: 'Confirmed', paid: true },
-    { name: 'Brad Callahan', role: 'Best Man', status: 'Confirmed', paid: true },
-    { name: 'Liam Sterling', role: 'Groomsman', status: 'Confirmed', paid: true },
-    { name: 'Ethan Hunt', role: 'Groomsman', status: 'Confirmed', paid: false },
-    { name: 'Tyler Durden', role: 'Friend', status: 'Maybe', paid: false },
-    { name: 'David Miller', role: 'Friend', status: 'Declined', paid: false }
-  ]);
+  const [bachelorAttendees, setBachelorAttendees] = useState<any[]>([]);
 
   // Load guests on page mount
   useEffect(() => {
@@ -32,12 +18,12 @@ export default function PartyPlannerPage() {
         const res = await fetch('/api/guests');
         if (res.ok) {
           const dbGuests = await res.json();
-          if (dbGuests.length > 0) {
+          if (Array.isArray(dbGuests)) {
             // Map DB guests to Bachelor attendees
             const mappedBachelor = dbGuests.map((g: any) => ({
               _id: g._id,
               name: g.name,
-              role: g.role || (g.name === 'Marcus Brooks' ? 'Groom' : g.name === 'Brad Callahan' ? 'Best Man' : 'Groomsman'),
+              role: g.role || 'Guest',
               status: g.status === 'Confirmed' ? 'Confirmed' : g.status === 'Declined' ? 'Declined' : 'Maybe',
               paid: g.paid ?? (g.status === 'Confirmed' ? true : false)
             }));
@@ -47,7 +33,7 @@ export default function PartyPlannerPage() {
             const mappedBachelorette = dbGuests.map((g: any) => ({
               _id: g._id,
               name: g.name,
-              role: g.role || (g.name === 'Maya Brooks' ? 'Bride' : g.name === 'Emma Vance' ? 'Maid of Honor' : 'Bridesmaid'),
+              role: g.role || 'Guest',
               status: g.status === 'Confirmed' ? 'Confirmed' : g.status === 'Declined' ? 'Declined' : 'Maybe',
               paid: g.paid ?? (g.status === 'Confirmed' ? true : false)
             }));
@@ -61,39 +47,14 @@ export default function PartyPlannerPage() {
     loadGuests();
   }, []);
 
-  const [bachelorBudget, setBachelorBudget] = useState([
-    { item: 'AirBnB Rental', cost: 1500 },
-    { item: 'Golf Fees', cost: 500 },
-    { item: 'Dinner Reservations', cost: 600 },
-    { item: 'Drinks & Groceries', cost: 400 }
-  ]);
+  const [bachelorBudget, setBachelorBudget] = useState<{ item: string; cost: number }[]>([]);
 
   // --- Bachelorette Data ---
-  const [bacheloretteItinerary, setBacheloretteItinerary] = useState([
-    { time: 'Friday 3:00 PM', activity: 'Champagne Welcome & Gift Bags', location: 'Rosewater Cottage AirBnB' },
-    { time: 'Friday 6:00 PM', activity: 'Private Chef Dinner & PJ Party', location: 'Cottage Dining Room' },
-    { time: 'Saturday 11:00 AM', activity: 'Winery Tour & Tasting', location: 'Valley Vineyards' },
-    { time: 'Saturday 3:00 PM', activity: 'Floral Workshop or Spa Chill', location: 'Cottage Gardens' },
-    { time: 'Saturday 7:30 PM', activity: 'Limo Ride & Glam Dinner Out', location: 'Le Petit Bistro & Rooftop' },
-    { time: 'Sunday 10:30 AM', activity: 'Pajama Brunch & Photos', location: 'Brunch & Mimosa Bar' }
-  ]);
+  const [bacheloretteItinerary, setBacheloretteItinerary] = useState<{ time: string; activity: string; location: string }[]>([]);
 
-  const [bacheloretteAttendees, setBacheloretteAttendees] = useState([
-    { name: 'Maya Brooks', role: 'Bride', status: 'Confirmed', paid: true },
-    { name: 'Emma Vance', role: 'Maid of Honor', status: 'Confirmed', paid: true },
-    { name: 'Chloe Sterling', role: 'Bridesmaid', status: 'Confirmed', paid: true },
-    { name: 'Sophia Miller', role: 'Bridesmaid', status: 'Confirmed', paid: false },
-    { name: 'Olivia Wild', role: 'Friend', status: 'Maybe', paid: false },
-    { name: 'Isabella Ross', role: 'Friend', status: 'Declined', paid: false }
-  ]);
+  const [bacheloretteAttendees, setBacheloretteAttendees] = useState<any[]>([]);
 
-  const [bacheloretteBudget, setBacheloretteBudget] = useState([
-    { item: 'Luxury AirBnB Cottage', cost: 1800 },
-    { item: 'Winery Tour & Wine Tastings', cost: 600 },
-    { item: 'Private Chef Dinner', cost: 800 },
-    { item: 'Spa Treatments', cost: 500 },
-    { item: 'Party Favors & Gift Bags', cost: 300 }
-  ]);
+  const [bacheloretteBudget, setBacheloretteBudget] = useState<{ item: string; cost: number }[]>([]);
 
   // --- Add State / Forms ---
   const [newItem, setNewItem] = useState({ time: '', activity: '', location: '' });
@@ -209,9 +170,9 @@ export default function PartyPlannerPage() {
 
   // Theme Styling Config
   const isBachelor = partyType === 'bachelor';
-  const accentColor = isBachelor ? '#cca43b' : '#ff929d';
+  const accentColor = isBachelor ? '#8a6a1e' : '#b3264a';
   const cardBorderColor = isBachelor ? '#cca43b33' : '#ff929d33';
-  const hoverColor = isBachelor ? '#b08b30' : '#e57c88';
+  const hoverColor = isBachelor ? '#6f5414' : '#8f1e3a';
   const bgBadge = isBachelor ? '#fff3cd' : '#ffe5ec';
   const badgeColor = isBachelor ? '#856404' : '#c9184a';
 
@@ -252,7 +213,7 @@ export default function PartyPlannerPage() {
                 border: 'none', 
                 cursor: 'pointer', 
                 fontWeight: 'bold',
-                background: isBachelor ? '#cca43b' : 'transparent',
+                background: isBachelor ? accentColor : 'transparent',
                 color: isBachelor ? 'white' : 'var(--text-primary)',
                 transition: 'all 0.3s ease'
               }}
@@ -267,7 +228,7 @@ export default function PartyPlannerPage() {
                 border: 'none', 
                 cursor: 'pointer', 
                 fontWeight: 'bold',
-                background: !isBachelor ? '#ff929d' : 'transparent',
+                background: !isBachelor ? '#b3264a' : 'transparent',
                 color: !isBachelor ? 'white' : 'var(--text-primary)',
                 transition: 'all 0.3s ease'
               }}
@@ -380,6 +341,11 @@ export default function PartyPlannerPage() {
                 </div>
               </div>
             ))}
+            {currentAttendees.length === 0 && (
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', padding: '0.5rem 0' }}>
+                No guests yet. <Link href="/planner/guests" style={{ color: 'var(--accent-hover)', fontWeight: 600 }}>Add guests first</Link>, then they appear here.
+              </p>
+            )}
           </div>
 
           {/* Add Guest Form */}

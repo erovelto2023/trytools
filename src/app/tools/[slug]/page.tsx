@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowRight, ChevronRight, Info, Lock, Sparkles, Tag, Zap } from "lucide-react";
 import ToolRunner from "@/components/tools/ToolRunner";
+import ExportGuard from "@/components/tools/ExportGuard";
 import ToolCard from "@/components/ToolCard";
 import FloatingAd from "@/components/FloatingAd";
 import ToolFavorite from "@/components/ToolFavorite";
 import { ToolIcon } from "@/components/ToolIcon";
 import { categorySlug, getTool, relatedTools } from "@/lib/tools";
+import { redirectForTool } from "@/lib/tool-redirects";
 import { getFloatingAffiliates } from "@/lib/affiliates";
 import { getFloatingAdvertisements } from "@/lib/ads";
 import { getCurrentUserRecord } from "@/lib/auth";
 import { effectivePlan, planBadgeClass, plans } from "@/lib/plans";
-import { accessFor, getToolAccessMap, lowestPlanFor } from "@/lib/tool-access";
+import { accessFor, getToolAccessMap, getToolExportMap, lowestPlanFor } from "@/lib/tool-access";
+import { blockedFor, exportRuleFor, saveLimitFor, saveLimitLabel } from "@/lib/tool-exports";
 import { categoryStyle } from "@/lib/category-style";
 import PlanGate from "@/components/tools/PlanGate";
 
@@ -24,6 +27,9 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  const target = redirectForTool(slug);
+  if (target) return { alternates: { canonical: `/tools/${target}` } };
+
   const tool = getTool(slug);
   if (!tool) return { title: "Tool not found" };
 
@@ -32,11 +38,15 @@ export async function generateMetadata({
     description: tool.description,
     alternates: { canonical: `/tools/${tool.slug}` },
     openGraph: { title: `${tool.name} · TryTools`, description: tool.description },
+    robots: tool.status === "retired" ? { index: false, follow: true } : undefined,
   };
 }
 
 export default async function ToolPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const target = redirectForTool(slug);
+  if (target) permanentRedirect(`/tools/${target}`);
+
   const tool = getTool(slug);
   if (!tool) notFound();
 
@@ -48,17 +58,39 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
 
   const viewer = await getCurrentUserRecord();
   const currentPlan = effectivePlan(viewer);
-  const accessMap = await getToolAccessMap();
+  const [accessMap, exportMap] = await Promise.all([getToolAccessMap(), getToolExportMap()]);
   const access = accessFor(accessMap, tool.slug);
+  const saveRule = exportRuleFor(exportMap, tool.slug);
+  const saveLimit = saveLimitFor(saveRule);
+  const saveBlocked = blockedFor(saveRule, currentPlan, Boolean(viewer));
   const requiredPlan = lowestPlanFor(access);
   const allowed = requiredPlan !== null && access.includes(currentPlan);
   const style = categoryStyle(tool.category);
   const group = tool.puzzleGroup ?? tool.cardGroup ?? tool.boardGroup ?? tool.category;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://trytools.cloud";
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Tools", item: `${siteUrl}/tools` },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: tool.category,
+        item: `${siteUrl}/categories/${categorySlug(tool.category)}`,
+      },
+      { "@type": "ListItem", position: 3, name: tool.name, item: `${siteUrl}/tools/${tool.slug}` },
+    ],
+  };
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       <div className="relative overflow-hidden border-b border-slate-100 bg-slate-50/60">
-        <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 h-72 ${style.wash}`} />
+        <div aria-hidden="true" className={`tt-wash pointer-events-none absolute inset-x-0 top-0 h-72 ${style.wash}`} />
         <div aria-hidden="true" className="grid-bg pointer-events-none absolute inset-0 opacity-30" />
         <div className="pointer-events-none absolute -top-24 -right-16 h-56 w-56 rounded-full bg-white/50 blur-3xl" />
 
@@ -92,6 +124,21 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
                 >
                   {group}
                 </span>
+                {tool.status === "new" && (
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold tracking-wider text-emerald-700 uppercase ring-1 ring-emerald-200 ring-inset">
+                    New
+                  </span>
+                )}
+                {tool.status === "updated" && (
+                  <span className="rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-semibold tracking-wider text-sky-700 uppercase ring-1 ring-sky-200 ring-inset">
+                    Updated
+                  </span>
+                )}
+                {tool.status === "retired" && (
+                  <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-semibold tracking-wider text-amber-700 uppercase ring-1 ring-amber-200 ring-inset">
+                    Retired
+                  </span>
+                )}
                 {requiredPlan === null ? (
                   <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-semibold tracking-wider text-amber-700 uppercase ring-1 ring-amber-200 ring-inset">
                     Temporarily unavailable
@@ -105,6 +152,15 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
                     className={`rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wider uppercase ring-1 ring-inset ${planBadgeClass(requiredPlan)}`}
                   >
                     {plans[requiredPlan].name} members
+                  </span>
+                )}
+                {saveLimit && (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-semibold tracking-wider text-amber-700 uppercase ring-1 ring-amber-200 ring-inset"
+                    title="You can use this tool. Saving a PDF or image needs more."
+                  >
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                    {saveLimitLabel(saveLimit)}
                   </span>
                 )}
               </div>
@@ -138,7 +194,14 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
 
       <div className="mx-auto max-w-5xl px-5 py-8 sm:px-6">
         {allowed ? (
-          <ToolRunner slug={tool.slug} />
+          <ExportGuard
+            allowed={saveBlocked === null}
+            blocked={saveBlocked}
+            needsPro={!saveRule.free}
+            toolName={tool.name}
+          >
+            <ToolRunner slug={tool.slug} />
+          </ExportGuard>
         ) : requiredPlan ? (
           <PlanGate
             requiredPlan={requiredPlan}

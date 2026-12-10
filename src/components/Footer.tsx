@@ -16,14 +16,16 @@ export default function Footer() {
       <div className="mx-auto max-w-6xl px-5 py-14 sm:px-6">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <Link href="/" aria-label="TryTools home" className="inline-block">
+            <Link href="/" aria-label="TryTools home" className="inline-flex items-center gap-2.5">
               <Image
                 src="/logo.webp"
                 alt="TryTools"
                 width={900}
                 height={517}
-                className="h-auto w-44"
+                className="tt-logo-full h-auto w-44"
               />
+              <Image src="/logo-mark.webp" alt="" width={480} height={230} className="tt-logo-mark" />
+              <span className="tt-logo-word">TryTools</span>
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-6 text-slate-500">
               Fast browser tools for the small jobs that slow you down. No installs, no uploads, no

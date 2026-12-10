@@ -6,24 +6,17 @@ import { useState, useEffect } from 'react';
 export default function RehearsalDinnerPage() {
   // 1. Core Event Setup
   const [details, setDetails] = useState({
-    venue: 'The Rustic Grill',
-    address: '123 Main St, Anytown',
-    date: 'Friday, September 18, 2026',
-    time: '6:00 PM',
-    theme: 'Rustic Chic',
-    dressCode: 'Cocktail Attire',
-    formality: 'Semi-Formal'
+    venue: '',
+    address: '',
+    date: '',
+    time: '',
+    theme: '',
+    dressCode: '',
+    formality: ''
   });
 
   // 2. Guest List & RSVPs
-  const [guests, setGuests] = useState<any[]>([
-    { name: 'John Doe', role: 'Groom', rsvp: 'Confirmed', dietary: 'None', speechVolunteer: false },
-    { name: 'Jane Smith', role: 'Bride', rsvp: 'Confirmed', dietary: 'Vegetarian', speechVolunteer: false },
-    { name: 'Mike Johnson', role: 'Best Man', rsvp: 'Confirmed', dietary: 'Gluten-Free', speechVolunteer: true },
-    { name: 'Sarah Williams', role: 'Maid of Honor', rsvp: 'Confirmed', dietary: 'None', speechVolunteer: true },
-    { name: 'David Brown', role: 'Father of the Groom', rsvp: 'Confirmed', dietary: 'None', speechVolunteer: true },
-    { name: 'Emily Davis', role: 'Mother of the Groom', rsvp: 'Confirmed', dietary: 'None', speechVolunteer: false }
-  ]);
+  const [guests, setGuests] = useState<any[]>([]);
 
   // Load guests on page mount
   useEffect(() => {
@@ -32,7 +25,7 @@ export default function RehearsalDinnerPage() {
         const res = await fetch('/api/guests');
         if (res.ok) {
           const dbGuests = await res.json();
-          if (dbGuests.length > 0) {
+          if (Array.isArray(dbGuests)) {
             const mapped = dbGuests.map((g: any) => ({
               _id: g._id,
               name: g.name,
@@ -52,35 +45,15 @@ export default function RehearsalDinnerPage() {
   }, []);
 
   // 3. Catering & Menu
-  const [menu, setMenu] = useState([
-    { course: 'Appetizer', item: 'Bruschetta & Calamari', dietary: 'Gluten option' },
-    { course: 'Main Course', item: 'Filet Mignon or Grilled Salmon', dietary: 'Halal available' },
-    { course: 'Side', item: 'Roasted Potatoes & Asparagus', dietary: 'Vegan/GF' },
-    { course: 'Dessert', item: 'Tiramisu', dietary: 'Vegetarian' },
-    { course: 'Drinks', item: 'Signature Elderflower Spritz & Cabernet', dietary: 'Alcoholic & Mocktail' }
-  ]);
+  const [menu, setMenu] = useState<{ course: string; item: string; dietary: string }[]>([]);
 
   // 4. Program & Speeches
-  const [speeches, setSpeeches] = useState([
-    { time: '6:00 PM', speaker: 'Arrival & Welcome Drinks', role: 'All Guests', duration: '30 mins', notes: 'Background acoustic music playing' },
-    { time: '6:30 PM', speaker: 'Ceremony Rehearsal Walkthrough', role: 'Wedding Party', duration: '45 mins', notes: 'Practice at the ceremony site' },
-    { time: '7:30 PM', speaker: 'David Brown', role: 'Father of the Groom', duration: '5 mins', notes: 'Welcome toast & dinner blessing' },
-    { time: '7:45 PM', speaker: 'Mike Johnson', role: 'Best Man', duration: '4 mins', notes: 'Friendly toast' },
-    { time: '8:00 PM', speaker: 'Sarah Williams', role: 'Maid of Honor', duration: '4 mins', notes: 'Sweet speech' }
-  ]);
+  const [speeches, setSpeeches] = useState<{ time: string; speaker: string; role: string; duration: string; notes: string }[]>([]);
 
   // 5. Budget & Cost Splitting
-  const [expenses, setExpenses] = useState([
-    { category: 'Venue Rental', cost: 1200 },
-    { category: 'Catering & Dining', cost: 2400 },
-    { category: 'Decor & Flowers', cost: 450 },
-    { category: 'Beverages & Bar', cost: 800 }
-  ]);
+  const [expenses, setExpenses] = useState<{ category: string; cost: number }[]>([]);
 
-  const [contributors, setContributors] = useState([
-    { name: 'Groom\'s Parents', percentage: 60 },
-    { name: 'Bride\'s Parents', percentage: 40 }
-  ]);
+  const [contributors, setContributors] = useState<{ name: string; percentage: number }[]>([]);
 
   // Forms State
   const [newGuest, setNewGuest] = useState({ name: '', role: '', rsvp: 'Maybe', dietary: '', speechVolunteer: false });
@@ -448,18 +421,18 @@ export default function RehearsalDinnerPage() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.5rem' }}>
               <div>
                 <label style={{ fontWeight: 'bold', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>VENUE & ADDRESS</label>
-                <div style={{ fontSize: '1.1rem', fontWeight: 'bold', marginTop: '0.25rem' }}>{details.venue}</div>
-                <div style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>{details.address}</div>
+                <div style={{ fontSize: '1.1rem', fontWeight: 'bold', marginTop: '0.25rem' }}>{details.venue || 'Not set yet'}</div>
+                <div style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>{details.address || 'Use Edit Setup to add the venue and address.'}</div>
               </div>
               <div>
                 <label style={{ fontWeight: 'bold', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>DATE & TIME</label>
-                <div style={{ fontSize: '1.1rem', fontWeight: '500', marginTop: '0.25rem' }}>{details.date}</div>
+                <div style={{ fontSize: '1.1rem', fontWeight: '500', marginTop: '0.25rem' }}>{details.date || 'Date not set'}</div>
                 <div style={{ color: 'var(--text-secondary)' }}>{details.time}</div>
               </div>
               <div>
                 <label style={{ fontWeight: 'bold', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>STYLE & VIBE</label>
-                <div style={{ fontSize: '1.1rem', fontWeight: '500', marginTop: '0.25rem' }}>{details.theme}</div>
-                <div style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>{details.dressCode} ({details.formality})</div>
+                <div style={{ fontSize: '1.1rem', fontWeight: '500', marginTop: '0.25rem' }}>{details.theme || 'Style not set'}</div>
+                <div style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>{details.dressCode}{details.dressCode && details.formality ? ` (${details.formality})` : ''}</div>
               </div>
             </div>
           )}
@@ -518,6 +491,11 @@ export default function RehearsalDinnerPage() {
                 )}
               </div>
             ))}
+            {guests.length === 0 && (
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                No guests yet. <Link href="/planner/guests" style={{ color: 'var(--accent-hover)', fontWeight: 600 }}>Add guests first</Link>, then they appear here.
+              </p>
+            )}
           </div>
 
           {/* Add Guest Form */}

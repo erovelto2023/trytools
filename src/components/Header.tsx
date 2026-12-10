@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   Command,
@@ -14,21 +14,62 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { searchTools, tools } from "@/lib/tools";
 import { ToolIcon } from "./ToolIcon";
 import Logo from "./Logo";
+import ThemeToggle from "./ThemeToggle";
 import { plans } from "@/lib/plans";
 import type { SessionUser } from "@/lib/auth";
 
-export default function Header({ user }: { user: SessionUser | null }) {
+type SearchHit = {
+  slug: string;
+  name: string;
+  description: string;
+  category: string;
+  icon: string;
+};
+
+export default function Header({ user, toolCount }: { user: SessionUser | null; toolCount: number }) {
   const router = useRouter();
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [results, setResults] = useState<SearchHit[]>([]);
+  const [total, setTotal] = useState(0);
+  const [suggestion, setSuggestion] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const results = useMemo(() => searchTools(query), [query]);
+  /* The catalog stays on the server, so the browser only gets the matches. */
+  useEffect(() => {
+    const text = query.trim();
+    if (!text) {
+      setResults([]);
+      setTotal(0);
+      setSuggestion(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch(
+          `/api/tools/search?q=${encodeURIComponent(text)}&limit=6`,
+          { signal: controller.signal }
+        );
+        const data = await response.json();
+        setResults(data.results ?? []);
+        setTotal(data.total ?? 0);
+        setSuggestion(data.suggestion ?? null);
+      } catch {
+        /* A failed search keeps the last results. */
+      }
+    }, 150);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -96,6 +137,8 @@ export default function Header({ user }: { user: SessionUser | null }) {
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" />
+
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -274,12 +317,25 @@ export default function Header({ user }: { user: SessionUser | null }) {
             <div className="max-h-[52vh] overflow-y-auto p-2">
               {!query.trim() ? (
                 <p className="px-3 py-8 text-center text-sm text-slate-500">
-                  Type a tool name or keyword to search all {tools.length} tools.
+                  Type a tool name or keyword to search all {toolCount} tools.
                 </p>
               ) : results.length === 0 ? (
-                <p className="px-3 py-8 text-center text-sm text-slate-500">
-                  No tools match “{query}”. Try another keyword.
-                </p>
+                <div className="px-3 py-8 text-center text-sm text-slate-500">
+                  <p>No tools match “{query}”. Try another keyword.</p>
+                  {suggestion && (
+                    <p className="mt-2">
+                      Did you mean{" "}
+                      <button
+                        type="button"
+                        onClick={() => setQuery(suggestion)}
+                        className="font-medium text-brand-600 hover:underline"
+                      >
+                        {suggestion}
+                      </button>
+                      ?
+                    </p>
+                  )}
+                </div>
               ) : (
                 results.map((tool) => (
                   <button
@@ -306,8 +362,8 @@ export default function Header({ user }: { user: SessionUser | null }) {
             <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-4 py-2.5 text-[11px] text-slate-500">
               <span>
                 {query.trim()
-                  ? `${results.length} ${results.length === 1 ? "match" : "matches"}`
-                  : `${tools.length} tools available`}
+                  ? `${total} ${total === 1 ? "match" : "matches"}`
+                  : `${toolCount} tools available`}
               </span>
               <Link href="/tools" onClick={() => setSearchOpen(false)} className="font-medium text-brand-600 hover:underline">
                 Browse all tools →

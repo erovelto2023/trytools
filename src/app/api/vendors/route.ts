@@ -1,37 +1,78 @@
 import { NextResponse } from 'next/server';
-import clientPromise from '@/planner/lib/mongodb';
-import { getPlannerSession } from "@/planner/auth";
 import { ObjectId } from 'mongodb';
+import { getPlannerSession } from '@/planner/auth';
+import { plannerDb } from '@/planner/lib/db';
 
-// Default vendors updated with specific fields
-const defaultVendors = [
-  { 
-    name: 'Elite Photography', 
-    category: 'Photography',
-    address: '123 Main St',
-    city: 'New York',
-    state: 'NY',
-    zip: '10001',
-    phone: '555-0192',
-    contact: 'John Doe',
-    email: 'john@elitephoto.com',
-    website: 'https://elitephoto.com',
-    notes: 'Preferred photographer for luxury weddings.'
-  },
-  { 
-    name: 'Gourmet Catering', 
-    category: 'Catering',
-    address: '456 Foodie Lane',
-    city: 'Brooklyn',
-    state: 'NY',
-    zip: '11201',
-    phone: '555-0193',
-    contact: 'Jane Smith',
-    email: 'info@gourmetcatering.com',
-    website: 'https://gourmetcatering.com',
-    notes: 'Excellent French-inspired menu.'
-  }
-];
+const COLLECTION = 'vendors';
+const STATUSES = ['Booked', 'Contacted', 'Considering', 'Passed'];
+
+function text(value: unknown, max: number) {
+  return typeof value === 'string' ? value.trim().slice(0, max) : '';
+}
+
+function quote(value: unknown) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount <= 0) return 0;
+  return Math.min(100_000_000, Math.round(amount));
+}
+
+function normalize(body: any) {
+  return {
+    name: text(body?.name, 120),
+    category: text(body?.category, 40) || 'Other',
+    status: STATUSES.includes(body?.status) ? body.status : 'Considering',
+    quote: quote(body?.quote),
+    address: text(body?.address, 160),
+    city: text(body?.city, 80),
+    state: text(body?.state, 40),
+    zip: text(body?.zip, 20),
+    contact: text(body?.contact, 120),
+    phone: text(body?.phone, 40),
+    email: text(body?.email, 120),
+    website: text(body?.website, 200),
+    notes: text(body?.notes, 2000)
+  };
+}
+
+function present(doc: any) {
+  return {
+    _id: String(doc._id),
+    name: String(doc.name || ''),
+    category: String(doc.category || 'Other'),
+    status: STATUSES.includes(doc.status) ? doc.status : 'Considering',
+    quote: quote(doc.quote),
+    address: String(doc.address || ''),
+    city: String(doc.city || ''),
+    state: String(doc.state || ''),
+    zip: String(doc.zip || ''),
+    contact: String(doc.contact || ''),
+    phone: String(doc.phone || ''),
+    email: String(doc.email || ''),
+    website: String(doc.website || ''),
+    notes: String(doc.notes || '')
+  };
+}
+
+function validId(value: string | null): value is string {
+  return Boolean(value && /^[a-f0-9]{24}$/i.test(value));
+}
+
+function escapeRegex(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// Bills follow the vendor id. Older bills get linked by their vendor name.
+async function linkBills(db: any, userId: string, vendorId: string, vendorName: string) {
+  if (!vendorName) return;
+  await db.collection('payments').updateMany(
+    {
+      userId,
+      vendorId: { $in: ['', null] },
+      vendor: { $regex: `^${escapeRegex(vendorName)}$`, $options: 'i' }
+    },
+    { $set: { vendorId } }
+  );
+}
 
 export async function GET() {
   try {
@@ -40,21 +81,14 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
-    
-    const userId = session.user.id;
-    
-    const items = await db.collection('vendors').find({ userId }).toArray();
-    
-    if (items.length === 0) {
-      const itemsToInsert = defaultVendors.map(item => ({ ...item, userId }));
-      await db.collection('vendors').insertMany(itemsToInsert);
-      const newItems = await db.collection('vendors').find({ userId }).toArray();
-      return NextResponse.json(newItems);
-    }
-    
-    return NextResponse.json(items);
+    const db = await plannerDb();
+    const items = await db
+      .collection(COLLECTION)
+      .find({ userId: session.user.id })
+      .sort({ name: 1 })
+      .toArray();
+
+    return NextResponse.json(items.map(present));
   } catch (error) {
     console.error('Failed to fetch vendors:', error);
     return NextResponse.json({ error: 'Failed to fetch vendors' }, { status: 500 });
@@ -68,18 +102,29 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
-    const item = await request.json();
-    
-    const itemData = {
-      ...item,
-      userId: session.user.id
-    };
-    
-    const result = await db.collection('vendors').insertOne(itemData);
-    return NextResponse.json({ ...itemData, _id: result.insertedId.toString() });
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+    }
+
+    const vendor = normalize(body);
+    if (!vendor.name) {
+      return NextResponse.json({ error: 'A business name is required' }, { status: 400 });
+    }
+
+    const db = await plannerDb();
+    const result = await db.collection(COLLECTION).insertOne({
+      ...vendor,
+      userId: session.user.id,
+      updatedAt: new Date().toISOString()
+    });
+
+    const vendorId = result.insertedId.toString();
+    await linkBills(db, session.user.id, vendorId, vendor.name);
+
+    return NextResponse.json(present({ ...vendor, _id: result.insertedId }));
   } catch (error) {
+    console.error('Failed to add vendor:', error);
     return NextResponse.json({ error: 'Failed to add vendor' }, { status: 500 });
   }
 }
@@ -91,23 +136,51 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
-    const item = await request.json();
-    
-    const { _id, userId, ...dataToUpdate } = item;
-    
-    const result = await db.collection('vendors').updateOne(
-      { _id: new ObjectId(_id), userId: session.user.id },
-      { $set: dataToUpdate }
-    );
-    
-    if (result.matchedCount === 0) {
-      return NextResponse.json({ error: 'Vendor not found or unauthorized' }, { status: 404 });
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object' || !validId(body._id)) {
+      return NextResponse.json({ error: 'Valid vendor id required' }, { status: 400 });
     }
-    
-    return NextResponse.json({ success: true });
+
+    const vendor = normalize(body);
+    if (!vendor.name) {
+      return NextResponse.json({ error: 'A business name is required' }, { status: 400 });
+    }
+
+    const db = await plannerDb();
+    const existing = await db.collection(COLLECTION).findOne(
+      { _id: new ObjectId(body._id), userId: session.user.id },
+      { projection: { name: 1 } }
+    );
+
+    if (!existing) {
+      return NextResponse.json({ error: 'Vendor not found' }, { status: 404 });
+    }
+
+    await db.collection(COLLECTION).updateOne(
+      { _id: new ObjectId(body._id), userId: session.user.id },
+      { $set: { ...vendor, updatedAt: new Date().toISOString() } }
+    );
+
+    const oldName = String(existing.name || '');
+    if (vendor.name !== oldName) {
+      // Bills linked by id, or by the old name, follow the new name.
+      await db.collection('payments').updateMany(
+        {
+          userId: session.user.id,
+          $or: [
+            { vendorId: body._id },
+            { vendorId: { $in: ['', null] }, vendor: { $regex: `^${escapeRegex(oldName)}$`, $options: 'i' } }
+          ]
+        },
+        { $set: { vendor: vendor.name, vendorId: body._id } }
+      );
+    }
+
+    await linkBills(db, session.user.id, body._id, vendor.name);
+
+    return NextResponse.json(present({ ...vendor, _id: body._id }));
   } catch (error) {
+    console.error('Failed to update vendor:', error);
     return NextResponse.json({ error: 'Failed to update vendor' }, { status: 500 });
   }
 }
@@ -119,26 +192,30 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get('id');
-    
-    if (!id) {
-      return NextResponse.json({ error: 'ID required' }, { status: 400 });
+    const id = new URL(request.url).searchParams.get('id');
+    if (!validId(id)) {
+      return NextResponse.json({ error: 'Valid vendor id required' }, { status: 400 });
     }
-    
-    const result = await db.collection('vendors').deleteOne({ 
+
+    const db = await plannerDb();
+    const result = await db.collection(COLLECTION).deleteOne({
       _id: new ObjectId(id),
-      userId: session.user.id 
+      userId: session.user.id
     });
-    
+
     if (result.deletedCount === 0) {
-      return NextResponse.json({ error: 'Vendor not found or unauthorized' }, { status: 404 });
+      return NextResponse.json({ error: 'Vendor not found' }, { status: 404 });
     }
-    
-    return NextResponse.json({ success: true });
+
+    // Keep the bills, but drop the link to the deleted vendor.
+    await db.collection('payments').updateMany(
+      { userId: session.user.id, vendorId: id },
+      { $set: { vendorId: '' } }
+    );
+
+    return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('Failed to delete vendor:', error);
     return NextResponse.json({ error: 'Failed to delete vendor' }, { status: 500 });
   }
 }

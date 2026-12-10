@@ -1,6 +1,9 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
+import { formatLongDate, parseDate } from '@/planner/lib/format';
 
 interface BudgetItem {
   _id?: string;
@@ -8,376 +11,917 @@ interface BudgetItem {
   item: string;
   estimated: number;
   actual: number;
-  isSettings?: boolean;
+  notes: string;
 }
+
+interface Payment {
+  _id?: string;
+  label: string;
+  vendor: string;
+  vendorId?: string;
+  amount: number;
+  dueDate: string;
+  paid: boolean;
+}
+
+interface Wedding {
+  coupleNames: string;
+  weddingDate: string;
+  venue: string;
+}
+
+interface Guest {
+  status?: string;
+  plusOne?: boolean;
+  plusOneAttending?: boolean;
+}
+
+const CATEGORIES = [
+  'Venue', 'Catering', 'Photography', 'Photo/Video', 'Florals', 'Decor', 'Rentals',
+  'Attire', 'Beauty', 'Entertainment', 'Transport', 'Stationery', 'Gifts', 'Rings',
+  'Ceremony', 'Planners', 'Events', 'Travel', 'Pre-Wedding', 'Misc'
+];
+
+const field: CSSProperties = {
+  padding: '0.55rem 0.65rem',
+  borderRadius: 'var(--radius-md)',
+  border: '1px solid var(--neutral-gray)',
+  background: 'var(--bg-primary)',
+  fontSize: '0.88rem',
+  minWidth: 0,
+  width: '100%'
+};
+
+const label: CSSProperties = {
+  display: 'block',
+  fontSize: '0.72rem',
+  fontWeight: 700,
+  letterSpacing: '0.1em',
+  textTransform: 'uppercase',
+  color: 'var(--text-secondary)',
+  marginBottom: '0.3rem'
+};
+
+const money = (value: number) => {
+  const rounded = Math.round(value);
+  return `${rounded < 0 ? '-' : ''}$${Math.abs(rounded).toLocaleString()}`;
+};
+
+function shortDate(value: string) {
+  const date = parseDate(value);
+  return date ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+}
+
+function dueInfo(dueDate: string) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const due = parseDate(dueDate);
+  if (!due) return { text: 'No date', color: 'var(--text-secondary)', bg: 'var(--bg-subtle)', days: 9999 };
+
+  const days = Math.round((due.getTime() - today.getTime()) / 86400000);
+  if (days < 0) return { text: `${Math.abs(days)} days late`, color: '#B42318', bg: '#FDECEC', days };
+  if (days === 0) return { text: 'Due today', color: '#B45309', bg: '#FEF3C7', days };
+  if (days <= 14) return { text: `${days} days left`, color: '#B45309', bg: '#FEF3C7', days };
+  return { text: `${days} days left`, color: 'var(--text-secondary)', bg: 'var(--bg-subtle)', days };
+}
+
+const emptyItem = (): BudgetItem => ({ category: '', item: '', estimated: 0, actual: 0, notes: '' });
+const emptyPayment = (): Payment => ({ label: '', vendor: '', vendorId: '', amount: 0, dueDate: '', paid: false });
 
 export default function BudgetPage() {
   const [items, setItems] = useState<BudgetItem[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [vendorNames, setVendorNames] = useState<string[]>([]);
+  const [settings, setSettings] = useState({ totalBudget: 0, bufferPercent: 10 });
+  const [form, setForm] = useState({ totalBudget: 0, bufferPercent: 10 });
+  const [wedding, setWedding] = useState<Wedding>({ coupleNames: '', weddingDate: '', venue: '' });
+  const [seats, setSeats] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [totalBudgetLimit, setTotalBudgetLimit] = useState<number>(0);
-  const [settingsId, setSettingsId] = useState<string | null>(null);
-  
-  const [newCategory, setNewCategory] = useState('Venue');
-  const [newItem, setNewItem] = useState('');
-  const [newEstimated, setNewEstimated] = useState(0);
-  const [expenses, setExpenses] = useState<any[]>([]);
+  const [error, setError] = useState('');
+  const [settingsStatus, setSettingsStatus] = useState<'' | 'saving' | 'saved' | 'error'>('');
+  const [itemDraft, setItemDraft] = useState<BudgetItem | null>(null);
+  const [itemBusy, setItemBusy] = useState(false);
+  const [paymentDraft, setPaymentDraft] = useState<Payment | null>(null);
+  const [paymentBusy, setPaymentBusy] = useState(false);
 
   useEffect(() => {
-    async function fetchExpenses() {
+    async function load() {
       try {
-        const res = await fetch('/api/expenses');
-        if (res.ok) {
-          const data = await res.json();
-          setExpenses(data);
+        const [budgetRes, settingsRes, paymentsRes, vendorsRes, guestsRes, weddingRes] = await Promise.all([
+          fetch('/api/budget'),
+          fetch('/api/budget/settings'),
+          fetch('/api/payments'),
+          fetch('/api/vendors'),
+          fetch('/api/guests'),
+          fetch('/api/wedding')
+        ]);
+
+        if (budgetRes.ok) {
+          const data = await budgetRes.json();
+          if (Array.isArray(data)) setItems(data);
         }
-      } catch (error) {
-        console.error('Failed to fetch expenses:', error);
-      }
-    }
-    fetchExpenses();
-  }, []);
-
-  useEffect(() => {
-    async function fetchBudget() {
-      try {
-        const res = await fetch('/api/budget');
-        if (res.ok) {
-          const data: BudgetItem[] = await res.json();
-          setItems(data);
-          
-          // Find settings
-          const settings = data.find(i => i.isSettings);
-          if (settings) {
-            setTotalBudgetLimit(settings.estimated); // We store limit in 'estimated' field for settings
-            setSettingsId(settings._id!);
+        if (settingsRes.ok) {
+          const data = await settingsRes.json();
+          const next = {
+            totalBudget: Number(data.totalBudget) || 0,
+            bufferPercent: Number(data.bufferPercent) || 0
+          };
+          setSettings(next);
+          setForm(next);
+        }
+        if (paymentsRes.ok) {
+          const data = await paymentsRes.json();
+          if (Array.isArray(data)) setPayments(data);
+        }
+        if (vendorsRes.ok) {
+          const data = await vendorsRes.json();
+          if (Array.isArray(data)) {
+            setVendorNames(data.map((vendor: any) => String(vendor.name || '')).filter(Boolean));
           }
         }
-      } catch (error) {
-        console.error('Failed to fetch budget:', error);
+        if (guestsRes.ok) {
+          const data: Guest[] = await guestsRes.json();
+          if (Array.isArray(data)) {
+            const confirmed = data.filter((guest) => guest.status === 'Confirmed');
+            setSeats(confirmed.reduce((total, guest) => total + ((guest.plusOneAttending ?? guest.plusOne) ? 2 : 1), 0));
+          }
+        }
+        if (weddingRes.ok) {
+          const data = await weddingRes.json();
+          setWedding({
+            coupleNames: data.coupleNames || '',
+            weddingDate: data.weddingDate || '',
+            venue: data.venue || ''
+          });
+        }
+      } catch (err) {
+        console.error('Failed to load the budget:', err);
+        setError('Could not load the budget. Reload the page to try again.');
       } finally {
         setLoading(false);
       }
     }
-    fetchBudget();
+    load();
   }, []);
 
-  const saveTotalBudget = async (value: number) => {
-    setTotalBudgetLimit(value);
-    
-    if (settingsId) {
-      // Update
-      await fetch('/api/budget', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ _id: settingsId, category: 'Settings', item: 'Total Budget', estimated: value, actual: 0, isSettings: true })
-      });
-    } else {
-      // Create
-      const res = await fetch('/api/budget', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ category: 'Settings', item: 'Total Budget', estimated: value, actual: 0, isSettings: true })
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setSettingsId(data._id);
-      }
-    }
-  };
+  const totalBudget = settings.totalBudget;
+  const bufferPercent = settings.bufferPercent;
+  const bufferAmount = totalBudget * (bufferPercent / 100);
+  const planFor = totalBudget + bufferAmount;
+  const planned = items.reduce((total, item) => total + item.estimated, 0);
+  const spent = items.reduce((total, item) => total + item.actual, 0);
+  const remainingCash = totalBudget - spent;
+  const safeToSpend = Math.max(0, planFor - spent);
+  const overPlan = planned - planFor;
+  const costPerGuest = seats > 0 ? spent / seats : null;
+  const unpaid = payments.filter((payment) => !payment.paid);
+  const unpaidTotal = unpaid.reduce((total, payment) => total + payment.amount, 0);
+  const overdue = unpaid.filter((payment) => dueInfo(payment.dueDate).days < 0);
 
-  const addItem = async () => {
-    if (!newItem) return;
-    const item: BudgetItem = {
-      category: newCategory,
-      item: newItem,
-      estimated: newEstimated,
-      actual: 0
+  const progress = planFor > 0 ? Math.min(100, (spent / planFor) * 100) : 0;
+  const budgetMark = planFor > 0 ? Math.min(100, (totalBudget / planFor) * 100) : 0;
+
+  const health = (() => {
+    if (totalBudget <= 0) {
+      return {
+        text: 'Set your total budget to start.',
+        note: 'Add the amount you can spend. Then add costs, estimates and payments.',
+        color: 'var(--text-secondary)',
+        background: 'var(--bg-subtle)',
+        border: 'var(--neutral-gray)'
+      };
+    }
+    if (planned > planFor) {
+      return {
+        text: `Your line items plan ${money(planned)}. That is ${money(overPlan)} more than your plan of ${money(planFor)}.`,
+        note: 'Lower an estimate or raise the budget.',
+        color: '#B42318',
+        background: '#FDECEC',
+        border: '#F5C2C0'
+      };
+    }
+    if (spent > planFor) {
+      return {
+        text: `You have spent ${money(spent)}. That is ${money(spent - planFor)} past your plan.`,
+        note: `That is also past the ${bufferPercent}% buffer.`,
+        color: '#B42318',
+        background: '#FDECEC',
+        border: '#F5C2C0'
+      };
+    }
+    if (spent > totalBudget) {
+      return {
+        text: `You are ${money(spent - totalBudget)} over budget, but still inside the ${bufferPercent}% buffer.`,
+        note: `${money(safeToSpend)} left before the plan runs out.`,
+        color: '#B45309',
+        background: '#FEF7E6',
+        border: '#F3D9A4'
+      };
+    }
+    return {
+      text: `Inside your plan. ${money(safeToSpend)} left, including the ${bufferPercent}% buffer.`,
+      note: planned > 0 ? `${money(planned)} planned, ${money(spent)} spent.` : '',
+      color: '#2E7D32',
+      background: '#EEF7F0',
+      border: '#C6E2CC'
     };
+  })();
 
-    const res = await fetch('/api/budget', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(item)
-    });
-
-    if (res.ok) {
-      const savedItem = await res.json();
-      setItems([...items, savedItem]);
-      setNewItem('');
-      setNewEstimated(0);
-    } else {
-      alert('Failed to add item.');
-    }
-  };
-
-  // Updated to handle any field
-  const updateItem = async (id: string, field: keyof BudgetItem, value: string | number) => {
-    const itemToUpdate = items.find(item => item._id === id);
-    if (!itemToUpdate) return;
-
-    const updatedItem = { ...itemToUpdate, [field]: value };
-
-    // Optimistic update
-    setItems(items.map(item => item._id === id ? updatedItem : item));
-
-    const res = await fetch('/api/budget', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(updatedItem)
-    });
-
-    if (!res.ok) {
-      alert('Failed to update item.');
-      // Rollback
-      const fetchRes = await fetch('/api/budget');
-      if (fetchRes.ok) {
-        setItems(await fetchRes.json());
-      }
-    }
-  };
-
-  const deleteItem = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this item?')) return;
-
-    const res = await fetch(`/api/budget?id=${id}`, {
-      method: 'DELETE'
-    });
-
-    if (res.ok) {
-      setItems(items.filter(item => item._id !== id));
-    } else {
-      alert('Failed to delete item.');
-    }
-  };
-
-  const handlePrint = () => {
-    // Open all details before printing
-    const details = document.querySelectorAll('details');
-    details.forEach(d => d.setAttribute('open', 'true'));
-    
-    setTimeout(() => {
-      window.print();
-    }, 100);
-  };
-
-  const budgetItems = items.filter(i => !i.isSettings);
-  const totalEstimated = budgetItems.reduce((sum, item) => sum + item.estimated, 0);
-  const totalActual = budgetItems.reduce((sum, item) => sum + item.actual, 0);
-  const remainingBudget = totalBudgetLimit - totalActual;
-  const planRemaining = totalBudgetLimit - totalEstimated;
-  // Group items by category
-  const groupedItems = budgetItems.reduce((acc, item) => {
-    if (!acc[item.category]) acc[item.category] = [];
-    acc[item.category].push(item);
+  const grouped = items.reduce((acc, item) => {
+    const category = item.category || 'Other';
+    if (!acc[category]) acc[category] = [];
+    acc[category].push(item);
     return acc;
   }, {} as Record<string, BudgetItem[]>);
+  const categories = Object.keys(grouped).sort();
 
-  // Categories that actually have items (for accordion display)
-  const categories = Object.keys(groupedItems).sort();
+  const sortedPayments = [...payments].sort(
+    (a, b) => Number(a.paid) - Number(b.paid) || a.dueDate.localeCompare(b.dueDate)
+  );
 
-  // All possible categories for the "Add Item" select dropdown
-  const allSelectCategories = Array.from(new Set([
-    'Venue', 'Catering', 'Photography', 'Florals', 'Attire', 'Beauty', 'Entertainment',
-    'Transportation', 'Decor', 'Gifts', 'Rings', 'Stationery', 'Ceremony', 'Rentals',
-    'Photo/Video', 'Planners', 'Pre-Wedding', 'Travel', 'Events', 'Misc',
-    ...Object.keys(groupedItems)
-  ])).sort();
+  async function saveSettings() {
+    setSettingsStatus('saving');
+    setError('');
+    try {
+      const res = await fetch('/api/budget/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form)
+      });
+      if (!res.ok) throw new Error('Could not save the settings');
+      const data = await res.json();
+      setSettings(data);
+      setForm(data);
+      setSettingsStatus('saved');
+      setTimeout(() => setSettingsStatus(''), 3000);
+    } catch (err) {
+      console.error(err);
+      setSettingsStatus('error');
+    }
+  }
 
-  // Calculate expenses by category
-  const expensesByCategory = expenses.reduce((acc, exp) => {
-    const cat = exp.category || 'General';
-    if (!acc[cat]) acc[cat] = 0;
-    acc[cat] += exp.amount;
-    return acc;
-  }, {} as Record<string, number>);
+  async function saveItem() {
+    if (!itemDraft || itemBusy) return;
+    if (!itemDraft.category.trim() || !itemDraft.item.trim()) {
+      setError('Add a category and a name for this cost.');
+      return;
+    }
 
-  if (loading) return <div className="container">Loading budget...</div>;
+    setItemBusy(true);
+    setError('');
+    try {
+      const method = itemDraft._id ? 'PUT' : 'POST';
+      const res = await fetch('/api/budget', {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(itemDraft)
+      });
+      if (!res.ok) throw new Error('Could not save the cost');
+      const saved: BudgetItem = await res.json();
+      setItems((current) =>
+        saved._id && current.some((item) => item._id === saved._id)
+          ? current.map((item) => (item._id === saved._id ? saved : item))
+          : [...current, saved]
+      );
+      setItemDraft(null);
+    } catch (err) {
+      console.error(err);
+      setError('Could not save the cost. Try again.');
+    } finally {
+      setItemBusy(false);
+    }
+  }
+
+  async function removeItem() {
+    if (!itemDraft?._id) return;
+    if (!window.confirm(`Delete "${itemDraft.item}"?`)) return;
+
+    try {
+      const res = await fetch(`/api/budget?id=${itemDraft._id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Could not delete the cost');
+      setItems((current) => current.filter((item) => item._id !== itemDraft._id));
+      setItemDraft(null);
+    } catch (err) {
+      console.error(err);
+      setError('Could not delete the cost. Try again.');
+    }
+  }
+
+  async function savePayment() {
+    if (!paymentDraft || paymentBusy) return;
+    if (!paymentDraft.label.trim() || !paymentDraft.dueDate) {
+      setError('Add a name and a due date for this payment.');
+      return;
+    }
+
+    setPaymentBusy(true);
+    setError('');
+    try {
+      const res = await fetch('/api/payments', {
+        method: paymentDraft._id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(paymentDraft)
+      });
+      if (!res.ok) throw new Error('Could not save the payment');
+      const saved: Payment = await res.json();
+      setPayments((current) =>
+        saved._id && current.some((payment) => payment._id === saved._id)
+          ? current.map((payment) => (payment._id === saved._id ? saved : payment))
+          : [...current, saved]
+      );
+      setPaymentDraft(null);
+    } catch (err) {
+      console.error(err);
+      setError('Could not save the payment. Try again.');
+    } finally {
+      setPaymentBusy(false);
+    }
+  }
+
+  async function removePayment() {
+    if (!paymentDraft?._id) return;
+    if (!window.confirm(`Delete "${paymentDraft.label}"?`)) return;
+
+    try {
+      const res = await fetch(`/api/payments?id=${paymentDraft._id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Could not delete the payment');
+      setPayments((current) => current.filter((payment) => payment._id !== paymentDraft._id));
+      setPaymentDraft(null);
+    } catch (err) {
+      console.error(err);
+      setError('Could not delete the payment. Try again.');
+    }
+  }
+
+  async function togglePaid(payment: Payment) {
+    const paid = !payment.paid;
+    setPayments((current) => current.map((entry) => (entry._id === payment._id ? { ...entry, paid } : entry)));
+
+    try {
+      const res = await fetch('/api/payments', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ _id: payment._id, paid })
+      });
+      if (!res.ok) throw new Error('Could not update the payment');
+    } catch (err) {
+      console.error(err);
+      setPayments((current) => current.map((entry) => (entry._id === payment._id ? { ...entry, paid: payment.paid } : entry)));
+      setError('Could not update the payment. Try again.');
+    }
+  }
+
+  function exportCsv() {
+    const rows: (string | number)[][] = [
+      ['Category', 'Item', 'Estimated', 'Actual', 'Notes'],
+      ...items
+        .slice()
+        .sort((a, b) => a.category.localeCompare(b.category) || a.item.localeCompare(b.item))
+        .map((item) => [item.category, item.item, item.estimated, item.actual, item.notes]),
+      [],
+      ['Total', '', planned, spent, '']
+    ];
+    const csv = rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'wedding-budget.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  if (loading) {
+    return <div className="container">Loading the budget...</div>;
+  }
 
   return (
-    <div className="container" style={{ maxWidth: '1000px' }}>
-      
-      {/* Print styles */}
-      <style jsx global>{`
+    <div className="container" style={{ maxWidth: '1100px' }}>
+      <style>{`
+        .print-only { display: none; }
+        .budget-row:hover { background: var(--bg-subtle); }
+        .budget-cell-label { display: none; }
+        @media (max-width: 700px) {
+          .budget-cell-label { display: inline; font-size: 0.7rem; color: var(--text-muted); margin-right: 0.3rem; text-transform: uppercase; letter-spacing: 0.06em; }
+        }
         @media print {
-          body * {
-            visibility: hidden;
-          }
-          #budget-print-area, #budget-print-area * {
-            visibility: visible;
-          }
-          #budget-print-area {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-          }
-          .no-print {
-            display: none !important;
-          }
-          details {
-            border: 1px solid #ccc !important;
-            margin-bottom: 1rem !important;
-            page-break-inside: avoid;
-          }
-          summary {
-            background: #f5f5f5 !important;
-          }
-          input {
-            border: none !important;
-            background: transparent !important;
-            text-align: right !important;
-          }
-          .text-left-print {
-            text-align: left !important;
-          }
+          .print-only { display: block; }
+          .no-print { display: none !important; }
+          .budget-sheet { box-shadow: none !important; border: none !important; padding: 0 !important; }
+          body { background: #ffffff !important; }
         }
       `}</style>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <h1 className="title">Wedding Budget</h1>
-        <button className="btn btn-secondary no-print" onClick={handlePrint}>
-          Save as PDF / Print
-        </button>
+      <div className="page-head" style={{ marginBottom: '1.25rem' }}>
+        <div>
+          <p className="eyebrow">Phase 1 · Planning &amp; legal</p>
+          <h1>Budget tracker</h1>
+          <p className="page-head-subtitle">
+            {wedding.coupleNames ? `${wedding.coupleNames} · ` : ''}
+            {wedding.weddingDate ? `${formatLongDate(wedding.weddingDate)} · ` : ''}
+            Plan the money, then track what you spend.
+          </p>
+        </div>
+        <div className="no-print" style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-primary" onClick={() => setItemDraft(emptyItem())}>
+            Add cost
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={exportCsv} disabled={items.length === 0}>
+            Export CSV
+          </button>
+          <Link href="/planner/vendors" className="btn btn-secondary">
+            Vendors
+          </Link>
+        </div>
       </div>
-      
-      {/* Summary Cards */}
-      <div id="budget-print-area" className="glass-card" style={{ padding: '2rem', textAlign: 'left', background: 'white' }}>
-        
-        {/* Total Budget Input */}
-        <div style={{ marginBottom: '2rem', padding: '1.25rem 1.25rem 1rem', background: 'var(--bg-subtle)', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)' }}>
-          <label style={{ fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-muted)', display: 'block', marginBottom: '0.5rem' }}>Total Budget</label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <span style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>$</span>
-            <input
-              type="number"
-              value={totalBudgetLimit}
-              onChange={(e) => saveTotalBudget(parseFloat(e.target.value) || 0)}
-              style={{ fontSize: '1.5rem', fontWeight: 'bold', width: '200px', border: 'none', borderBottom: '2px solid var(--accent-primary)', background: 'transparent', padding: '0.25rem' }}
-            />
+
+      {error && (
+        <div className="no-print" style={{ padding: '0.7rem 1rem', marginBottom: '1rem', borderRadius: 'var(--radius-md)', background: '#FDECEC', color: '#8C1D24', fontSize: '0.85rem' }}>
+          {error}
+        </div>
+      )}
+
+      <section className="card budget-sheet" style={{ padding: '1.5rem', marginBottom: '1.25rem' }}>
+        <div className="print-only" style={{ marginBottom: '1rem', paddingBottom: '0.9rem', borderBottom: '1px solid var(--neutral-gray)' }}>
+          <p style={{ fontSize: '0.68rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--gold)', fontWeight: 700 }}>
+            Budget
+          </p>
+          <h2 style={{ fontSize: '1.4rem', marginTop: '0.2rem' }}>{wedding.coupleNames || 'Our wedding'}</h2>
+          <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+            {[formatLongDate(wedding.weddingDate, ''), wedding.venue].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 260px) minmax(160px, 200px) 1fr', gap: '1rem', alignItems: 'end' }}>
+          <div>
+            <label style={label} htmlFor="total-budget">Total budget</label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <span style={{ fontSize: '1.2rem', color: 'var(--text-secondary)' }}>$</span>
+              <input
+                id="total-budget"
+                type="number"
+                min={0}
+                step={100}
+                value={form.totalBudget || ''}
+                onChange={(e) => setForm({ ...form, totalBudget: Number(e.target.value) || 0 })}
+                placeholder="0"
+                style={{ ...field, fontSize: '1.25rem', fontWeight: 700, fontFamily: 'var(--font-serif)' }}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label style={label} htmlFor="buffer">Buffer for hidden fees</label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <input
+                id="buffer"
+                type="number"
+                min={0}
+                max={50}
+                value={form.bufferPercent}
+                onChange={(e) => setForm({ ...form, bufferPercent: Number(e.target.value) || 0 })}
+                style={{ ...field, width: '90px' }}
+              />
+              <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>% · adds {money(form.totalBudget * (form.bufferPercent / 100))}</span>
+            </div>
+          </div>
+
+          <div className="no-print" style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-primary" onClick={saveSettings} disabled={settingsStatus === 'saving'}>
+              {settingsStatus === 'saving' ? 'Saving...' : 'Save plan'}
+            </button>
+            {settingsStatus === 'saved' && <span style={{ fontSize: '0.82rem', color: 'var(--success)' }}>Saved.</span>}
+            {settingsStatus === 'error' && <span style={{ fontSize: '0.82rem', color: 'var(--danger)' }}>Could not save.</span>}
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem', gap: '1rem', flexWrap: 'wrap' }}>
+        <div style={{ marginTop: '1.25rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
+            <span>Spent {money(spent)}</span>
+            <span>Plan {money(planFor)} · budget {money(totalBudget)}</span>
+          </div>
+          <div style={{ position: 'relative', height: '12px', borderRadius: '999px', background: 'var(--bg-secondary)', border: '1px solid var(--neutral-gray)', overflow: 'hidden' }}>
+            <div style={{ width: `${progress}%`, height: '100%', background: spent > totalBudget ? '#B45309' : 'var(--accent-primary)' }} />
+            {budgetMark > 0 && budgetMark < 100 && (
+              <span style={{ position: 'absolute', top: 0, bottom: 0, left: `${budgetMark}%`, width: '2px', background: 'var(--text-secondary)' }} />
+            )}
+          </div>
+          <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '0.35rem' }}>
+            The line marks your budget. The rest of the bar is the {bufferPercent}% buffer.
+          </p>
+        </div>
+      </section>
+
+      <div className="stat-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
+        {[
+          { label: 'Planned', value: money(planned), note: `${items.length} cost ${items.length === 1 ? 'line' : 'lines'}` },
+          { label: 'Spent', value: money(spent), note: 'actual, from line items' },
+          { label: 'Remaining cash', value: money(remainingCash), note: 'budget minus spent' },
+          { label: 'Safe to spend', value: money(safeToSpend), note: 'left before the plan ends' },
+          { label: 'Cost per guest', value: costPerGuest === null ? '—' : money(costPerGuest), note: seats ? `${seats} seats confirmed` : 'no confirmed guests' },
+          { label: 'Still to pay', value: money(unpaidTotal), note: `${unpaid.length} unpaid ${unpaid.length === 1 ? 'payment' : 'payments'}` }
+        ].map((stat) => (
+          <div key={stat.label} className="card" style={{ padding: '1rem' }}>
+            <p style={label}>{stat.label}</p>
+            <p style={{ fontFamily: 'var(--font-serif)', fontSize: '1.4rem', margin: 0, color: stat.label === 'Remaining cash' && remainingCash < 0 ? 'var(--danger)' : 'var(--text-primary)' }}>
+              {stat.value}
+            </p>
+            <p style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>{stat.note}</p>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ padding: '0.85rem 1rem', borderRadius: 'var(--radius-md)', border: `1px solid ${health.border}`, background: health.background, marginBottom: '1.25rem' }}>
+        <p style={{ fontSize: '0.88rem', fontWeight: 600, color: health.color }}>{health.text}</p>
+        {health.note && <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>{health.note}</p>}
+      </div>
+
+      <section className="card" style={{ padding: '1.5rem', marginBottom: '1.25rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
           <div>
-            <h3 style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Total Estimated</h3>
-            <p style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--accent-primary)' }}>${totalEstimated.toLocaleString()}</p>
-            <p style={{ fontSize: '0.8rem', color: planRemaining >= 0 ? '#388E3C' : '#D32F2F' }}>
-              {planRemaining >= 0 ? `$${planRemaining.toLocaleString()} under plan` : `$${Math.abs(planRemaining).toLocaleString()} over plan`}
+            <h2 style={{ fontSize: '1.3rem' }}>Costs</h2>
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+              Grouped by category. Edit an estimate or add the real amount after you pay.
             </p>
           </div>
-          <div>
-            <h3 style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Total Spent</h3>
-            <p style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--text-primary)' }}>${totalActual.toLocaleString()}</p>
-          </div>
-          <div>
-            <h3 style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Remaining Cash</h3>
-            <p style={{ fontSize: '1.5rem', fontWeight: 'bold', color: remainingBudget >= 0 ? '#388E3C' : '#D32F2F' }}>
-              ${remainingBudget.toLocaleString()}
+          <button type="button" className="btn btn-secondary no-print" onClick={() => setItemDraft(emptyItem())}>
+            Add cost
+          </button>
+        </div>
+
+        {items.length === 0 ? (
+          <div style={{ padding: '2rem 1.25rem', textAlign: 'center', border: '1px dashed var(--neutral-gray)', borderRadius: 'var(--radius-md)' }}>
+            <p style={{ fontFamily: 'var(--font-serif)', fontSize: '1.1rem', marginBottom: '0.35rem' }}>No costs yet</p>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+              Add your first cost. Start with the venue, food or rings.
             </p>
-            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Based on actual spent</p>
+            <button type="button" className="btn btn-primary no-print" onClick={() => setItemDraft(emptyItem())}>
+              Add first cost
+            </button>
           </div>
-        </div>
+        ) : (
+          <div style={{ display: 'grid', gap: '1.5rem' }}>
+            {categories.map((category) => {
+              const catItems = grouped[category];
+              const catPlanned = catItems.reduce((total, item) => total + item.estimated, 0);
+              const catSpent = catItems.reduce((total, item) => total + item.actual, 0);
+              const catProgress = catPlanned > 0 ? Math.min(100, (catSpent / catPlanned) * 100) : catSpent > 0 ? 100 : 0;
 
-        {/* Add New Item Form */}
-        <div className="no-print" style={{ display: 'flex', gap: '0.75rem', marginBottom: '2rem', flexWrap: 'wrap' }}>
-          <select
-            value={newCategory}
-            onChange={(e) => setNewCategory(e.target.value)}
-            style={{ padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)', background: 'var(--bg-primary)', width: '160px' }}
-          >
-            {allSelectCategories.map(cat => (
-              <option key={cat} value={cat}>{cat}</option>
-            ))}
-          </select>
-
-          <input
-            type="text"
-            placeholder="Item Description"
-            value={newItem}
-            onChange={(e) => setNewItem(e.target.value)}
-            style={{ flex: 1, minWidth: '200px', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)', background: 'var(--bg-primary)' }}
-          />
-          <input
-            type="number"
-            placeholder="Est. Cost"
-            value={newEstimated}
-            onChange={(e) => setNewEstimated(parseFloat(e.target.value) || 0)}
-            style={{ width: '120px', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)', background: 'var(--bg-primary)' }}
-          />
-          <button className="btn btn-primary" onClick={addItem}>Add Item</button>
-        </div>
-
-        {/* Grouped Budget Items */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {categories.map(category => {
-            const catItems = groupedItems[category] || [];
-            const catEstimated = catItems.reduce((sum, item) => sum + item.estimated, 0);
-            const catActual = catItems.reduce((sum, item) => sum + item.actual, 0);
-            const catCalculatedExpenses = expensesByCategory[category] || 0;
-
-            return (
-              <details key={category} style={{ border: '1px solid #ece8f1', borderRadius: 'var(--radius-md)', background: 'var(--bg-secondary)' }}>
-                <summary style={{ padding: '1rem 1.1rem', cursor: 'pointer', fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span>{category} ({catItems.length})</span>
-                  <div style={{ display: 'flex', gap: '1.5rem', fontSize: '0.85rem' }}>
-                    <span style={{ color: 'var(--text-secondary)' }}>Est: ${catEstimated.toLocaleString()}</span>
-                    <span style={{ color: 'var(--text-primary)' }}>Man: ${catActual.toLocaleString()}</span>
-                    <span style={{ color: 'var(--success)', fontWeight: 'bold' }}>Auto: ${catCalculatedExpenses.toLocaleString()}</span>
+              return (
+                <div key={category}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <h3 style={{ fontSize: '1.02rem' }}>{category}</h3>
+                      {catPlanned > 0 && catSpent > catPlanned && (
+                        <span style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', color: '#B42318', background: '#FDECEC', padding: '0.12rem 0.5rem', borderRadius: '999px' }}>
+                          Over plan
+                        </span>
+                      )}
+                      {catPlanned === 0 && catSpent > 0 && (
+                        <span style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', color: '#B45309', background: '#FEF3C7', padding: '0.12rem 0.5rem', borderRadius: '999px' }}>
+                          No plan
+                        </span>
+                      )}
+                    </div>
+                    <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                      Planned {money(catPlanned)} · Spent {money(catSpent)}
+                      {catPlanned !== catSpent && <> · {catSpent > catPlanned ? 'over' : 'under'} {money(Math.abs(catPlanned - catSpent))}</>}
+                    </span>
                   </div>
-                </summary>
-                
-                <div style={{ padding: '0 1rem 1rem 1rem' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                    <thead>
-                      <tr style={{ borderBottom: '1px solid var(--neutral-gray)', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                        <th style={{ textAlign: 'left', padding: '0.5rem' }}>Item</th>
-                        <th style={{ textAlign: 'right', padding: '0.5rem' }}>Estimated</th>
-                        <th style={{ textAlign: 'right', padding: '0.5rem' }}>Actual</th>
-                        <th style={{ textAlign: 'right', padding: '0.5rem' }} className="no-print">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {catItems.map((item) => (
-                        <tr key={item._id} style={{ borderBottom: '1px solid rgba(0,0,0,0.05)' }}>
-                          {/* NEW: Item name is now editable! */}
-                          <td style={{ padding: '0.5rem' }}>
-                            <input
-                              type="text"
-                              value={item.item}
-                              onChange={(e) => updateItem(item._id!, 'item', e.target.value)}
-                              style={{ width: '100%', border: 'none', background: 'transparent', padding: '0.25rem' }}
-                              className="text-left-print"
-                            />
-                          </td>
-                          <td style={{ padding: '0.5rem', textAlign: 'right' }}>
-                            <input
-                              type="number"
-                              value={item.estimated}
-                              onChange={(e) => updateItem(item._id!, 'estimated', parseFloat(e.target.value) || 0)}
-                              style={{ width: '90px', textAlign: 'right', padding: '0.25rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--neutral-gray)' }}
-                            />
-                          </td>
-                          <td style={{ padding: '0.5rem', textAlign: 'right' }}>
-                            <input
-                              type="number"
-                              value={item.actual}
-                              onChange={(e) => updateItem(item._id!, 'actual', parseFloat(e.target.value) || 0)}
-                              style={{ width: '90px', textAlign: 'right', padding: '0.25rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--neutral-gray)' }}
-                            />
-                          </td>
-                          <td style={{ padding: '0.5rem', textAlign: 'right' }} className="no-print">
-                            <button onClick={() => deleteItem(item._id!)} style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer', fontSize: '0.85rem' }}>✕</button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+
+                  <div style={{ height: '6px', background: 'var(--bg-secondary)', borderRadius: '999px', overflow: 'hidden', margin: '0.4rem 0 0.5rem' }}>
+                    <div style={{ width: `${catProgress}%`, height: '100%', background: catSpent > catPlanned && catPlanned > 0 ? '#B45309' : 'var(--accent-primary)' }} />
+                  </div>
+
+                  <div>
+                    {catItems.map((item) => {
+                      const variance = item.actual - item.estimated;
+                      return (
+                        <div
+                          key={item._id}
+                          className="budget-row"
+                          style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 110px 110px 90px 50px', gap: '0.4rem', alignItems: 'center', padding: '0.55rem 0.25rem', borderBottom: '1px solid var(--neutral-gray)' }}
+                        >
+                          <div>
+                            <p style={{ fontSize: '0.9rem', fontWeight: 600 }}>{item.item}</p>
+                            {item.notes && <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>{item.notes}</p>}
+                          </div>
+                          <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', textAlign: 'right' }}><span className="budget-cell-label">Est</span>{money(item.estimated)}</div>
+                          <div style={{ fontSize: '0.84rem', fontWeight: 600, textAlign: 'right' }}><span className="budget-cell-label">Spent</span>{money(item.actual)}</div>
+                          <div style={{ fontSize: '0.76rem', textAlign: 'right', color: variance > 0 ? 'var(--danger)' : 'var(--text-secondary)' }}>
+                            <span className="budget-cell-label">Diff</span>
+                            {item.actual || item.estimated ? `${variance > 0 ? '+' : variance < 0 ? '-' : ''}${money(Math.abs(variance))}` : '—'}
+                          </div>
+                          <div className="no-print" style={{ textAlign: 'right' }}>
+                            <button
+                              type="button"
+                              onClick={() => setItemDraft({ ...item })}
+                              style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}
+                            >
+                              Edit
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-              </details>
-            );
-          })}
+              );
+            })}
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '0.5rem', fontWeight: 700, fontSize: '0.9rem' }}>
+              <span>Total</span>
+              <span>Planned {money(planned)} · Spent {money(spent)}</span>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="card" style={{ padding: '1.5rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '1rem', flexWrap: 'wrap' }}>
+          <div>
+            <h2 style={{ fontSize: '1.3rem' }}>Payment schedule</h2>
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+              Deposits and final payments. This is separate from money already spent on line items.
+            </p>
+          </div>
+          <button type="button" className="btn btn-secondary no-print" onClick={() => setPaymentDraft(emptyPayment())}>
+            Add payment
+          </button>
         </div>
-      </div>
+
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', margin: '0.85rem 0 1rem' }}>
+          <span style={{ fontSize: '0.78rem', fontWeight: 600, padding: '0.2rem 0.6rem', borderRadius: '999px', background: 'var(--accent-secondary)', color: 'var(--accent-hover)' }}>
+            {unpaid.length} unpaid · {money(unpaidTotal)}
+          </span>
+          {overdue.length > 0 && (
+            <span style={{ fontSize: '0.78rem', fontWeight: 600, padding: '0.2rem 0.6rem', borderRadius: '999px', background: '#FDECEC', color: '#B42318' }}>
+              {overdue.length} late
+            </span>
+          )}
+        </div>
+
+        {payments.length === 0 ? (
+          <div style={{ padding: '1.5rem 1.25rem', textAlign: 'center', border: '1px dashed var(--neutral-gray)', borderRadius: 'var(--radius-md)' }}>
+            <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginBottom: '0.85rem' }}>
+              No payments yet. Add a deposit or a final bill to keep the due dates in view.
+            </p>
+            <button type="button" className="btn btn-primary no-print" onClick={() => setPaymentDraft(emptyPayment())}>
+              Add first payment
+            </button>
+          </div>
+        ) : (
+          <div>
+            {sortedPayments.map((payment) => {
+              const due = dueInfo(payment.dueDate);
+              return (
+                <div key={payment._id} style={{ padding: '0.7rem 0.15rem', borderBottom: '1px solid rgba(0,0,0,0.06)', opacity: payment.paid ? 0.65 : 1 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: '0.92rem', textDecoration: payment.paid ? 'line-through' : 'none' }}>{payment.label}</div>
+                      {payment.vendor && <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>{payment.vendor}</div>}
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div style={{ fontWeight: 600, fontSize: '0.92rem' }}>{money(payment.amount)}</div>
+                      <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>{shortDate(payment.dueDate)}</div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.35rem' }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '0.18rem 0.55rem', borderRadius: '999px', color: payment.paid ? '#2E7D32' : due.color, background: payment.paid ? '#E9F5EC' : due.bg }}>
+                      {payment.paid ? 'Paid' : due.text}
+                    </span>
+                    <div className="no-print" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                      <button
+                        type="button"
+                        onClick={() => togglePaid(payment)}
+                        className="btn btn-secondary"
+                        style={{ padding: '0.22rem 0.55rem', fontSize: '0.74rem' }}
+                      >
+                        {payment.paid ? 'Mark unpaid' : 'Mark paid'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPaymentDraft({ ...payment })}
+                        style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer' }}
+                      >
+                        Edit
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {itemDraft && (
+        <div
+          onClick={() => setItemDraft(null)}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(32, 22, 54, 0.45)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000, padding: '1rem' }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit cost"
+            onClick={(e) => e.stopPropagation()}
+            style={{ background: '#ffffff', borderRadius: 'var(--radius-lg)', width: '100%', maxWidth: '560px', maxHeight: '90vh', overflowY: 'auto', padding: '1.75rem' }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+              <h2 style={{ fontSize: '1.35rem' }}>{itemDraft._id ? 'Edit cost' : 'New cost'}</h2>
+              <button type="button" onClick={() => setItemDraft(null)} aria-label="Close" style={{ background: 'none', border: 'none', fontSize: '1.4rem', cursor: 'pointer', color: 'var(--text-secondary)' }}>×</button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={label} htmlFor="cost-name">What is it?</label>
+                <input
+                  id="cost-name"
+                  value={itemDraft.item}
+                  onChange={(e) => setItemDraft({ ...itemDraft, item: e.target.value })}
+                  placeholder="Venue deposit, photographer, rings..."
+                  style={field}
+                />
+              </div>
+
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={label} htmlFor="cost-category">Category</label>
+                <input
+                  id="cost-category"
+                  list="budget-categories"
+                  value={itemDraft.category}
+                  onChange={(e) => setItemDraft({ ...itemDraft, category: e.target.value })}
+                  placeholder="Venue, Catering, Misc..."
+                  style={field}
+                />
+                <datalist id="budget-categories">
+                  {CATEGORIES.map((category) => <option key={category} value={category} />)}
+                </datalist>
+              </div>
+
+              <div>
+                <label style={label} htmlFor="cost-estimate">Estimated</label>
+                <input
+                  id="cost-estimate"
+                  type="number"
+                  min={0}
+                  step={25}
+                  value={itemDraft.estimated || ''}
+                  onChange={(e) => setItemDraft({ ...itemDraft, estimated: Number(e.target.value) || 0 })}
+                  placeholder="0"
+                  style={field}
+                />
+              </div>
+
+              <div>
+                <label style={label} htmlFor="cost-actual">Spent so far</label>
+                <input
+                  id="cost-actual"
+                  type="number"
+                  min={0}
+                  step={25}
+                  value={itemDraft.actual || ''}
+                  onChange={(e) => setItemDraft({ ...itemDraft, actual: Number(e.target.value) || 0 })}
+                  placeholder="0"
+                  style={field}
+                />
+              </div>
+
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={label} htmlFor="cost-notes">Notes</label>
+                <textarea
+                  id="cost-notes"
+                  value={itemDraft.notes}
+                  onChange={(e) => setItemDraft({ ...itemDraft, notes: e.target.value })}
+                  placeholder="What is included, deposit paid, quote date..."
+                  rows={3}
+                  maxLength={500}
+                  style={{ ...field, resize: 'vertical', lineHeight: 1.5 }}
+                />
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '1.5rem' }}>
+              <div>
+                {itemDraft._id && (
+                  <button type="button" onClick={removeItem} style={{ background: 'none', border: 'none', color: 'var(--danger)', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', padding: 0 }}>
+                    Delete cost
+                  </button>
+                )}
+              </div>
+              <div style={{ display: 'flex', gap: '0.6rem' }}>
+                <button type="button" className="btn btn-secondary" onClick={() => setItemDraft(null)}>Cancel</button>
+                <button type="button" className="btn btn-primary" onClick={saveItem} disabled={itemBusy}>
+                  {itemBusy ? 'Saving...' : 'Save cost'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {paymentDraft && (
+        <div
+          onClick={() => setPaymentDraft(null)}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(32, 22, 54, 0.45)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000, padding: '1rem' }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit payment"
+            onClick={(e) => e.stopPropagation()}
+            style={{ background: '#ffffff', borderRadius: 'var(--radius-lg)', width: '100%', maxWidth: '520px', maxHeight: '90vh', overflowY: 'auto', padding: '1.75rem' }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+              <h2 style={{ fontSize: '1.35rem' }}>{paymentDraft._id ? 'Edit payment' : 'New payment'}</h2>
+              <button type="button" onClick={() => setPaymentDraft(null)} aria-label="Close" style={{ background: 'none', border: 'none', fontSize: '1.4rem', cursor: 'pointer', color: 'var(--text-secondary)' }}>×</button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={label} htmlFor="payment-label">What is it?</label>
+                <input
+                  id="payment-label"
+                  value={paymentDraft.label}
+                  onChange={(e) => setPaymentDraft({ ...paymentDraft, label: e.target.value })}
+                  placeholder="Venue deposit, final catering bill..."
+                  style={field}
+                />
+              </div>
+
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={label} htmlFor="payment-vendor">Vendor</label>
+                <input
+                  id="payment-vendor"
+                  list="payment-vendors"
+                  value={paymentDraft.vendor}
+                  onChange={(e) => setPaymentDraft({ ...paymentDraft, vendor: e.target.value })}
+                  placeholder="Name of the vendor"
+                  style={field}
+                />
+                <datalist id="payment-vendors">
+                  {vendorNames.map((name) => <option key={name} value={name} />)}
+                </datalist>
+                <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
+                  Pick a vendor to link this bill to its vendor card.
+                </p>
+              </div>
+
+              <div>
+                <label style={label} htmlFor="payment-amount">Amount</label>
+                <input
+                  id="payment-amount"
+                  type="number"
+                  min={0}
+                  step={25}
+                  value={paymentDraft.amount || ''}
+                  onChange={(e) => setPaymentDraft({ ...paymentDraft, amount: Number(e.target.value) || 0 })}
+                  placeholder="0"
+                  style={field}
+                />
+              </div>
+
+              <div>
+                <label style={label} htmlFor="payment-date">Due date</label>
+                <input
+                  id="payment-date"
+                  type="date"
+                  value={paymentDraft.dueDate}
+                  onChange={(e) => setPaymentDraft({ ...paymentDraft, dueDate: e.target.value })}
+                  style={field}
+                />
+              </div>
+
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.88rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={paymentDraft.paid}
+                    onChange={(e) => setPaymentDraft({ ...paymentDraft, paid: e.target.checked })}
+                  />
+                  Already paid
+                </label>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '1.5rem' }}>
+              <div>
+                {paymentDraft._id && (
+                  <button type="button" onClick={removePayment} style={{ background: 'none', border: 'none', color: 'var(--danger)', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', padding: 0 }}>
+                    Delete payment
+                  </button>
+                )}
+              </div>
+              <div style={{ display: 'flex', gap: '0.6rem' }}>
+                <button type="button" className="btn btn-secondary" onClick={() => setPaymentDraft(null)}>Cancel</button>
+                <button type="button" className="btn btn-primary" onClick={savePayment} disabled={paymentBusy}>
+                  {paymentBusy ? 'Saving...' : 'Save payment'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

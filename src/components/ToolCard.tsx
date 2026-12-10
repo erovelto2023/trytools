@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Lock } from "lucide-react";
 import type { Tool } from "@/lib/tools";
 import { planBadgeClass, plans, type PlanId } from "@/lib/plans";
 import { defaultAccessFor, lowestPlanFor } from "@/lib/tool-permissions";
+import { getToolExportMapCached } from "@/lib/tool-access";
+import { exportRuleFor, saveLimitFor, saveLimitLabel } from "@/lib/tool-exports";
 import { categoryStyle } from "@/lib/category-style";
 import { ToolIcon } from "./ToolIcon";
 
-export default function ToolCard({
+export default async function ToolCard({
   tool,
   allowedPlans,
 }: {
@@ -17,6 +19,8 @@ export default function ToolCard({
   const access = allowedPlans ?? defaultAccessFor(tool.slug);
   const required = lowestPlanFor(access);
   const style = categoryStyle(tool.category);
+  const exportMap = await getToolExportMapCached();
+  const saveLimit = saveLimitFor(exportRuleFor(exportMap, tool.slug));
 
   return (
     <Link
@@ -25,7 +29,7 @@ export default function ToolCard({
     >
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-0 h-24 ${style.wash} opacity-60 transition duration-300 group-hover:opacity-100`}
+        className={`tt-wash pointer-events-none absolute inset-x-0 top-0 h-24 ${style.wash} opacity-60 transition duration-300 group-hover:opacity-100`}
       />
 
       <div className="relative flex items-start justify-between">
@@ -55,6 +59,15 @@ export default function ToolCard({
             {plans[required].name}
           </span>
         ) : null}
+        {saveLimit && (
+          <span
+            className="inline-flex w-fit items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-700 ring-1 ring-amber-200 ring-inset"
+            title="You can use this tool. Saving a PDF or image needs more."
+          >
+            <Lock className="h-3 w-3" aria-hidden="true" />
+            {saveLimitLabel(saveLimit)}
+          </span>
+        )}
       </div>
     </Link>
   );

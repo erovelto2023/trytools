@@ -18,7 +18,14 @@ export default function SiteChrome({
 }) {
   const pathname = usePathname();
 
-  if (pathname?.startsWith("/planner")) return <>{children}</>;
+  if (
+    pathname?.startsWith("/planner") ||
+    pathname?.startsWith("/share") ||
+    pathname?.startsWith("/rsvp") ||
+    pathname?.startsWith("/blockwise")
+  ) {
+    return <>{children}</>;
+  }
 
   return (
     <>

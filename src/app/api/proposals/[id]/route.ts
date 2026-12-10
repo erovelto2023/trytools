@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import clientPromise from '@/planner/lib/mongodb';
 import { ObjectId } from 'mongodb';
 import { getPlannerSession } from "@/planner/auth";
+import { plannerDb } from '@/planner/lib/db';
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -11,8 +11,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
     
     const proposal = await db.collection('proposals').findOne({ 
       _id: new ObjectId(id),
@@ -37,8 +36,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
     const updateData = await request.json();
     
     const { _id, userId, ...dataToUpdate } = updateData;
@@ -95,8 +93,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
     
     const result = await db.collection('proposals').deleteOne({ 
       _id: new ObjectId(id),

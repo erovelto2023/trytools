@@ -82,18 +82,15 @@ export default function BridalShowerPage() {
     { id: 42, task: 'Host and play games', timeline: 'Day-of', completed: false },
   ]);
 
-  const [gifts, setGifts] = useState<any[]>([
-    { id: 1, guest: 'Jane Doe', gift: 'KitchenAid Mixer', thankYouSent: true },
-    { id: 2, guest: 'Sarah Smith', gift: 'Silk Robe', thankYouSent: false },
-  ]);
+  const [gifts, setGifts] = useState<any[]>([]);
 
   const [details, setDetails] = useState({
-    date: '2026-06-20',
-    time: '2:00 PM',
-    location: 'Le Petit Cafe',
-    host: 'Maid of Honor (Ashley)',
-    theme: 'Garden Party',
-    budget: '$1000'
+    date: '',
+    time: '',
+    location: '',
+    host: '',
+    theme: '',
+    budget: ''
   });
 
   const [newGift, setNewGift] = useState({ guest: '', gift: '' });
@@ -513,11 +510,17 @@ export default function BridalShowerPage() {
                   <option value="">-- Choose Live Wedding Guest --</option>
                   {guests.map(g => (
                     <option key={g._id || g.id} value={g.name}>
-                      {g.name} {g.rsvp === 'Yes' ? '✅ Confirmed' : g.rsvp === 'No' ? '❌ Declined' : '⏳ Pending'}
+                      {g.name} {g.status === 'Confirmed' ? '✅ Confirmed' : g.status === 'Declined' ? '❌ Declined' : '⏳ Pending'}
                     </option>
                   ))}
                   <option value="__custom__">✍️ Type custom guest name...</option>
                 </select>
+
+                {guests.length === 0 && (
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0 }}>
+                    No guests yet. <Link href="/planner/guests" style={{ color: 'var(--accent-hover)', fontWeight: 600 }}>Add guests first</Link> to pick them here.
+                  </p>
+                )}
 
                 {(useCustomGuest || guests.length === 0) && (
                   <input 

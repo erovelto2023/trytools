@@ -28,7 +28,7 @@ export default async function HomePage() {
         <div className="grid-bg pointer-events-none absolute inset-0 opacity-40" />
         <div className="pointer-events-none absolute -top-40 left-1/2 h-[460px] w-[900px] -translate-x-1/2 rounded-full bg-brand-200/45 blur-[120px]" />
         <div className="pointer-events-none absolute top-24 -left-24 h-64 w-64 rounded-full bg-cyan-200/40 blur-[100px]" />
-        <div className="pointer-events-none absolute top-10 -right-20 h-72 w-72 rounded-full bg-violet-200/40 blur-[110px]" />
+        <div className="pointer-events-none absolute top-10 -right-20 h-72 w-72 rounded-full bg-brand-100/50 blur-[110px]" />
 
         <div className="relative mx-auto max-w-6xl px-5 pt-16 pb-14 text-center sm:px-6 sm:pt-24">
           <span className="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-white/80 px-3.5 py-1.5 text-[12px] font-medium text-brand-700 shadow-xs backdrop-blur">
@@ -39,7 +39,7 @@ export default async function HomePage() {
           <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-[56px] sm:leading-[1.05]">
             Every little tool you need,
             <br className="hidden sm:block" />{" "}
-            <span className="bg-linear-to-r from-brand-600 via-indigo-500 to-violet-500 bg-clip-text text-transparent">
+            <span className="text-brand-600">
               right in your browser.
             </span>
           </h1>
@@ -49,7 +49,7 @@ export default async function HomePage() {
             leave your device.
           </p>
 
-          <HeroSearch />
+          <HeroSearch toolCount={tools.length} />
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
             <span className="text-xs text-slate-500">Popular:</span>
@@ -124,7 +124,7 @@ export default async function HomePage() {
                 >
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute inset-x-0 top-0 h-24 ${style.wash} opacity-80 transition group-hover:opacity-100`}
+                    className={`tt-wash pointer-events-none absolute inset-x-0 top-0 h-24 ${style.wash} opacity-80 transition group-hover:opacity-100`}
                   />
                   <span
                     className={`relative grid h-11 w-11 place-items-center rounded-xl bg-linear-to-br ${style.gradient} text-white shadow-sm shadow-slate-900/10 transition duration-200 group-hover:scale-105`}

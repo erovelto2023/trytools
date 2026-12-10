@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import clientPromise from '@/planner/lib/mongodb';
 import { getPlannerSession } from "@/planner/auth";
 import { ObjectId } from 'mongodb';
 import promptsSeed from '@/planner/data/prompts.json';
+import { plannerDb } from '@/planner/lib/db';
 
 export async function GET(request: Request) {
   try {
@@ -14,8 +14,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get('category');
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
 
     // Check if collection is empty
     const count = await db.collection('prompts').countDocuments();
@@ -44,8 +43,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
 
     const body = await request.json();
     const newPrompt = {
@@ -69,8 +67,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
 
     const body = await request.json();
     const { id, prompt, category } = body;

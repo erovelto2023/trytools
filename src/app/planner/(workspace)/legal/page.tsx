@@ -1,561 +1,773 @@
 "use client";
 
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
+import { parseDate } from '@/planner/lib/format';
+import {
+  DOCUMENT_STATUSES,
+  DOCUMENT_STATUS_STYLES,
+  DOCUMENT_TYPES,
+  LEGAL_CHECKLIST,
+  US_STATES
+} from '@/planner/lib/legal';
 
-const legalData = [
-  {
-    category: "Pre-Marriage Legal Requirements",
-    items: [
-      "Marriage license application process and waiting periods",
-      "Age of consent and parental consent requirements for minors",
-      "Prohibited degrees of consanguinity (blood relation restrictions)",
-      "Prior marriage dissolution documentation (divorce decrees, death certificates)",
-      "Blood test or medical certificate requirements (jurisdiction-dependent)",
-      "Residency requirements for obtaining a license",
-      "Officiant authorization and registration requirements",
-      "Witness requirements for ceremony validity",
-      "Marriage license expiration dates and validity windows",
-      "Recognition of common-law marriage (where applicable)"
-    ]
-  },
-  {
-    category: "Marriage License & Ceremony Legality",
-    items: [
-      "Jurisdiction where the license must be obtained vs. where ceremony occurs",
-      "Authorized officiants (religious, civil, judicial, online-ordained)",
-      "Ceremony location permits (public parks, beaches, historic sites)",
-      "Legal wording requirements for vows or pronouncements",
-      "Filing the signed license with the appropriate government office",
-      "Obtaining certified copies of the marriage certificate",
-      "International recognition of your marriage certificate",
-      "Apostille/authentication for use in foreign countries",
-      "Name of marriage on legal documents (spelling, format consistency)",
-      "Timeline for license pickup, ceremony, and return filing"
-    ]
-  },
-  {
-    category: "Name Change Procedures",
-    items: [
-      "Legal process for changing surname post-marriage (varies by jurisdiction)",
-      "Updating Social Security Administration records",
-      "Updating driver's license/state ID with DMV",
-      "Updating passport with Department of State",
-      "Updating bank accounts, credit cards, and financial institutions",
-      "Updating employer records, payroll, and benefits enrollment",
-      "Updating insurance policies (health, auto, life, home)",
-      "Updating professional licenses and certifications",
-      "Updating voter registration and jury duty records",
-      "Updating titles and deeds for property ownership",
-      "Updating utility accounts, subscriptions, and memberships",
-      "Notifying IRS and updating tax filing status",
-      "Updating digital accounts, email, and social media (optional but practical)",
-      "Keeping documentation chain for each name change step"
-    ]
-  },
-  {
-    category: "Financial & Property Considerations",
-    items: [
-      "Community property vs. equitable distribution states (U.S.)",
-      "Premarital asset disclosure and protection",
-      "Joint vs. separate bank accounts and financial management",
-      "Debt liability: pre-marital vs. marital debt responsibility",
-      "Real estate ownership structures (joint tenancy, tenants in common)",
-      "Vehicle titles and registration updates",
-      "Business ownership interests and partnership agreements",
-      "Intellectual property rights and royalties",
-      "Retirement account beneficiary designations",
-      "Stock options, RSUs, and equity compensation considerations",
-      "Cryptocurrency and digital asset ownership documentation",
-      "Co-signing loans or credit applications post-marriage",
-      "Financial power of attorney considerations"
-    ]
-  },
-  {
-    category: "Prenuptial & Postnuptial Agreements",
-    items: [
-      "Enforceability requirements (full disclosure, independent counsel, timing)",
-      "What can/cannot be included (child custody/support typically excluded)",
-      "Sunset clauses or review triggers for agreement terms",
-      "International enforceability considerations",
-      "Modification procedures post-marriage (postnuptial agreements)",
-      "Legal counsel requirements for both parties",
-      "Notarization and witnessing requirements",
-      "Storage and accessibility of executed agreements",
-      "Disclosure of assets, debts, and expectations",
-      "Waiver of spousal support/alimony provisions (jurisdiction-dependent)"
-    ]
-  },
-  {
-    category: "Tax Implications",
-    items: [
-      "Filing status options: Married Filing Jointly vs. Separately",
-      "Marriage penalty or bonus impacts on federal/state taxes",
-      "Dependent exemption and child tax credit considerations",
-      "Capital gains implications for asset transfers between spouses",
-      "Gift tax exclusions for interspousal transfers",
-      "Estate tax marital deduction and portability elections",
-      "State tax residency changes due to marriage",
-      "Tax implications of name changes on W-2s and 1099s",
-      "Deductibility of wedding expenses (generally not deductible, but exceptions exist)",
-      "Impact on student loan repayment plans and income-driven calculations"
-    ]
-  },
-  {
-    category: "Insurance & Benefits",
-    items: [
-      "Health insurance enrollment windows and qualifying life events",
-      "COBRA eligibility and spousal coverage options",
-      "Life insurance beneficiary updates and policy ownership",
-      "Disability insurance and income protection coordination",
-      "Auto insurance multi-policy discounts and named driver updates",
-      "Homeowners/renters insurance policy adjustments",
-      "Long-term care insurance considerations",
-      "Employer-sponsored benefits: FSA/HSA eligibility, dependent coverage",
-      "Military benefits: TRICARE, VA benefits, BAH eligibility",
-      "Social Security spousal and survivor benefit eligibility",
-      "Pension plan survivor benefits and QDRO requirements"
-    ]
-  },
-  {
-    category: "Estate Planning & Inheritance",
-    items: [
-      "Will creation or updates to reflect spousal rights",
-      "Revocable living trusts for asset management and probate avoidance",
-      "Beneficiary designations on retirement accounts, life insurance, POD/TOD accounts",
-      "Durable financial power of attorney for spouse",
-      "Healthcare proxy/medical power of attorney designation",
-      "HIPAA authorization for medical information sharing",
-      "Digital asset legacy planning (passwords, accounts, crypto keys)",
-      "Intestate succession laws if no will exists (spousal inheritance rights)",
-      "Elective share statutes protecting spouses from disinheritance",
-      "Funeral and burial preference documentation"
-    ]
-  },
-  {
-    category: "Immigration & Citizenship",
-    items: [
-      "Spousal visa petitions (CR-1/IR-1, K-1 fiancé(e) visa in U.S.)",
-      "Adjustment of status vs. consular processing pathways",
-      "Affidavit of Support (I-864) financial sponsorship requirements",
-      "Conditional residency removal (I-751) for marriages under 2 years",
-      "Citizenship eligibility timelines for foreign spouses",
-      "Documentation requirements: bona fide marriage evidence",
-      "Travel restrictions and advance parole considerations",
-      "Work authorization timelines for immigrant spouses",
-      "State department recognition of foreign marriages",
-      "Dual citizenship implications and passport considerations"
-    ]
-  },
-  {
-    category: "Parental Rights & Family Law",
-    items: [
-      "Presumption of paternity for children born during marriage",
-      "Stepparent adoption procedures and consent requirements",
-      "Child custody and support obligations (marriage doesn't eliminate prior obligations)",
-      "Surrogacy or assisted reproduction legal agreements",
-      "Parental leave eligibility (FMLA, state programs)",
-      "School enrollment and emergency contact authorizations",
-      "Travel consent documentation for minor children",
-      "Guardianship designations in estate planning",
-      "Religious upbringing agreements (if applicable)",
-      "International child abduction prevention (Hague Convention considerations)"
-    ]
-  },
-  {
-    category: "Employment & Professional Considerations",
-    items: [
-      "Workplace policies on spousal employment (conflicts of interest)",
-      "Non-compete agreements and geographic restrictions affecting spouse's career",
-      "Professional licensing board notifications (if name changes)",
-      "Malpractice or professional liability insurance updates",
-      "Partnership agreements in professional practices (law, medicine, etc.)",
-      "Government security clearance updates for married status",
-      "Relocation assistance and spousal employment support programs",
-      "Military spousal employment protections and licensure portability"
-    ]
-  },
-  {
-    category: "International & Cross-Border Considerations",
-    items: [
-      "Recognition of marriage in foreign jurisdictions",
-      "Conflict of laws: which country's marriage laws apply",
-      "International prenuptial agreement enforceability",
-      "Dual tax residency and treaty considerations",
-      "Foreign property ownership and inheritance laws",
-      "International child custody jurisdiction (Hague Convention)",
-      "Visa and residency rights in spouse's home country",
-      "Apostille requirements for document authentication abroad",
-      "Translation and notarization of legal documents for foreign use",
-      "Exit strategies: divorce jurisdiction and enforcement across borders"
-    ]
-  },
-  {
-    category: "Religious vs. Civil Marriage Distinctions",
-    items: [
-      "Legal validity of religious-only ceremonies (often not legally binding)",
-      "Requirement for separate civil registration",
-      "Religious annulment vs. civil divorce procedures",
-      "Faith-based marital counseling or pre-Cana requirements",
-      "Religious restrictions on divorce, remarriage, or interfaith unions",
-      "Conscience clauses for officiants refusing to perform certain marriages",
-      "Religious property ownership and community rules affecting marital assets"
-    ]
-  },
-  {
-    category: "Divorce, Dissolution & Contingency Planning",
-    items: [
-      "Residency requirements for filing divorce in your jurisdiction",
-      "No-fault vs. fault-based divorce grounds and implications",
-      "Spousal support/alimony calculation factors and duration",
-      "Property division methodologies and valuation processes",
-      "Child custody, visitation, and support guidelines",
-      "Enforcement mechanisms for separation agreements",
-      "Modification procedures for changed circumstances",
-      "International divorce recognition and enforcement challenges",
-      "Legal separation vs. divorce distinctions and benefits",
-      "Mediation, collaborative law, or litigation pathway considerations"
-    ]
-  },
-  {
-    category: "Special Circumstances & Protections",
-    items: [
-      "Domestic violence protections and restraining order implications",
-      "Elder marriage considerations: capacity, undue influence, guardianship",
-      "Disability accommodations in marriage licensing and ceremony",
-      "Incarcerated individuals' marriage rights and procedures",
-      "Military marriages: SCRA protections, deployment considerations",
-      "Tribal sovereignty and Native American marriage jurisdiction",
-      "Polygamous or plural marriage recognition (generally not recognized in most jurisdictions)",
-      "Posthumous marriage provisions (rare, jurisdiction-specific)"
-    ]
-  },
-  {
-    category: "Documentation & Recordkeeping",
-    items: [
-      "Secure storage of marriage license, certificate, and certified copies",
-      "Digital backups and cloud storage of critical legal documents",
-      "Organization system for contracts, agreements, and correspondence",
-      "Timeline for document updates post-marriage (checklist approach)",
-      "Notarization requirements for key documents",
-      "Witness signatures and authentication protocols",
-      "Translation requirements for non-English documents",
-      "Retention periods for tax, legal, and financial records"
-    ]
-  },
-  {
-    category: "Emerging Legal Areas",
-    items: [
-      "Digital marriage licenses and e-signature validity",
-      "Blockchain-based marriage records or smart contracts",
-      "AI-generated prenuptial agreements and enforceability questions",
-      "Metaverse or virtual ceremony legal recognition",
-      "Cryptocurrency division and valuation in marital property",
-      "Social media and digital privacy agreements between spouses",
-      "Genetic testing results and disclosure obligations pre-marriage",
-      "Climate migration impacts on marital jurisdiction and asset location"
-    ]
-  }
-];
+type LegalSettings = {
+  jurisdiction: string;
+  appliedDate: string;
+  expirationDate: string;
+  checkedItems: string[];
+  notes: Record<string, string>;
+};
 
-const usStates = [
-  "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "Florida", "Georgia",
-  "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland",
-  "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey",
-  "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina",
-  "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"
-];
+type LegalDocument = {
+  _id?: string;
+  name: string;
+  type: string;
+  vendor: string;
+  status: string;
+  signedDate: string;
+  expiresDate: string;
+  location: string;
+  notes: string;
+};
+
+type Vendor = { _id?: string; name: string };
+
+const EMPTY_SETTINGS: LegalSettings = {
+  jurisdiction: '',
+  appliedDate: '',
+  expirationDate: '',
+  checkedItems: [],
+  notes: {}
+};
+
+const field: CSSProperties = {
+  padding: '0.55rem 0.65rem',
+  borderRadius: 'var(--radius-md)',
+  border: '1px solid var(--neutral-gray)',
+  background: 'var(--bg-primary)',
+  fontSize: '0.88rem',
+  minWidth: 0,
+  width: '100%'
+};
+
+const label: CSSProperties = {
+  display: 'block',
+  fontSize: '0.72rem',
+  fontWeight: 700,
+  letterSpacing: '0.1em',
+  textTransform: 'uppercase',
+  color: 'var(--text-secondary)',
+  marginBottom: '0.3rem'
+};
+
+const emptyDocument = (): LegalDocument => ({
+  name: '',
+  type: 'Vendor contract',
+  vendor: '',
+  status: 'Draft',
+  signedDate: '',
+  expiresDate: '',
+  location: '',
+  notes: ''
+});
+
+// The old hub saved the item text and the category title. Map them to new keys.
+function migrateChecked(items: unknown): string[] {
+  if (!Array.isArray(items)) return [];
+  const lookup = new Map<string, string>();
+  LEGAL_CHECKLIST.forEach((category) => {
+    category.items.forEach((item, index) => lookup.set(item, `${category.id}-${index}`));
+  });
+  return items
+    .filter((value): value is string => typeof value === 'string')
+    .map((value) => lookup.get(value) || value);
+}
+
+function migrateNotes(notes: unknown): Record<string, string> {
+  if (!notes || typeof notes !== 'object') return {};
+  const lookup = new Map<string, string>();
+  LEGAL_CHECKLIST.forEach((category) => lookup.set(category.title, category.id));
+  const result: Record<string, string> = {};
+  Object.entries(notes as Record<string, unknown>).forEach(([key, value]) => {
+    if (typeof value !== 'string') return;
+    result[lookup.get(key) || key] = value;
+  });
+  return result;
+}
+
+function daysUntil(value: string) {
+  const date = parseDate(value);
+  if (!date) return null;
+  const today = new Date();
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((date.getTime() - start.getTime()) / 86_400_000);
+}
+
+function shortDate(value: string) {
+  const date = parseDate(value);
+  return date ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+}
 
 export default function LegalPage() {
-  const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
-  const [checkedItems, setCheckedItems] = useState<string[]>([]);
-  const [deadlines, setDeadlines] = useState({ appliedDate: '', expirationDate: '' });
-  const [selectedState, setSelectedState] = useState('');
-  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [settings, setSettings] = useState<LegalSettings>(EMPTY_SETTINGS);
+  const [documents, setDocuments] = useState<LegalDocument[]>([]);
+  const [vendors, setVendors] = useState<Vendor[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // Prompt Builder State
-  const [selectedDocType, setSelectedDocType] = useState('');
-  const [promptForm, setPromptForm] = useState<Record<string, string>>({});
-  const [generatedPrompt, setGeneratedPrompt] = useState('');
-
-  const docTypes = [
-    { value: 'prenup', label: 'Prenuptial Agreement Outline' },
-    { value: 'ceremony', label: 'Ceremony Script & Vows' },
-    { value: 'name_change', label: 'Name Change Notification Letter' }
-  ];
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [openCategories, setOpenCategories] = useState<string[]>(['marriage-license']);
+  const [draft, setDraft] = useState<LegalDocument | null>(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    async function fetchData() {
+    async function load() {
       try {
-        const res = await fetch('/api/legal');
-        const data = await res.json();
-        if (data && !data.error) {
-          setCheckedItems(data.checkedItems || []);
-          setDeadlines(data.deadlines || { appliedDate: '', expirationDate: '' });
-          setSelectedState(data.selectedState || '');
-          setNotes(data.notes || {});
+        const [legalRes, documentsRes, vendorsRes] = await Promise.all([
+          fetch('/api/legal'),
+          fetch('/api/legal/documents'),
+          fetch('/api/vendors')
+        ]);
+
+        if (legalRes.ok) {
+          const data = await legalRes.json();
+          if (data && !data.error) {
+            setSettings({
+              jurisdiction: String(data.jurisdiction || ''),
+              appliedDate: String(data.appliedDate || ''),
+              expirationDate: String(data.expirationDate || ''),
+              checkedItems: migrateChecked(data.checkedItems),
+              notes: migrateNotes(data.notes)
+            });
+          }
         }
-      } catch (error) {
-        console.error('Failed to fetch legal data:', error);
+        if (documentsRes.ok) {
+          const data = await documentsRes.json();
+          if (Array.isArray(data)) setDocuments(data);
+        }
+        if (vendorsRes.ok) {
+          const data = await vendorsRes.json();
+          if (Array.isArray(data)) setVendors(data);
+        }
+      } catch (err) {
+        console.error('Failed to load legal data:', err);
+        setError('Could not load the legal hub. Reload the page to try again.');
       } finally {
         setLoading(false);
       }
     }
-    fetchData();
+    load();
   }, []);
 
-  async function saveData(updatedFields: any) {
+  useEffect(() => {
+    if (!draft) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setDraft(null);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [draft]);
+
+  async function persist(next: LegalSettings) {
+    setSaving(true);
+    setError('');
     try {
-      await fetch('/api/legal', {
+      const res = await fetch('/api/legal', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          checkedItems,
-          deadlines,
-          selectedState,
-          notes,
-          ...updatedFields
-        })
+        body: JSON.stringify(next)
       });
-    } catch (error) {
-      console.error('Failed to save legal data:', error);
+      if (!res.ok) throw new Error('Could not save');
+    } catch (err) {
+      console.error(err);
+      setError('Could not save your changes. Check the connection and try again.');
+    } finally {
+      setSaving(false);
     }
   }
 
-  const toggleCategory = (category: string) => {
-    setExpandedCategories(prev =>
-      prev.includes(category)
-        ? prev.filter(c => c !== category)
-        : [...prev, category]
+  function update(patch: Partial<LegalSettings>) {
+    const next = { ...settings, ...patch };
+    setSettings(next);
+    persist(next);
+  }
+
+  function toggleItem(key: string) {
+    const checked = settings.checkedItems.includes(key)
+      ? settings.checkedItems.filter((entry) => entry !== key)
+      : [...settings.checkedItems, key];
+    update({ checkedItems: checked });
+  }
+
+  function setNote(categoryId: string, note: string) {
+    setSettings({ ...settings, notes: { ...settings.notes, [categoryId]: note } });
+  }
+
+  function toggleCategory(id: string) {
+    setOpenCategories((current) =>
+      current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]
     );
-  };
+  }
 
-  const toggleItem = (item: string) => {
-    setCheckedItems(prev => {
-      const updated = prev.includes(item)
-        ? prev.filter(i => i !== item)
-        : [...prev, item];
-      saveData({ checkedItems: updated });
-      return updated;
-    });
-  };
+  const totalItems = LEGAL_CHECKLIST.reduce((total, category) => total + category.items.length, 0);
+  const doneItems = LEGAL_CHECKLIST.reduce(
+    (total, category) =>
+      total + category.items.filter((_, index) => settings.checkedItems.includes(`${category.id}-${index}`)).length,
+    0
+  );
+  const progress = totalItems ? Math.round((doneItems / totalItems) * 100) : 0;
 
-  const updateNotes = (category: string, note: string) => {
-    setNotes(prev => {
-      const updated = { ...prev, [category]: note };
-      saveData({ notes: updated });
-      return updated;
-    });
-  };
+  const signed = documents.filter((doc) => doc.status === 'Signed' || doc.status === 'Filed').length;
+  const awaiting = documents.filter((doc) => doc.status === 'Awaiting signature').length;
+  const licenseLeft = daysUntil(settings.expirationDate);
 
-  const updateDeadlines = (field: string, value: string) => {
-    setDeadlines(prev => {
-      const updated = { ...prev, [field]: value };
-      saveData({ deadlines: updated });
-      return updated;
-    });
-  };
+  const visible = documents
+    .filter((doc) => {
+      const needle = query.trim().toLowerCase();
+      const matchesQuery = !needle || [doc.name, doc.type, doc.vendor, doc.location]
+        .some((value) => value.toLowerCase().includes(needle));
+      const matchesStatus = statusFilter === 'All' || doc.status === statusFilter;
+      return matchesQuery && matchesStatus;
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
 
-  const updateState = (state: string) => {
-    setSelectedState(state);
-    saveData({ selectedState: state });
-  };
+  const hasFilters = Boolean(query.trim()) || statusFilter !== 'All';
 
-  const generatePrompt = () => {
-    let prompt = '';
-    if (selectedDocType === 'prenup') {
-      prompt = `Act as a family law expert. I need a sample outline for a prenuptial agreement for a couple living in ${selectedState || promptForm.state || 'my state'}. 
-Party 1 assets include: ${promptForm.party1Assets || 'various assets'}. 
-Party 2 assets include: ${promptForm.party2Assets || 'various assets'}. 
-Specific concerns: ${promptForm.concerns || 'none'}. 
-Please generate a structured outline covering asset division, debt liability, and protection of interests. Include a heavy disclaimer that this is a sample template and not legal advice.`;
-    } else if (selectedDocType === 'ceremony') {
-      prompt = `Act as a wedding officiant. I need a wedding ceremony script with the following details:
-Tone: ${promptForm.tone || 'modern and lighthearted'}.
-Style: ${promptForm.style || 'secular'}.
-Special elements: ${promptForm.elements || 'none'}.
-Please include opening remarks, a reading or story, vow exchange placeholders, and the pronouncement.`;
-    } else if (selectedDocType === 'name_change') {
-      prompt = `Act as a professional writer. I need a template letter to notify an institution about a legal name change post-marriage.
-Recipient: ${promptForm.recipient || 'a bank/employer'}.
-Old Name: ${promptForm.oldName || '[Old Name]'}.
-New Name: ${promptForm.newName || '[New Name]'}.
-Please generate a formal and clear letter requesting the update of records, mentioning that the marriage certificate can be provided upon request.`;
+  async function saveDocument() {
+    if (!draft || busy) return;
+    if (!draft.name.trim()) {
+      setError('Add a document name.');
+      return;
     }
-    setGeneratedPrompt(prompt);
-  };
 
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(generatedPrompt);
-    alert('Prompt copied to clipboard!');
-  };
+    setBusy(true);
+    setError('');
+    try {
+      const res = await fetch('/api/legal/documents', {
+        method: draft._id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(draft)
+      });
+      if (!res.ok) throw new Error('Could not save the document');
+      const saved: LegalDocument = await res.json();
+      setDocuments((current) =>
+        saved._id && current.some((doc) => doc._id === saved._id)
+          ? current.map((doc) => (doc._id === saved._id ? saved : doc))
+          : [saved, ...current]
+      );
+      setDraft(null);
+    } catch (err) {
+      console.error(err);
+      setError('Could not save the document. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteDocument() {
+    if (!draft?._id) return;
+    if (!window.confirm(`Delete ${draft.name}?`)) return;
+
+    try {
+      const res = await fetch(`/api/legal/documents?id=${draft._id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Could not delete the document');
+      setDocuments((current) => current.filter((doc) => doc._id !== draft._id));
+      setDraft(null);
+    } catch (err) {
+      console.error(err);
+      setError('Could not delete the document. Try again.');
+    }
+  }
 
   if (loading) {
-    return <div className="container">Loading legal data...</div>;
+    return <div className="container">Loading legal hub...</div>;
   }
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '1200px', margin: '0 auto' }}>
-      <Link href="/planner" className="btn btn-secondary" style={{ marginBottom: '1rem', display: 'inline-block' }}>← Back to Dashboard</Link>
-      
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+    <div className="container" style={{ maxWidth: '1150px' }}>
+      <style>{`
+        .print-only { display: none; }
+        .legal-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow-float); }
+        .legal-cat-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; cursor: pointer; }
+        .legal-item { display: flex; gap: 0.55rem; align-items: flex-start; padding: 0.35rem 0; }
+        .legal-item input { margin-top: 0.25rem; accent-color: var(--accent-primary); }
+        @media print {
+          .print-only { display: block; }
+          .no-print { display: none !important; }
+          .legal-print-table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+          .legal-print-table th, .legal-print-table td { border-bottom: 1px solid #ddd; padding: 6pt 4pt; text-align: left; }
+          body { background: #ffffff !important; }
+        }
+      `}</style>
+
+      <div className="page-head" style={{ marginBottom: '1.25rem' }}>
         <div>
-          <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: '2.5rem', marginBottom: '0.5rem', color: 'var(--accent-primary)' }}>Legal Hub</h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem' }}>Comprehensive checklists and considerations for your wedding legalities.</p>
+          <p className="eyebrow">Phase 1 · Planning &amp; legal</p>
+          <h1>Legal hub</h1>
+          <p className="page-head-subtitle">
+            Licenses, contracts and official papers in one place.
+          </p>
         </div>
-        
-        {/* State Selector */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 'bold' }}>Jurisdiction</label>
-          <select 
-            value={selectedState} 
-            onChange={(e) => updateState(e.target.value)}
-            style={{ padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)', background: 'white' }}
-          >
-            <option value="">Select State</option>
-            {usStates.map(state => (
-              <option key={state} value={state}>{state}</option>
-            ))}
-          </select>
-          {selectedState && (
-            <a 
-              href={`https://www.google.com/search?q=${encodeURIComponent(selectedState + ' marriage license requirements')}`} 
-              target="_blank" 
+        <div className="no-print" style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          {saving && <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Saving…</span>}
+          <button type="button" className="btn btn-primary" onClick={() => setDraft(emptyDocument())}>
+            Add document
+          </button>
+          <Link href="/planner/legal/prenup" className="btn btn-secondary">
+            Prenup builder
+          </Link>
+          <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
+            Print
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="no-print" style={{ padding: '0.7rem 1rem', marginBottom: '1rem', borderRadius: 'var(--radius-md)', background: '#FDECEC', color: '#8C1D24', fontSize: '0.85rem' }}>
+          {error}
+        </div>
+      )}
+
+      <div className="stat-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
+        {[
+          { label: 'Documents', value: String(documents.length), note: 'in your vault' },
+          { label: 'Signed', value: String(signed), note: 'signed or filed' },
+          { label: 'Awaiting signature', value: String(awaiting), note: 'sent, not back yet' },
+          { label: 'Checklist', value: `${progress}%`, note: `${doneItems} of ${totalItems} steps` },
+          {
+            label: 'License expires',
+            value: licenseLeft === null ? 'Not set' : licenseLeft < 0 ? 'Expired' : `${licenseLeft} days`,
+            note: licenseLeft === null ? 'add the expiry date' : shortDate(settings.expirationDate)
+          },
+          { label: 'Jurisdiction', value: settings.jurisdiction || 'Not set', note: 'where you marry' }
+        ].map((stat) => (
+          <div key={stat.label} className="card" style={{ padding: '1rem' }}>
+            <p style={label}>{stat.label}</p>
+            <p style={{ fontFamily: 'var(--font-serif)', fontSize: '1.3rem', margin: 0, lineHeight: 1.25 }}>{stat.value}</p>
+            <p style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>{stat.note}</p>
+          </div>
+        ))}
+      </div>
+
+      <section className="card no-print" style={{ padding: '1.25rem', marginBottom: '1.25rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', alignItems: 'baseline', marginBottom: '0.9rem' }}>
+          <div>
+            <h2 style={{ fontSize: '1.15rem' }}>Marriage license</h2>
+            <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+              Add the dates and the hub counts down to the expiry.
+            </p>
+          </div>
+          {settings.jurisdiction && (
+            <a
+              href={`https://www.google.com/search?q=${encodeURIComponent(`${settings.jurisdiction} marriage license requirements`)}`}
+              target="_blank"
               rel="noopener noreferrer"
-              style={{ fontSize: '0.75rem', color: 'var(--accent-primary)', textDecoration: 'none' }}
+              style={{ fontSize: '0.8rem', color: 'var(--accent-primary)', fontWeight: 600, textDecoration: 'none' }}
             >
-              View State Requirements ↗
+              Check the rules ↗
             </a>
           )}
         </div>
-      </div>
 
-      {/* Disclaimer */}
-      <div className="card" style={{ background: 'rgba(255, 193, 7, 0.05)', border: '1px solid rgba(255, 193, 7, 0.3)', marginBottom: '2rem' }}>
-        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
-          <span style={{ fontSize: '1.5rem' }}>⚠️</span>
+        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '0.9rem' }}>
           <div>
-            <h3 style={{ fontSize: '1rem', fontWeight: 'bold', color: '#856404', marginBottom: '0.25rem' }}>Important Disclaimer</h3>
-            <p style={{ fontSize: '0.85rem', color: '#856404', lineHeight: '1.5' }}>
-              Marriage laws vary significantly by country, state, province, and locality. This list is for informational purposes only and does not constitute legal advice. Always consult with a qualified family law attorney, immigration specialist, tax professional, or estate planner in your jurisdiction to address your specific circumstances. Laws change frequently—verify current requirements with official government sources before making legal decisions.
-            </p>
+            <label style={label} htmlFor="legal-jurisdiction">State or country</label>
+            <input
+              id="legal-jurisdiction"
+              list="legal-states"
+              value={settings.jurisdiction}
+              onChange={(event) => update({ jurisdiction: event.target.value })}
+              placeholder="New York"
+              style={field}
+            />
+            <datalist id="legal-states">
+              {US_STATES.map((state) => <option key={state} value={state} />)}
+            </datalist>
+          </div>
+          <div>
+            <label style={label} htmlFor="legal-applied">Date applied</label>
+            <input
+              id="legal-applied"
+              type="date"
+              value={settings.appliedDate}
+              onChange={(event) => update({ appliedDate: event.target.value })}
+              style={field}
+            />
+          </div>
+          <div>
+            <label style={label} htmlFor="legal-expires">Expires</label>
+            <input
+              id="legal-expires"
+              type="date"
+              value={settings.expirationDate}
+              onChange={(event) => update({ expirationDate: event.target.value })}
+              style={field}
+            />
           </div>
         </div>
-      </div>
-          {/* Prenup Builder Link Card */}
-      <div className="card" style={{ marginBottom: '2rem', padding: '1.5rem', textAlign: 'center' }}>
-        <h3 style={{ fontSize: '1.2rem', fontFamily: 'var(--font-serif)', marginBottom: '0.5rem', color: 'var(--accent-primary)' }}>📝 Custom Prenuptial Agreement Builder</h3>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-          We have created a dedicated, highly-detailed Prenup Builder. Answer questions for both parties to generate a master prompt for AI drafting.
+
+        {licenseLeft !== null && (
+          <div
+            style={{
+              marginTop: '0.9rem',
+              padding: '0.6rem 0.85rem',
+              borderRadius: 'var(--radius-md)',
+              fontSize: '0.84rem',
+              background: licenseLeft < 0 ? '#FDECEC' : licenseLeft <= 30 ? '#FEF3C7' : 'var(--bg-subtle)',
+              color: licenseLeft < 0 ? '#8C1D24' : licenseLeft <= 30 ? '#8A5A0B' : 'var(--text-secondary)'
+            }}
+          >
+            {licenseLeft < 0
+              ? `The license expiry passed ${Math.abs(licenseLeft)} days ago. Check the rules before the ceremony.`
+              : licenseLeft <= 30
+                ? `The license expires in ${licenseLeft} days. Book the ceremony and the filing.`
+                : `The license is valid for ${licenseLeft} more days.`}
+          </div>
+        )}
+      </section>
+
+      <section className="no-print" style={{ marginBottom: '1.5rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '1rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+          <div>
+            <h2 style={{ fontSize: '1.25rem' }}>Document vault</h2>
+            <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+              Track each contract, permit and certificate.
+            </p>
+          </div>
+          <button type="button" className="btn btn-primary" style={{ padding: '0.35rem 0.8rem', fontSize: '0.8rem' }} onClick={() => setDraft(emptyDocument())}>
+            Add document
+          </button>
+        </div>
+
+        <div className="card" style={{ padding: '0.9rem 1rem', marginBottom: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 1fr) 200px auto', gap: '0.6rem', alignItems: 'center' }}>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search document, vendor, folder..."
+              aria-label="Search documents"
+              style={field}
+            />
+            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filter by status" style={field}>
+              <option value="All">All statuses</option>
+              {DOCUMENT_STATUSES.map((status) => <option key={status}>{status}</option>)}
+            </select>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => { setQuery(''); setStatusFilter('All'); }}
+              disabled={!hasFilters}
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+
+        {documents.length === 0 ? (
+          <div className="card" style={{ padding: '2.5rem 1.5rem', textAlign: 'center' }}>
+            <p style={{ fontFamily: 'var(--font-serif)', fontSize: '1.15rem', marginBottom: '0.35rem' }}>No documents yet</p>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginBottom: '1rem' }}>
+              Add the venue contract, the license or the insurance policy. Note the date and where the file lives.
+            </p>
+            <button type="button" className="btn btn-primary" onClick={() => setDraft(emptyDocument())}>
+              Add first document
+            </button>
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="card" style={{ padding: '2rem 1.5rem', textAlign: 'center' }}>
+            <p style={{ fontFamily: 'var(--font-serif)', fontSize: '1.05rem', marginBottom: '0.35rem' }}>No documents match</p>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.86rem' }}>Try another search word or status.</p>
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
+            {visible.map((doc) => {
+              const status = DOCUMENT_STATUS_STYLES[doc.status] || DOCUMENT_STATUS_STYLES.Draft;
+              const left = daysUntil(doc.expiresDate);
+              return (
+                <article key={doc._id} className="card legal-doc" style={{ padding: '1.1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', transition: 'transform 0.18s ease, box-shadow 0.18s ease' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--gold)' }}>
+                      {doc.type}
+                    </span>
+                    <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '0.12rem 0.5rem', borderRadius: '999px', background: status.bg, color: status.text, whiteSpace: 'nowrap' }}>
+                      {doc.status}
+                    </span>
+                  </div>
+
+                  <h3 style={{ fontSize: '1.05rem', lineHeight: 1.3 }}>{doc.name}</h3>
+
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'grid', gap: '0.15rem' }}>
+                    {doc.vendor && <span>{doc.vendor}</span>}
+                    {doc.signedDate && <span>Signed {shortDate(doc.signedDate)}</span>}
+                    {doc.expiresDate && (
+                      <span style={{ color: left !== null && left < 0 ? '#8C1D24' : left !== null && left <= 30 ? '#8A5A0B' : undefined }}>
+                        {left !== null && left < 0 ? `Expired ${shortDate(doc.expiresDate)}` : `Expires ${shortDate(doc.expiresDate)}`}
+                      </span>
+                    )}
+                    {doc.location && <span style={{ wordBreak: 'break-word' }}>{doc.location}</span>}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ padding: '0.25rem 0.6rem', fontSize: '0.78rem', marginTop: 'auto', alignSelf: 'flex-start' }}
+                    onClick={() => setDraft({ ...doc })}
+                  >
+                    Open
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section className="no-print" style={{ marginBottom: '1.5rem' }}>
+        <div style={{ marginBottom: '0.75rem' }}>
+          <h2 style={{ fontSize: '1.25rem' }}>Legal checklist</h2>
+          <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+            Work through the topics that apply to you. Your ticks and notes save as you go.
+          </p>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1rem', alignItems: 'start' }}>
+          {LEGAL_CHECKLIST.map((category) => {
+            const isOpen = openCategories.includes(category.id);
+            const done = category.items.filter((_, index) => settings.checkedItems.includes(`${category.id}-${index}`)).length;
+            const categoryProgress = Math.round((done / category.items.length) * 100);
+            return (
+              <article key={category.id} className="card" style={{ padding: '1.1rem' }}>
+                <div className="legal-cat-head" onClick={() => toggleCategory(category.id)}>
+                  <div>
+                    <h3 style={{ fontSize: '1rem' }}>{category.title}</h3>
+                    <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.1rem' }}>{category.summary}</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.45rem' }}>
+                      <div style={{ width: '90px', height: '4px', background: 'var(--neutral-gray)', borderRadius: '2px' }}>
+                        <div style={{ width: `${categoryProgress}%`, height: '100%', background: 'var(--accent-primary)', borderRadius: '2px' }} />
+                      </div>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>{done}/{category.items.length}</span>
+                    </div>
+                  </div>
+                  <span aria-hidden="true" style={{ fontSize: '1rem', color: 'var(--text-muted)', transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>
+                    ▾
+                  </span>
+                </div>
+
+                {isOpen && (
+                  <div style={{ marginTop: '0.9rem', borderTop: '1px solid var(--neutral-gray)', paddingTop: '0.6rem' }}>
+                    {category.items.map((item, index) => {
+                      const key = `${category.id}-${index}`;
+                      const isChecked = settings.checkedItems.includes(key);
+                      return (
+                        <label key={key} className="legal-item" style={{ fontSize: '0.86rem', cursor: 'pointer' }}>
+                          <input type="checkbox" checked={isChecked} onChange={() => toggleItem(key)} />
+                          <span style={{ textDecoration: isChecked ? 'line-through' : 'none', color: isChecked ? 'var(--text-muted)' : 'var(--text-primary)' }}>
+                            {item}
+                          </span>
+                        </label>
+                      );
+                    })}
+
+                    <div style={{ marginTop: '0.8rem' }}>
+                      <label style={label} htmlFor={`note-${category.id}`}>Section notes</label>
+                      <textarea
+                        id={`note-${category.id}`}
+                        value={settings.notes[category.id] || ''}
+                        onChange={(event) => setNote(category.id, event.target.value)}
+                        onBlur={() => persist(settings)}
+                        placeholder="Add a detail or a question for your lawyer..."
+                        rows={2}
+                        maxLength={2000}
+                        style={{ ...field, resize: 'vertical', lineHeight: 1.5 }}
+                      />
+                    </div>
+
+                    {category.id === 'prenup' && (
+                      <Link href="/planner/legal/prenup" style={{ display: 'inline-block', marginTop: '0.6rem', fontSize: '0.8rem', color: 'var(--accent-primary)', fontWeight: 600 }}>
+                        Open the Prenup builder
+                      </Link>
+                    )}
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="card no-print" style={{ padding: '1rem 1.15rem', background: 'rgba(194, 161, 91, 0.08)', border: '1px solid rgba(194, 161, 91, 0.35)' }}>
+        <p style={{ fontFamily: 'var(--font-serif)', fontSize: '1rem', marginBottom: '0.3rem' }}>This hub is a planning aid, not legal advice.</p>
+        <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+          Marriage, tax and immigration rules change and vary by place. Check the current rules with the official office in your area. Ask a family law lawyer, a tax professional or an immigration specialist about your own case.
         </p>
-        <Link href="/planner/legal/prenup" className="btn btn-primary" style={{ display: 'inline-block' }}>
-          Open Prenup Builder
-        </Link>
       </div>
 
-      {/* Grid of Categories */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '1.5rem' }}>
-        {legalData.map((section, index) => {
-          const isExpanded = expandedCategories.includes(section.category);
-          const checkedCount = section.items.filter(item => checkedItems.includes(item)).length;
-          const progress = Math.round((checkedCount / section.items.length) * 100);
-          
-          return (
-            <div key={index} className="card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', height: 'fit-content' }}>
-              <div 
-                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
-                onClick={() => toggleCategory(section.category)}
-              >
-                <div>
-                  <h3 style={{ fontSize: '1.1rem', fontFamily: 'var(--font-serif)', color: 'var(--text-primary)' }}>{section.category}</h3>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.25rem' }}>
-                    <div style={{ width: '100px', height: '4px', background: 'var(--neutral-gray)', borderRadius: '2px' }}>
-                      <div style={{ width: `${progress}%`, height: '100%', background: 'var(--accent-primary)', borderRadius: '2px' }}></div>
-                    </div>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{progress}%</span>
-                  </div>
-                </div>
-                <span style={{ fontSize: '1.2rem', transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}>
-                  ▼
-                </span>
+      <div className="print-only" style={{ marginTop: '1rem' }}>
+        <p style={{ fontSize: '0.68rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--gold)', fontWeight: 700 }}>
+          Legal record
+        </p>
+        <h2 style={{ fontSize: '1.4rem', marginBottom: '0.5rem' }}>Legal hub</h2>
+        <p style={{ fontSize: '9pt', marginBottom: '0.75rem' }}>
+          Jurisdiction: {settings.jurisdiction || '—'} · Applied: {shortDate(settings.appliedDate) || '—'} · Expires: {shortDate(settings.expirationDate) || '—'} · Checklist: {doneItems}/{totalItems}
+        </p>
+
+        <table className="legal-print-table">
+          <thead>
+            <tr>
+              <th>Document</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th>Signed</th>
+              <th>Expires</th>
+              <th>File</th>
+            </tr>
+          </thead>
+          <tbody>
+            {documents.length === 0 ? (
+              <tr><td colSpan={6}>No documents recorded.</td></tr>
+            ) : (
+              documents
+                .slice()
+                .sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name))
+                .map((doc) => (
+                  <tr key={doc._id}>
+                    <td style={{ fontWeight: 600 }}>{doc.name}</td>
+                    <td>{doc.type}</td>
+                    <td>{doc.status}</td>
+                    <td>{shortDate(doc.signedDate) || '—'}</td>
+                    <td>{shortDate(doc.expiresDate) || '—'}</td>
+                    <td>{doc.location || '—'}</td>
+                  </tr>
+                ))
+            )}
+          </tbody>
+        </table>
+
+        <table className="legal-print-table" style={{ marginTop: '12pt' }}>
+          <thead>
+            <tr><th>Checklist section</th><th>Done</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            {LEGAL_CHECKLIST.map((category) => {
+              const done = category.items.filter((_, index) => settings.checkedItems.includes(`${category.id}-${index}`)).length;
+              return (
+                <tr key={category.id}>
+                  <td>{category.title}</td>
+                  <td>{done}/{category.items.length}</td>
+                  <td>{settings.notes[category.id] || '—'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {draft && (
+        <div
+          onClick={() => setDraft(null)}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(32, 22, 54, 0.45)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000, padding: '1rem' }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Document details"
+            onClick={(event) => event.stopPropagation()}
+            style={{ background: '#ffffff', borderRadius: 'var(--radius-lg)', width: '100%', maxWidth: '640px', maxHeight: '90vh', overflowY: 'auto', padding: '1.75rem' }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', marginBottom: '1.25rem' }}>
+              <div>
+                <h2 style={{ fontSize: '1.35rem' }}>{draft._id ? draft.name || 'Document' : 'New document'}</h2>
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{draft._id ? draft.type : 'Add the details and where the file lives.'}</p>
               </div>
-              
-              <div style={{ 
-                marginTop: '1rem', 
-                maxHeight: isExpanded ? '1000px' : '0', 
-                overflow: 'hidden', 
-                transition: 'maxHeight 0.3s ease, opacity 0.3s ease',
-                opacity: isExpanded ? 1 : 0
-              }}>
-                
-                {/* Specific field for Marriage License deadlines */}
-                {section.category === "Pre-Marriage Legal Requirements" && (
-                  <div style={{ background: 'var(--bg-secondary)', padding: '1rem', borderRadius: 'var(--radius-md)', marginBottom: '1rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-                    <div>
-                      <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Date Applied</label>
-                      <input 
-                        type="date" 
-                        value={deadlines.appliedDate} 
-                        onChange={(e) => updateDeadlines('appliedDate', e.target.value)}
-                        style={{ width: '100%', padding: '0.3rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)' }}
-                      />
-                    </div>
-                    <div>
-                      <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Expiration Date</label>
-                      <input 
-                        type="date" 
-                        value={deadlines.expirationDate} 
-                        onChange={(e) => updateDeadlines('expirationDate', e.target.value)}
-                        style={{ width: '100%', padding: '0.3rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)' }}
-                      />
-                    </div>
-                  </div>
-                )}
+              <button type="button" onClick={() => setDraft(null)} aria-label="Close" style={{ background: 'none', border: 'none', fontSize: '1.4rem', cursor: 'pointer', color: 'var(--text-secondary)' }}>×</button>
+            </div>
 
-                {/* Checklist */}
-                <ul style={{ listStyle: 'none', padding: 0, margin: 0, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                  {section.items.map((item, i) => {
-                    const isChecked = checkedItems.includes(item);
-                    return (
-                      <li key={i} style={{ marginBottom: '0.75rem', display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}>
-                        <input 
-                          type="checkbox" 
-                          checked={isChecked} 
-                          onChange={() => toggleItem(item)}
-                          style={{ marginTop: '0.2rem' }}
-                        />
-                        <span style={{ textDecoration: isChecked ? 'line-through' : 'none', color: isChecked ? 'var(--text-secondary)' : 'var(--text-primary)' }}>
-                          {item}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={label} htmlFor="doc-name">Document name</label>
+                <input id="doc-name" value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Venue contract" style={field} />
+              </div>
 
-                {section.category === "Prenuptial & Postnuptial Agreements" && (
-                  <div style={{ marginTop: '1rem', marginBottom: '1rem' }}>
-                    <Link href="/planner/legal/prenup" className="btn btn-primary" style={{ width: '100%', textAlign: 'center', display: 'block' }}>
-                      Open Prenup Builder
-                    </Link>
-                  </div>
-                )}
+              <div>
+                <label style={label} htmlFor="doc-type">Type</label>
+                <select id="doc-type" value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value })} style={field}>
+                  {DOCUMENT_TYPES.map((type) => <option key={type}>{type}</option>)}
+                </select>
+              </div>
 
-                {/* Notes */}
-                <div style={{ marginTop: '1rem', borderTop: '1px solid var(--neutral-gray)', paddingTop: '1rem' }}>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 'bold', display: 'block', marginBottom: '0.25rem' }}>Section Notes</label>
-                  <textarea 
-                    value={notes[section.category] || ''} 
-                    onChange={(e) => updateNotes(section.category, e.target.value)}
-                    placeholder="Add specific notes for this section..."
-                    style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)', fontSize: '0.85rem', minHeight: '60px' }}
-                  />
-                </div>
+              <div>
+                <label style={label} htmlFor="doc-status">Status</label>
+                <select id="doc-status" value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value })} style={field}>
+                  {DOCUMENT_STATUSES.map((status) => <option key={status}>{status}</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label style={label} htmlFor="doc-vendor">Vendor</label>
+                <input
+                  id="doc-vendor"
+                  list="doc-vendors"
+                  value={draft.vendor}
+                  onChange={(event) => setDraft({ ...draft, vendor: event.target.value })}
+                  placeholder="Garden Estate"
+                  style={field}
+                />
+                <datalist id="doc-vendors">
+                  {vendors.map((vendor) => <option key={vendor._id} value={vendor.name} />)}
+                </datalist>
+              </div>
+
+              <div>
+                <label style={label} htmlFor="doc-location">Where the file lives</label>
+                <input id="doc-location" value={draft.location} onChange={(event) => setDraft({ ...draft, location: event.target.value })} placeholder="Drive / Contracts / Venue" style={field} />
+              </div>
+
+              <div>
+                <label style={label} htmlFor="doc-signed">Date signed</label>
+                <input id="doc-signed" type="date" value={draft.signedDate} onChange={(event) => setDraft({ ...draft, signedDate: event.target.value })} style={field} />
+              </div>
+
+              <div>
+                <label style={label} htmlFor="doc-expires">Expiry date</label>
+                <input id="doc-expires" type="date" value={draft.expiresDate} onChange={(event) => setDraft({ ...draft, expiresDate: event.target.value })} style={field} />
+              </div>
+
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={label} htmlFor="doc-notes">Notes</label>
+                <textarea
+                  id="doc-notes"
+                  value={draft.notes}
+                  onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
+                  placeholder="What to check, who signed, what is still missing..."
+                  rows={4}
+                  maxLength={2000}
+                  style={{ ...field, resize: 'vertical', lineHeight: 1.5 }}
+                />
               </div>
             </div>
-          );
-        })}
-      </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '1.5rem' }}>
+              <div>
+                {draft._id && (
+                  <button type="button" onClick={deleteDocument} style={{ background: 'none', border: 'none', color: 'var(--danger)', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', padding: 0 }}>
+                    Delete document
+                  </button>
+                )}
+              </div>
+              <div style={{ display: 'flex', gap: '0.6rem' }}>
+                <button type="button" className="btn btn-secondary" onClick={() => setDraft(null)}>Cancel</button>
+                <button type="button" className="btn btn-primary" onClick={saveDocument} disabled={busy}>
+                  {busy ? 'Saving...' : 'Save document'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

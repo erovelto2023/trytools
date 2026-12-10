@@ -1,17 +1,54 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Search } from "lucide-react";
-import { searchTools, tools } from "@/lib/tools";
 import { ToolIcon } from "./ToolIcon";
 
-export default function HeroSearch() {
+type SearchHit = {
+  slug: string;
+  name: string;
+  category: string;
+  icon: string;
+};
+
+export default function HeroSearch({ toolCount }: { toolCount: number }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
+  const [results, setResults] = useState<SearchHit[]>([]);
+  const [suggestion, setSuggestion] = useState<string | null>(null);
 
-  const results = useMemo(() => searchTools(query), [query]);
+  /* The catalog stays on the server, so the browser only gets the matches. */
+  useEffect(() => {
+    const text = query.trim();
+    if (!text) {
+      setResults([]);
+      setSuggestion(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch(
+          `/api/tools/search?q=${encodeURIComponent(text)}&limit=6`,
+          { signal: controller.signal }
+        );
+        const data = await response.json();
+        setResults(data.results ?? []);
+        setSuggestion(data.suggestion ?? null);
+      } catch {
+        /* A failed search keeps the last results. */
+      }
+    }, 150);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
+
   const showResults = focused && query.trim().length > 0;
 
   function open(slug: string) {
@@ -33,7 +70,7 @@ export default function HeroSearch() {
           onChange={(event) => setQuery(event.target.value)}
           onFocus={() => setFocused(true)}
           onBlur={() => setTimeout(() => setFocused(false), 150)}
-          placeholder={`Search ${tools.length} tools — try “image”, “json” or “password”`}
+          placeholder={`Search ${toolCount} tools — try “image”, “json” or “password”`}
           aria-label="Search tools"
           className="h-14 w-full rounded-2xl border border-slate-200 bg-white pr-32 pl-12 text-[15px] text-slate-900 shadow-lg shadow-slate-900/5 outline-none transition placeholder:text-slate-400 focus:border-brand-300 focus:ring-4 focus:ring-brand-100"
         />
@@ -48,9 +85,32 @@ export default function HeroSearch() {
       {showResults && (
         <div className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 text-left shadow-2xl shadow-slate-900/10">
           {results.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-slate-500">
-              Nothing found. <button type="button" onClick={() => router.push("/tools")} className="font-medium text-brand-600">Browse all tools</button>
-            </p>
+            <div className="px-3 py-6 text-center text-sm text-slate-500">
+              <p>
+                Nothing found.{" "}
+                <button
+                  type="button"
+                  onClick={() => router.push("/tools")}
+                  className="font-medium text-brand-600"
+                >
+                  Browse all tools
+                </button>
+              </p>
+              {suggestion && (
+                <p className="mt-2">
+                  Did you mean{" "}
+                  <button
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => setQuery(suggestion)}
+                    className="font-medium text-brand-600 hover:underline"
+                  >
+                    {suggestion}
+                  </button>
+                  ?
+                </p>
+              )}
+            </div>
           ) : (
             <div className="max-h-80 overflow-y-auto">
               {results.map((tool) => (

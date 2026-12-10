@@ -50,7 +50,7 @@ export default function TransportationPage() {
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<string>('All Events');
-  const [totalBudgetAllocated, setTotalBudgetAllocated] = useState<number>(5000);
+  const [totalBudgetAllocated, setTotalBudgetAllocated] = useState<number>(0);
 
   // Day-of operations live feed
   const [opsFeed, setOpsFeed] = useState<LogItem[]>([]);
@@ -122,7 +122,7 @@ export default function TransportationPage() {
           const budgetData = await budgetRes.json();
           const transportBudgetItems = budgetData.filter((item: any) => item.category === 'Transport');
           const transportSum = transportBudgetItems.reduce((sum: number, item: any) => sum + (item.estimated || 0), 0);
-          setTotalBudgetAllocated(transportSum || 5000);
+          setTotalBudgetAllocated(transportSum || 0);
         }
         if (logsRes.ok) {
           const logsData = await logsRes.json();
@@ -602,7 +602,9 @@ export default function TransportationPage() {
 
           {filteredVehicles.length === 0 ? (
             <div style={{ padding: '3rem', textAlign: 'center', background: 'white', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)' }}>
-              <p style={{ fontSize: '1.2rem', color: 'var(--text-secondary)' }}>No vehicles found for this event filter.</p>
+              <p style={{ fontSize: '1.05rem', color: 'var(--text-secondary)' }}>
+                {vehicles.length === 0 ? 'No vehicles yet. Add the first one to plan pickups and drop-offs.' : 'No vehicles found for this event filter.'}
+              </p>
               <button className="btn btn-primary" onClick={startCreateVehicle} style={{ marginTop: '1rem' }}>
                 + Add Custom Vehicle
               </button>

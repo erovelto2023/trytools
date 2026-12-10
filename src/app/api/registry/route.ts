@@ -1,32 +1,9 @@
 import { NextResponse } from 'next/server';
-import clientPromise from '@/planner/lib/mongodb';
 import { getPlannerSession } from "@/planner/auth";
 import { ObjectId } from 'mongodb';
+import { plannerDb } from '@/planner/lib/db';
 
 // Default initial seeds
-const defaultItems = [
-  { name: 'KitchenAid Artisan Series Stand Mixer', store: 'Amazon', price: 449.99, category: 'Kitchen', status: 'Available', priority: 'High', guestName: '' },
-  { name: 'Dyson V15 Detect Cordless Vacuum', store: 'Target', price: 749.99, category: 'Home Care', status: 'Purchased', priority: 'High', guestName: 'Aunt Linda' },
-  { name: 'Boll & Branch Signature Sheet Set', store: 'Boutique', price: 299.00, category: 'Bedding', status: 'Purchased', priority: 'Medium', guestName: 'Uncle Bob' },
-  { name: 'Le Creuset Signature Round Dutch Oven', store: 'Crate & Barrel', price: 379.95, category: 'Kitchen', status: 'Available', priority: 'Medium', guestName: '' },
-  { name: 'Premium Waffle Bath Towel Set', store: 'Etsy', price: 95.00, category: 'Bath', status: 'Available', priority: 'Low', guestName: '' }
-];
-
-const defaultFunds = [
-  { name: 'Honeymoon Airfare & Dining Fund', target: 5000, raised: 2450, description: 'Help us fly first-class and enjoy romantic private sunset beach dinners!' },
-  { name: 'New Home Cozy Down Payment', target: 15000, raised: 4800, description: 'We are saving up to buy our first cozy home together. Contributions are deeply appreciated!' },
-  { name: 'Couples Weekly Date Night Fund', target: 1200, raised: 650, description: 'Keep the romance going! Contributions fund cooking classes and theater nights.' }
-];
-
-const defaultNotes = [
-  { giftName: 'Dyson V15 Detect Cordless Vacuum', guestName: 'Aunt Linda', noteDraft: 'Dear Aunt Linda, Thank you so much for the incredible Dyson Cordless Vacuum! We are absolutely thrilled to have this for our new home. We loved having you celebrate with us!', status: 'Pending' },
-  { giftName: 'Boll & Branch Signature Sheet Set', guestName: 'Uncle Bob', noteDraft: 'Dear Uncle Bob, Thank you so much for the luxurious Signature Sheet Set! Sleeping on these will feel like a five-star hotel. It meant the world to have you at our wedding!', status: 'Sent' }
-];
-
-const defaultReturns = [
-  { name: 'Duplicate Blender (Received two)', action: 'Return', status: 'Pending', returnDeadline: '2026-06-30' },
-  { name: 'Bed Sheets (Wrong bed size registered)', action: 'Exchange', status: 'Pending', returnDeadline: '2026-07-15' }
-];
 
 export async function GET(request: Request) {
   try {
@@ -39,42 +16,25 @@ export async function GET(request: Request) {
     const type = searchParams.get('type') || 'all';
     const userId = session.user.id;
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
 
     if (type === 'items') {
       const items = await db.collection('registry_items').find({ userId }).toArray();
-      if (items.length === 0) {
-        await db.collection('registry_items').insertMany(defaultItems.map(i => ({ ...i, userId })));
-        return NextResponse.json(await db.collection('registry_items').find({ userId }).toArray());
-      }
       return NextResponse.json(items);
     }
 
     if (type === 'funds') {
       const funds = await db.collection('registry_funds').find({ userId }).toArray();
-      if (funds.length === 0) {
-        await db.collection('registry_funds').insertMany(defaultFunds.map(f => ({ ...f, userId })));
-        return NextResponse.json(await db.collection('registry_funds').find({ userId }).toArray());
-      }
       return NextResponse.json(funds);
     }
 
     if (type === 'notes') {
       const notes = await db.collection('registry_notes').find({ userId }).toArray();
-      if (notes.length === 0) {
-        await db.collection('registry_notes').insertMany(defaultNotes.map(n => ({ ...n, userId })));
-        return NextResponse.json(await db.collection('registry_notes').find({ userId }).toArray());
-      }
       return NextResponse.json(notes);
     }
 
     if (type === 'returns') {
       const returns = await db.collection('registry_returns').find({ userId }).toArray();
-      if (returns.length === 0) {
-        await db.collection('registry_returns').insertMany(defaultReturns.map(r => ({ ...r, userId })));
-        return NextResponse.json(await db.collection('registry_returns').find({ userId }).toArray());
-      }
       return NextResponse.json(returns);
     }
 
@@ -86,37 +46,7 @@ export async function GET(request: Request) {
       db.collection('registry_returns').find({ userId }).toArray()
     ]);
 
-    // Seed defaults if empty inside aggregation
-    let finalItems = items;
-    if (items.length === 0) {
-      await db.collection('registry_items').insertMany(defaultItems.map(i => ({ ...i, userId })));
-      finalItems = await db.collection('registry_items').find({ userId }).toArray();
-    }
-
-    let finalFunds = funds;
-    if (funds.length === 0) {
-      await db.collection('registry_funds').insertMany(defaultFunds.map(f => ({ ...f, userId })));
-      finalFunds = await db.collection('registry_funds').find({ userId }).toArray();
-    }
-
-    let finalNotes = notes;
-    if (notes.length === 0) {
-      await db.collection('registry_notes').insertMany(defaultNotes.map(n => ({ ...n, userId })));
-      finalNotes = await db.collection('registry_notes').find({ userId }).toArray();
-    }
-
-    let finalReturns = returns;
-    if (returns.length === 0) {
-      await db.collection('registry_returns').insertMany(defaultReturns.map(r => ({ ...r, userId })));
-      finalReturns = await db.collection('registry_returns').find({ userId }).toArray();
-    }
-
-    return NextResponse.json({
-      items: finalItems,
-      funds: finalFunds,
-      notes: finalNotes,
-      returns: finalReturns
-    });
+    return NextResponse.json({ items, funds, notes, returns });
 
   } catch (error) {
     console.error('Registry API GET Error:', error);
@@ -135,8 +65,7 @@ export async function POST(request: Request) {
     const type = searchParams.get('type');
     const userId = session.user.id;
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
     const body = await request.json();
 
     if (type === 'items') {
@@ -208,8 +137,7 @@ export async function PUT(request: Request) {
     const type = searchParams.get('type');
     const userId = session.user.id;
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
     const body = await request.json();
 
     const { _id, userId: bodyUserId, ...dataToUpdate } = body;
@@ -292,8 +220,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Invalid type parameter' }, { status: 400 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
 
     const result = await db.collection(collectionName).deleteOne({
       _id: new ObjectId(id),

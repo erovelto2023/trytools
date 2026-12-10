@@ -888,5 +888,45 @@ const ToolAccessSchema = new Schema<ToolAccessDoc>(
   { timestamps: true }
 );
 
+export type ToolExportDoc = {
+  key: string;
+  /** Tool slug → who may save its output (PDF, image, print). */
+  rules: Record<string, { guest: boolean; free: boolean }>;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const ToolExportSchema = new Schema<ToolExportDoc>(
+  {
+    key: { type: String, required: true, unique: true, index: true },
+    rules: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
 export const ToolAccess: Model<ToolAccessDoc> =
   (models.ToolAccess as Model<ToolAccessDoc>) || model<ToolAccessDoc>("ToolAccess", ToolAccessSchema);
+
+export const ToolExport: Model<ToolExportDoc> =
+  (models.ToolExport as Model<ToolExportDoc>) || model<ToolExportDoc>("ToolExport", ToolExportSchema);
+
+export type SearchLogDoc = {
+  /** The search text, lowercased and trimmed. */
+  query: string;
+  /** How many tools the search returned. */
+  results: number;
+  createdAt: Date;
+};
+
+const SearchLogSchema = new Schema<SearchLogDoc>(
+  {
+    query: { type: String, required: true, lowercase: true, trim: true, maxlength: 120, index: true },
+    results: { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+
+SearchLogSchema.index({ query: 1, createdAt: -1 });
+
+export const SearchLog: Model<SearchLogDoc> =
+  (models.SearchLog as Model<SearchLogDoc>) || model<SearchLogDoc>("SearchLog", SearchLogSchema);

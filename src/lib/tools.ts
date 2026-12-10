@@ -24,6 +24,8 @@ export type ToolCategory =
   | "Marketing"
   | "Planner";
 
+export type ToolStatus = "new" | "updated" | "retired";
+
 export type Tool = {
   slug: string;
   name: string;
@@ -32,6 +34,8 @@ export type Tool = {
   category: ToolCategory;
   icon: string;
   keywords: string[];
+  /** Shown as a badge on the tool page. A retired tool is hidden from lists. */
+  status?: ToolStatus;
   /** The grouping used by the Puzzles category page. */
   puzzleGroup?: PuzzleGroup;
   /** The five-collection grouping used by the Cards category page. */
@@ -770,34 +774,182 @@ export function getCategoryBySlug(slug: string) {
   return categories.find((category) => category.slug === slug);
 }
 
-export function searchTools(query: string): Tool[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return tools;
-
-  return tools.filter((tool) => {
-    const haystack = [
-      tool.slug,
-      tool.name,
-      tool.description,
-      tool.about,
-      tool.category,
-      tool.puzzleGroup,
-      tool.cardGroup,
-      tool.boardGroup,
-      ...tool.keywords,
-    ]
-      .join(" ")
-      .toLowerCase();
-    return haystack.includes(q);
-  });
+/** Lowercase, strip punctuation, collapse spaces. Used by search and matching. */
+function normalize(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 }
 
+/** True when the two words are at most `max` edits apart. */
+function withinEdits(a: string, b: string, max: number): boolean {
+  if (Math.abs(a.length - b.length) > max) return false;
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+
+  for (let i = 1; i <= a.length; i += 1) {
+    const row = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      const value = Math.min(previous[j] + 1, row[j - 1] + 1, previous[j - 1] + cost);
+      row.push(value);
+      if (value < best) best = value;
+    }
+    /* The final distance cannot be lower than the smallest value in a row. */
+    if (best > max) return false;
+    previous = row;
+  }
+
+  return previous[b.length] <= max;
+}
+
+type SearchEntry = {
+  tool: Tool;
+  name: string;
+  nameWords: string[];
+  keywords: string[];
+  haystack: string;
+};
+
+/** Built once when the module loads, so a search does not rebuild strings. */
+const searchIndex: SearchEntry[] = tools
+  .filter((tool) => tool.status !== "retired")
+  .map((tool) => {
+    const name = normalize(tool.name);
+    return {
+      tool,
+      name,
+      nameWords: name.split(" ").filter(Boolean),
+      keywords: tool.keywords.map(normalize),
+      haystack: normalize(
+        [
+          tool.name,
+          tool.description,
+          tool.about,
+          tool.category,
+          tool.puzzleGroup ?? "",
+          tool.cardGroup ?? "",
+          tool.boardGroup ?? "",
+          ...tool.keywords,
+        ].join(" ")
+      ),
+    };
+  });
+
+/** Score for one word of the query. Zero means this tool does not match. */
+function scoreToken(entry: SearchEntry, token: string): number {
+  if (entry.name === token) return 60;
+  if (entry.name.startsWith(token)) return 40;
+  if (entry.nameWords.some((word) => word.startsWith(token))) return 30;
+  if (entry.name.includes(token)) return 24;
+  if (entry.keywords.some((keyword) => keyword === token)) return 22;
+  if (entry.keywords.some((keyword) => keyword.split(" ").some((word) => word.startsWith(token)))) return 18;
+  if (entry.keywords.some((keyword) => keyword.includes(token))) return 14;
+  if (entry.haystack.includes(token)) return 8;
+
+  /* A small typo still finds the tool: "pasword" finds "password". */
+  if (token.length >= 4) {
+    const max = token.length >= 7 ? 2 : 1;
+    const words = [...entry.nameWords, ...entry.keywords.flatMap((keyword) => keyword.split(" "))];
+    if (words.some((word) => word.length >= 3 && withinEdits(token, word, max))) return 5;
+  }
+
+  return 0;
+}
+
+/**
+ * Tools that match every word of the query, best match first. A name match beats
+ * a keyword match, and a keyword match beats a description match.
+ */
+export function searchTools(query: string): Tool[] {
+  const q = normalize(query);
+  if (!q) return tools.filter((tool) => tool.status !== "retired");
+
+  const tokens = q.split(" ").filter(Boolean);
+  const scored: { tool: Tool; score: number }[] = [];
+
+  for (const entry of searchIndex) {
+    let total = 0;
+    let matchesAll = true;
+
+    for (const token of tokens) {
+      const score = scoreToken(entry, token);
+      if (score === 0) {
+        matchesAll = false;
+        break;
+      }
+      total += score;
+    }
+
+    if (!matchesAll) continue;
+    if (entry.name.includes(q)) total += 20;
+    scored.push({ tool: entry.tool, score: total });
+  }
+
+  return scored
+    .sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name))
+    .map((item) => item.tool);
+}
+
+/** The closest tool name for a query that found nothing, or null. */
+export function suggestSearch(query: string): string | null {
+  const q = normalize(query);
+  if (q.length < 3) return null;
+
+  let best: { name: string; distance: number } | null = null;
+
+  for (const entry of searchIndex) {
+    const candidates = [entry.name, ...entry.keywords];
+    for (const candidate of candidates) {
+      if (candidate.length < 3) continue;
+      const max = Math.max(1, Math.min(3, Math.floor(candidate.length / 3)));
+      if (!withinEdits(q, candidate, max)) continue;
+      const distance = Math.abs(candidate.length - q.length);
+      if (!best || distance < best.distance) best = { name: entry.tool.name, distance };
+    }
+  }
+
+  return best?.name ?? null;
+}
+
+/** Tools that share a category, a group or keywords with this one. */
 export function relatedTools(tool: Tool, limit = 3): Tool[] {
-  const sameCategory = tools.filter((item) => item.category === tool.category && item.slug !== tool.slug);
-  const others = tools.filter((item) => item.category !== tool.category && item.popular);
-  return [...sameCategory, ...others].slice(0, limit);
+  const keywords = new Set(tool.keywords.map(normalize));
+  const group = tool.puzzleGroup ?? tool.cardGroup ?? tool.boardGroup ?? null;
+
+  return tools
+    .filter((item) => item.slug !== tool.slug && item.status !== "retired")
+    .map((item) => {
+      let score = 0;
+      if (item.category === tool.category) score += 3;
+      if (group && (item.puzzleGroup ?? item.cardGroup ?? item.boardGroup) === group) score += 3;
+      for (const keyword of item.keywords) if (keywords.has(normalize(keyword))) score += 2;
+      if (item.popular) score += 1;
+      return { item, score };
+    })
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score || a.item.name.localeCompare(b.item.name))
+    .slice(0, limit)
+    .map((entry) => entry.item);
 }
 
 export function popularTools(): Tool[] {
-  return tools.filter((tool) => tool.popular);
+  return tools.filter((tool) => tool.popular && tool.status !== "retired");
+}
+
+export type ToolSort = "az" | "popular";
+
+/** A copy of the list in the requested order. */
+export function sortTools(list: Tool[], sort: ToolSort): Tool[] {
+  const byName = (a: Tool, b: Tool) =>
+    a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+
+  if (sort === "popular") {
+    return [...list].sort(
+      (a, b) => Number(Boolean(b.popular)) - Number(Boolean(a.popular)) || byName(a, b)
+    );
+  }
+
+  return [...list].sort(byName);
 }

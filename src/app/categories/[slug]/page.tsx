@@ -6,6 +6,8 @@ import PuzzleGroupSections from "@/components/PuzzleGroupSections";
 import CardGroupSections from "@/components/CardGroupSections";
 import BoardGroupSections from "@/components/BoardGroupSections";
 import ToolCard from "@/components/ToolCard";
+import Pagination from "@/components/Pagination";
+import { pageCountFor, pageFromParam } from "@/lib/pagination";
 import { ToolIcon } from "@/components/ToolIcon";
 import { categories, getCategoryBySlug, tools } from "@/lib/tools";
 import { accessFor, getToolAccessMap } from "@/lib/tool-access";
@@ -16,25 +18,51 @@ export function generateStaticParams() {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  const { page = "" } = await searchParams;
   const category = getCategoryBySlug(slug);
   if (!category) return { title: "Category not found" };
   return {
     title: `${category.name} tools`,
     description: category.description,
+    alternates: { canonical: `/categories/${slug}` },
+    robots: page && page !== "1" ? { index: false, follow: true } : undefined,
   };
 }
 
-export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
+const PAGE_SIZE = 24;
+const GROUPED_CATEGORIES = ["Puzzles", "Cards", "Boards"];
+
+export default async function CategoryPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string }>;
+}) {
   const { slug } = await params;
+  const { page: pageParam = "" } = await searchParams;
   const category = getCategoryBySlug(slug);
   if (!category) notFound();
 
-  const categoryTools = tools.filter((tool) => tool.category === category.name);
+  const categoryTools = tools
+    .filter((tool) => tool.category === category.name && tool.status !== "retired")
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
   const accessMap = await getToolAccessMap();
+
+  /* Grouped categories fold their groups away, so they need no page controls. */
+  const grouped = GROUPED_CATEGORIES.includes(category.name);
+  const total = categoryTools.length;
+  const pageCount = grouped ? 1 : pageCountFor(total, PAGE_SIZE);
+  const page = pageFromParam(pageParam, pageCount);
+  const shownTools = grouped
+    ? categoryTools
+    : categoryTools.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-12 sm:px-6">
@@ -52,6 +80,11 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         </div>
       </div>
 
+      <p className="mt-6 text-sm text-slate-500">
+        {total} {total === 1 ? "tool" : "tools"}
+        {pageCount > 1 && ` · page ${page} of ${pageCount}`}
+      </p>
+
       {category.name === "Puzzles" ? (
         <PuzzleGroupSections tools={categoryTools} accessMap={accessMap} />
       ) : category.name === "Cards" ? (
@@ -59,11 +92,21 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       ) : category.name === "Boards" ? (
         <BoardGroupSections tools={categoryTools} accessMap={accessMap} />
       ) : (
-        <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {categoryTools.map((tool) => (
-            <ToolCard key={tool.slug} tool={tool} allowedPlans={accessFor(accessMap, tool.slug)} />
-          ))}
-        </div>
+        <>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {shownTools.map((tool) => (
+              <ToolCard key={tool.slug} tool={tool} allowedPlans={accessFor(accessMap, tool.slug)} />
+            ))}
+          </div>
+          <Pagination
+            page={page}
+            pageCount={pageCount}
+            hrefFor={(target) =>
+              target === 1 ? `/categories/${slug}` : `/categories/${slug}?page=${target}`
+            }
+            label={`${category.name} tool pages`}
+          />
+        </>
       )}
     </div>
   );

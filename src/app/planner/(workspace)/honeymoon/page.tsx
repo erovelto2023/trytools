@@ -153,13 +153,13 @@ export default function HoneymoonPage() {
 
   // Core Aggregated State
   const [settings, setSettings] = useState<Settings>({
-    partnerA: 'Alex',
-    partnerB: 'Taylor',
+    partnerA: '',
+    partnerB: '',
     baseCurrency: 'USD',
     customCategories: ['Flights', 'Lodging', 'Dining', 'Activities', 'Excursions', 'Transit', 'Other'],
-    startDate: '2026-09-15',
-    endDate: '2026-09-22',
-    destination: 'Kyoto Eco-Conscious Sanctuary'
+    startDate: '',
+    endDate: '',
+    destination: ''
   });
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -213,7 +213,7 @@ export default function HoneymoonPage() {
   const [exchangeRate, setExchangeRate] = useState<number>(1.09);
 
   // Countdown timer calculations
-  const [daysRemaining, setDaysRemaining] = useState<number>(118);
+  const [daysRemaining, setDaysRemaining] = useState<number>(0);
 
   // Airport / Airline reference DB states
   const [airportSearch, setAirportSearch] = useState<string>('');
@@ -1059,7 +1059,7 @@ export default function HoneymoonPage() {
   }
 
   return (
-    <div style={{ maxWidth: '1300px', margin: '0 auto', padding: '1rem 2rem' }}>
+    <div style={{ maxWidth: '1300px', margin: '0 auto' }}>
 
       {/* Print-only header — revealed by globals.css @media print */}
       <style>{`
@@ -1086,8 +1086,8 @@ export default function HoneymoonPage() {
             ← Back to Wedding Dashboard
           </Link>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <h1 style={{ fontFamily: 'var(--font-family)', fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
-              🌴 All-in-One Honeymoon Planner
+            <h1 style={{ fontSize: '1.9rem', margin: 0 }}>
+              🌴 Honeymoon Planner
             </h1>
             <span style={{ fontSize: '0.75rem', background: 'rgba(111, 66, 193, 0.1)', color: 'var(--accent-primary)', fontWeight: 700, padding: '0.25rem 0.5rem', borderRadius: '20px', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
               <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#28a745', display: 'inline-block', boxShadow: '0 0 8px #28a745' }}></span>
@@ -1095,7 +1095,9 @@ export default function HoneymoonPage() {
             </span>
           </div>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.25rem' }}>
-            Coordinate your dream getaway with {settings.partnerA} & {settings.partnerB}. Plan destinations, budget splits, itinerary blocks, and dual checklists.
+            {settings.partnerA || settings.partnerB
+              ? `Coordinate your dream getaway with ${settings.partnerA} & ${settings.partnerB}. Plan destinations, budget splits, itinerary blocks, and dual checklists.`
+              : 'Set the travelers, the dates and a base currency to start planning your trip.'}
           </p>
         </div>
 
@@ -1106,7 +1108,7 @@ export default function HoneymoonPage() {
           <div style={{ display: 'flex', gap: '1rem', background: 'var(--bg-secondary)', padding: '0.75rem 1.25rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--neutral-gray)', boxShadow: '0 4px 12px rgba(0,0,0,0.02)' }}>
             <div style={{ textAlign: 'center', borderRight: '1px solid var(--neutral-gray)', paddingRight: '1rem' }}>
               <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em' }}>Days Until Travel</span>
-              <span style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--accent-primary)' }}>{daysRemaining} Days</span>
+              <span style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--accent-primary)' }}>{settings.startDate ? `${daysRemaining} Days` : 'Not set'}</span>
             </div>
             <div style={{ textAlign: 'center' }}>
               <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em' }}>Selected Escape</span>
@@ -1118,7 +1120,8 @@ export default function HoneymoonPage() {
           <div style={{ position: 'relative' }} className="no-print">
             <button
               onClick={() => setShowPrintMenu(!showPrintMenu)}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 1rem', background: 'linear-gradient(135deg, #343a40 0%, #495057 100%)', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
+              className="btn btn-secondary"
+              style={{ fontSize: '0.82rem' }}
             >
               🖨️ Print Planner
               <span style={{ fontSize: '0.65rem', opacity: 0.8 }}>▼</span>
@@ -1156,7 +1159,7 @@ export default function HoneymoonPage() {
       </div>
 
       {/* 8-Tab Workbook Spreadsheet Ribbon Layout */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', background: 'var(--neutral-gray)', padding: '0.35rem', borderRadius: 'var(--radius-md)', marginBottom: '1.5rem' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem', background: 'var(--bg-secondary)', border: '1px solid var(--neutral-gray)', padding: '0.35rem', borderRadius: 'var(--radius-md)', marginBottom: '1.5rem' }}>
         {[
           { id: 'start', label: '🎬 Onboarding Config', color: 'var(--accent-primary)' },
           { id: 'destination', label: '🗺️ Destination Matcher', color: '#007bff' },
@@ -1171,21 +1174,20 @@ export default function HoneymoonPage() {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             style={{
-              flex: '1 1 auto',
-              padding: '0.6rem 1rem',
-              background: activeTab === tab.id ? 'var(--bg-secondary)' : 'transparent',
-              color: activeTab === tab.id ? tab.color : 'var(--text-secondary)',
+              flex: '0 1 auto',
+              padding: '0.55rem 0.9rem',
+              background: activeTab === tab.id ? 'var(--accent-secondary)' : 'transparent',
+              color: activeTab === tab.id ? 'var(--accent-hover)' : 'var(--text-secondary)',
               border: 'none',
-              borderRadius: '6px',
-              fontSize: '0.825rem',
-              fontWeight: 700,
+              borderRadius: '10px',
+              fontSize: '0.8rem',
+              fontWeight: 600,
               cursor: 'pointer',
               transition: 'all 0.15s ease-in-out',
-              boxShadow: activeTab === tab.id ? '0 2px 6px rgba(0,0,0,0.06)' : 'none',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '0.4rem'
+              gap: '0.35rem'
             }}
           >
             {tab.label}
@@ -1203,10 +1205,10 @@ export default function HoneymoonPage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             <div className="card" style={{ padding: '2rem', background: 'linear-gradient(135deg, #6F42C1 0%, #a272ff 100%)', color: 'white', position: 'relative', overflow: 'hidden' }}>
               <div style={{ position: 'relative', zIndex: 2 }}>
-                <span style={{ textTransform: 'uppercase', fontSize: '0.75rem', fontWeight: 800, background: 'rgba(255,255,255,0.2)', padding: '0.2rem 0.6rem', borderRadius: '10px' }}>Beginner-Friendly Hub</span>
+                <span style={{ textTransform: 'uppercase', fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', background: 'rgba(255,255,255,0.95)', color: 'var(--accent-hover)', padding: '0.25rem 0.6rem', borderRadius: '999px' }}>Beginner-friendly hub</span>
                 <h2 style={{ fontSize: '2rem', fontWeight: 800, marginTop: '0.75rem', marginBottom: '0.5rem', letterSpacing: '-0.01em' }}>Welcome to your Honeymoon Workspace</h2>
                 <p style={{ opacity: 0.9, fontSize: '0.9rem', lineHeight: '1.5' }}>
-                  Plan, budget, research options, and synchronize packing checkmarks with your partner in real time. Follow the interactive checklist or trigger the AI discovery engine in other tabs to speed up scheduling.
+                  Plan, budget, research options, and keep the packing checklist in sync with your partner. Follow the interactive checklist, or open the other tabs to plan faster.
                 </p>
                 <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
                   <button onClick={() => setActiveTab('destination')} className="btn" style={{ background: 'white', color: 'var(--accent-primary)', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}>Compare Destinations</button>
@@ -1351,6 +1353,14 @@ export default function HoneymoonPage() {
             
             {/* Left: Destination Comparator Matrices */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+              {destinations.length === 0 && (
+                <div className="card" style={{ padding: '2.5rem 1.5rem', textAlign: 'center' }}>
+                  <p style={{ fontFamily: 'var(--font-serif)', fontSize: '1.15rem', marginBottom: '0.35rem' }}>No destinations yet</p>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
+                    Add your first idea on the right. Score it, then compare options side by side.
+                  </p>
+                </div>
+              )}
               {destinations.map(d => {
                 const destinationExcursions = excursions.filter(e => e.destinationName === d.name);
                 return (

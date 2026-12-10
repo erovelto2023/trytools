@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import clientPromise from '@/planner/lib/mongodb';
 import { getPlannerSession } from "@/planner/auth";
+import { plannerDb } from '@/planner/lib/db';
 
 export async function GET() {
   try {
@@ -9,8 +9,7 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
     const userId = session.user.id;
 
     const data = await db.collection('bridal-shower').findOne({ userId });
@@ -28,8 +27,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
     const userId = session.user.id;
 
     const body = await request.json();

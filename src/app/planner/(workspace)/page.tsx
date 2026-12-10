@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import React, { useState, useEffect } from 'react';
 import { usePlannerUser } from '@/planner/components/usePlannerUser';
+import { Icon, type IconName } from '@/planner/components/Icon';
+import { formatLongDate, parseDate } from '@/planner/lib/format';
 
 export default function Dashboard() {
   const user = usePlannerUser();
@@ -19,6 +21,8 @@ export default function Dashboard() {
   const [tasks, setTasks] = useState<any[]>([]);
   const [meetings, setMeetings] = useState<any[]>([]);
   const [events, setEvents] = useState<any[]>([]);
+  const [wedding, setWedding] = useState({ weddingDate: '', coupleNames: '', venue: '' });
+  const [payments, setPayments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Live Search Query State
@@ -88,15 +92,160 @@ export default function Dashboard() {
     if (!searchQuery) return true;
     return label.toLowerCase().includes(searchQuery.toLowerCase());
   };
+
+  // Task groups: overdue, this week, later, done.
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const weekEnd = new Date(todayStart);
+  weekEnd.setDate(weekEnd.getDate() + 7);
+
+  const dueTime = (value: string) => {
+    const raw = String(value);
+    return new Date(raw.length <= 10 ? `${raw}T00:00:00` : raw).getTime();
+  };
+
+  const taskGroups = [
+    {
+      key: 'overdue',
+      label: 'Overdue',
+      tone: 'var(--danger)',
+      items: filteredTasks.filter((t: any) => !t.completed && t.dueDate && dueTime(t.dueDate) < todayStart.getTime())
+    },
+    {
+      key: 'week',
+      label: 'This week',
+      tone: 'var(--accent-primary)',
+      items: filteredTasks.filter((t: any) => {
+        if (t.completed || !t.dueDate) return false;
+        const due = dueTime(t.dueDate);
+        return due >= todayStart.getTime() && due <= weekEnd.getTime();
+      })
+    },
+    {
+      key: 'later',
+      label: 'Later',
+      tone: 'var(--text-secondary)',
+      items: filteredTasks.filter((t: any) => {
+        if (t.completed) return false;
+        return !t.dueDate || dueTime(t.dueDate) > weekEnd.getTime();
+      })
+    },
+    {
+      key: 'done',
+      label: 'Completed',
+      tone: '#388e3c',
+      items: filteredTasks.filter((t: any) => t.completed)
+    }
+  ];
+
+  const money = (amount: number) =>
+    new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(Number(amount) || 0);
+
+  const upcomingPayments = (Array.isArray(payments) ? payments : [])
+    .filter((p: any) => p && !p.paid && p.dueDate)
+    .sort((a: any, b: any) => dueTime(a.dueDate) - dueTime(b.dueDate))
+    .slice(0, 3);
+
+  const isNewAccount = tasks.length === 0 && events.length === 0 && !wedding.weddingDate;
+
+  const renderTaskRow = (task: any) => (
+    <div
+      key={task._id}
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        padding: '0.5rem',
+        background: 'var(--bg-secondary)',
+        borderRadius: '6px',
+        borderLeft: `4px solid ${task.priority === 'High' ? 'var(--danger)' : task.priority === 'Medium' ? 'var(--warning)' : '#388e3c'}`,
+        opacity: task.completed ? 0.75 : 1
+      }}
+    >
+      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flex: 1 }}>
+        <input
+          type="checkbox"
+          checked={task.completed}
+          onChange={() => toggleTask(task._id, !task.completed)}
+          style={{ cursor: 'pointer' }}
+        />
+        <div style={{ flex: 1 }}>
+          <p style={{
+            fontSize: '0.85rem',
+            fontWeight: '500',
+            textDecoration: task.completed ? 'line-through' : 'none',
+            color: task.completed ? 'var(--text-secondary)' : 'var(--text-primary)',
+            wordBreak: 'break-word',
+            margin: 0
+          }}>
+            {task.title}
+          </p>
+          <div style={{ display: 'flex', gap: '0.25rem', marginTop: '0.2rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '0.65rem', background: '#e0f7fa', color: '#006064', padding: '0.1rem 0.3rem', borderRadius: '4px' }}>
+              {task.category || 'Planning'}
+            </span>
+            {task.dueDate && (
+              <span style={{ fontSize: '0.65rem', color: 'var(--text-secondary)' }}>
+                📅 {new Date(task.dueDate).toLocaleDateString(undefined, {month: 'numeric', day: 'numeric'})}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', gap: '0.25rem', alignItems: 'center', marginLeft: '0.5rem', flexShrink: 0 }}>
+        <button
+          onClick={() => {
+            setEditingTask(task);
+            setTaskForm({
+              title: task.title,
+              dueDate: task.dueDate ? task.dueDate.split('T')[0] : '',
+              priority: task.priority || 'Medium',
+              category: task.category || 'Planning'
+            });
+            setIsTaskModalOpen(true);
+          }}
+          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.8rem' }}
+          title="Edit Task"
+        >
+          ✏️
+        </button>
+        <button
+          onClick={() => deleteTask(task._id)}
+          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.8rem' }}
+          title="Delete Task"
+        >
+          🗑️
+        </button>
+      </div>
+    </div>
+  );
+
   useEffect(() => {
     async function fetchData() {
       try {
-        const [dashboardRes, tasksRes, meetingsRes, eventsRes] = await Promise.all([
+        const [dashboardRes, tasksRes, meetingsRes, eventsRes, weddingRes, paymentsRes] = await Promise.all([
           fetch('/api/dashboard'),
           fetch('/api/tasks'),
           fetch('/api/meetings'),
-          fetch('/api/events')
+          fetch('/api/events'),
+          fetch('/api/wedding'),
+          fetch('/api/payments')
         ]);
+
+        if (paymentsRes.ok) {
+          const paymentsData = await paymentsRes.json();
+          setPayments(Array.isArray(paymentsData) ? paymentsData : []);
+        }
+
+        if (weddingRes.ok) {
+          const weddingData = await weddingRes.json();
+          setWedding({
+            coupleNames: weddingData.coupleNames || '',
+            weddingDate: weddingData.weddingDate || '',
+            venue: weddingData.venue || ''
+          });
+        }
         
         const dashboardData = await dashboardRes.json();
         const tasksData = await tasksRes.json();
@@ -422,6 +571,22 @@ export default function Dashboard() {
     }
   };
 
+  const weddingDay = parseDate(wedding.weddingDate);
+  const weddingDaysLeft = (() => {
+    if (!weddingDay) return null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return Math.round((weddingDay.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  })();
+  const weddingCountdownLabel =
+    weddingDaysLeft === null
+      ? ''
+      : weddingDaysLeft === 0
+        ? 'Today is the day'
+        : weddingDaysLeft > 0
+          ? `${weddingDaysLeft} days to go`
+          : `${Math.abs(weddingDaysLeft)} days since the wedding`;
+
   if (loading) {
     return <div className="container">Loading dashboard...</div>;
   }
@@ -434,6 +599,19 @@ export default function Dashboard() {
         <div>
           <p className="eyebrow">Wedding workspace</p>
           <h1>Hello, {user.name.split(' ')[0]}</h1>
+          {weddingDay ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.45rem' }}>
+              <span className="pill-soft">💍 {weddingCountdownLabel}</span>
+              <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                {formatLongDate(wedding.weddingDate)}
+                {wedding.venue ? ` · ${wedding.venue}` : ''}
+              </span>
+            </div>
+          ) : (
+            <p style={{ marginTop: '0.4rem' }}>
+              <Link href="/planner/settings/company" className="pill-soft">Set your wedding date</Link>
+            </p>
+          )}
           <p className="page-head-subtitle">Tasks, meetings and milestones for the big day.</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
@@ -483,6 +661,58 @@ export default function Dashboard() {
         </div>
       )}
 
+      {/* Start here: shown only while the account is empty */}
+      {isNewAccount && (
+        <div className="card" style={{ background: 'linear-gradient(135deg, #fffdf8 0%, #faf6ff 100%)', border: '1px solid var(--neutral-gray)' }}>
+          <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.2rem', marginBottom: '0.25rem' }}>Start here</h3>
+          <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
+            Three short steps set up your wedding workspace.
+          </p>
+          <div
+            aria-hidden="true"
+            style={{
+              height: '110px',
+              borderRadius: '12px',
+              marginBottom: '1.25rem',
+              backgroundImage: "url('/aura/wedding-flatlay.jpg')",
+              backgroundSize: 'cover',
+              backgroundPosition: 'center'
+            }}
+          />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
+            <Link href="/planner/settings/company" style={{ textDecoration: 'none', display: 'flex', gap: '0.75rem', padding: '1rem', background: 'white', border: '1px solid var(--neutral-gray)', borderRadius: '12px' }}>
+              <span style={{ display: 'grid', placeItems: 'center', width: '26px', height: '26px', flexShrink: 0, borderRadius: '50%', background: 'var(--accent-secondary)', color: 'var(--accent-hover)', fontWeight: 700, fontSize: '0.8rem' }}>1</span>
+              <span>
+                <span style={{ display: 'block', fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.9rem' }}>Set your wedding date</span>
+                <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>The dashboard counts the days for you.</span>
+              </span>
+            </Link>
+            <Link href="/planner/guests" style={{ textDecoration: 'none', display: 'flex', gap: '0.75rem', padding: '1rem', background: 'white', border: '1px solid var(--neutral-gray)', borderRadius: '12px' }}>
+              <span style={{ display: 'grid', placeItems: 'center', width: '26px', height: '26px', flexShrink: 0, borderRadius: '50%', background: 'var(--accent-secondary)', color: 'var(--accent-hover)', fontWeight: 700, fontSize: '0.8rem' }}>2</span>
+              <span>
+                <span style={{ display: 'block', fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.9rem' }}>Add your guest list</span>
+                <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>Track replies, meals and plus-ones.</span>
+              </span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingTask(null);
+                setTaskForm({ title: '', dueDate: '', priority: 'Medium', category: 'Planning' });
+                setIsTaskModalOpen(true);
+              }}
+              style={{ textAlign: 'left', display: 'flex', gap: '0.75rem', padding: '1rem', background: 'white', border: '1px solid var(--neutral-gray)', borderRadius: '12px', cursor: 'pointer' }}
+            >
+              <span style={{ display: 'grid', placeItems: 'center', width: '26px', height: '26px', flexShrink: 0, borderRadius: '50%', background: 'var(--accent-secondary)', color: 'var(--accent-hover)', fontWeight: 700, fontSize: '0.8rem' }}>3</span>
+              <span>
+                <span style={{ display: 'block', fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.9rem' }}>Add your first task</span>
+                <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>Keep the next jobs in one list.</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Top Row: Tasks, Meetings, Projects */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1.5rem' }}>
         
@@ -518,75 +748,19 @@ export default function Dashboard() {
           </div>
           
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', flex: 1, overflowY: 'auto', paddingRight: '0.25rem' }}>
-            {filteredTasks.map((task: any) => (
-              <div 
-                key={task._id} 
-                style={{ 
-                  display: 'flex', 
-                  justifyContent: 'space-between', 
-                  alignItems: 'center', 
-                  padding: '0.5rem', 
-                  background: 'var(--bg-secondary)', 
-                  borderRadius: '6px',
-                  borderLeft: `4px solid ${task.priority === 'High' ? 'var(--danger)' : task.priority === 'Medium' ? 'var(--warning)' : '#388e3c'}`
-                }}
-              >
-                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flex: 1 }}>
-                  <input 
-                    type="checkbox" 
-                    checked={task.completed} 
-                    onChange={() => toggleTask(task._id, !task.completed)} 
-                    style={{ cursor: 'pointer' }}
-                  />
-                  <div style={{ flex: 1 }}>
-                    <p style={{ 
-                      fontSize: '0.85rem', 
-                      fontWeight: '500', 
-                      textDecoration: task.completed ? 'line-through' : 'none', 
-                      color: task.completed ? 'var(--text-secondary)' : 'var(--text-primary)',
-                      wordBreak: 'break-word',
-                      margin: 0
-                    }}>
-                      {task.title}
-                    </p>
-                    <div style={{ display: 'flex', gap: '0.25rem', marginTop: '0.2rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '0.65rem', background: '#e0f7fa', color: '#006064', padding: '0.1rem 0.3rem', borderRadius: '4px' }}>
-                        {task.category || 'Planning'}
-                      </span>
-                      {task.dueDate && (
-                        <span style={{ fontSize: '0.65rem', color: 'var(--text-secondary)' }}>
-                          📅 {new Date(task.dueDate).toLocaleDateString(undefined, {month: 'numeric', day: 'numeric'})}
-                        </span>
-                      )}
-                    </div>
-                  </div>
+            {filteredTasks.length > 0 && taskGroups.map(group => (
+              <div key={group.key} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <span style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: group.tone }}>
+                    {group.label}
+                  </span>
+                  <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>({group.items.length})</span>
                 </div>
-
-                <div style={{ display: 'flex', gap: '0.25rem', alignItems: 'center', marginLeft: '0.5rem', flexShrink: 0 }}>
-                  <button 
-                    onClick={() => {
-                      setEditingTask(task);
-                      setTaskForm({
-                        title: task.title,
-                        dueDate: task.dueDate ? task.dueDate.split('T')[0] : '',
-                        priority: task.priority || 'Medium',
-                        category: task.category || 'Planning'
-                      });
-                      setIsTaskModalOpen(true);
-                    }}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.8rem' }}
-                    title="Edit Task"
-                  >
-                    ✏️
-                  </button>
-                  <button 
-                    onClick={() => deleteTask(task._id)}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.8rem' }}
-                    title="Delete Task"
-                  >
-                    🗑️
-                  </button>
-                </div>
+                {group.items.length === 0 ? (
+                  <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: '0 0 0.25rem' }}>None</p>
+                ) : (
+                  group.items.map(renderTaskRow)
+                )}
               </div>
             ))}
             {filteredTasks.length === 0 && (
@@ -834,7 +1008,7 @@ export default function Dashboard() {
               );
             })}
             {filteredEvents.length === 0 && (
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textAlign: 'center', width: '100%', padding: '2rem' }}>
+              <p style={{ gridColumn: '1 / -1', fontSize: '0.85rem', color: 'var(--text-secondary)', textAlign: 'center', padding: '2rem' }}>
                 {searchQuery ? '🔍 No matching milestones found.' : '📅 No upcoming milestones logged. Click "Add Event" to begin!'}
               </p>
             )}
@@ -898,6 +1072,53 @@ export default function Dashboard() {
 
       </div>
 
+      {/* Payments due */}
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <div>
+            <h3 style={{ fontSize: '1rem', fontFamily: 'var(--font-serif)', margin: 0 }}>💳 Payments due</h3>
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '0.25rem 0 0' }}>Next vendor payments from your budget.</p>
+          </div>
+          <Link href="/planner/budget" style={{ fontSize: '0.82rem', color: 'var(--accent-primary)', textDecoration: 'none', fontWeight: 600 }}>Open budget</Link>
+        </div>
+        {upcomingPayments.length === 0 ? (
+          <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0 }}>No payments scheduled.</p>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
+            {upcomingPayments.map((payment: any) => {
+              const due = dueTime(payment.dueDate);
+              const overdue = due < todayStart.getTime();
+              const days = Math.round((due - todayStart.getTime()) / 86400000);
+              const when = overdue
+                ? `Overdue · ${new Date(due).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+                : days === 0
+                  ? 'Due today'
+                  : `Due in ${days} ${days === 1 ? 'day' : 'days'} · ${new Date(due).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+
+              return (
+                <div
+                  key={payment._id}
+                  style={{
+                    padding: '0.85rem 1rem',
+                    borderRadius: '10px',
+                    background: overdue ? '#fdf2f2' : 'var(--bg-secondary)',
+                    border: '1px solid var(--neutral-gray)',
+                    borderLeft: `3px solid ${overdue ? 'var(--danger)' : 'var(--accent-primary)'}`
+                  }}
+                >
+                  <p style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>{money(payment.amount)}</p>
+                  <p style={{ fontSize: '0.82rem', margin: '0.15rem 0 0', color: 'var(--text-primary)' }}>{payment.label}</p>
+                  {payment.vendor && (
+                    <p style={{ fontSize: '0.75rem', margin: '0.1rem 0 0', color: 'var(--text-secondary)' }}>{payment.vendor}</p>
+                  )}
+                  <p style={{ fontSize: '0.72rem', margin: '0.35rem 0 0', fontWeight: 600, color: overdue ? 'var(--danger)' : 'var(--text-secondary)' }}>{when}</p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {/* Bottom Row: Wedding Planning Hub */}
       <div className="card" style={{ padding: '2.5rem', background: '#ffffff', borderRadius: '24px', boxShadow: '0 12px 40px rgba(0,0,0,0.03)', border: '1px solid rgba(0,0,0,0.04)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2.5rem', borderBottom: '1px solid rgba(0,0,0,0.06)', paddingBottom: '1.5rem' }}>
@@ -912,47 +1133,48 @@ export default function Dashboard() {
             title: "Phase 1: Planning & Legal",
             badgeColor: "linear-gradient(135deg, #f5f3ff, #ede9fe)",
             items: [
-              { href: "/planner/timelines", icon: "🕒", label: "Timelines", desc: "Schedule key events & milestones" },
-              { href: "/planner/vendors", icon: "🤝", label: "Vendors", desc: "Manage contracts, rates & contacts" },
-              { href: "/planner/leads", icon: "👥", label: "Leads", desc: "Track prospect conversions & deals" },
-              { href: "/planner/legal", icon: "⚖️", label: "Legal Hub", desc: "Organize permits & official papers" }
+              { href: "/planner/timelines", icon: "timeline", label: "Timelines", desc: "Schedule key events & milestones" },
+              { href: "/planner/vendors", icon: "vendors", label: "Vendors", desc: "Manage contracts, rates & contacts" },
+              { href: "/planner/leads", icon: "leads", label: "Leads", desc: "Track prospect conversions & deals" },
+              { href: "/planner/legal", icon: "legal", label: "Legal Hub", desc: "Organize permits & official papers" }
             ]
           },
           {
             title: "Phase 2: Design & Media",
             badgeColor: "linear-gradient(135deg, #fff1f2, #ffe4e6)",
             items: [
-              { href: "/planner/moodboard", icon: "🎨", label: "Vision Board", desc: "Swatches, colors & visual layouts" },
-              { href: "/planner/music", icon: "🎵", label: "Music & Playlists", desc: "Setlists, song items & DJ notes" },
-              { href: "/planner/photo-video", icon: "📸", label: "Photo & Video", desc: "Capture files, guides & details" }
+              { href: "/planner/moodboard", icon: "palette", label: "Vision Board", desc: "Swatches, colors & visual layouts" },
+              { href: "/planner/music", icon: "music", label: "Music & Playlists", desc: "Setlists, song items & DJ notes" },
+              { href: "/planner/photo-video", icon: "camera", label: "Photo & Video", desc: "Shot list, family photos & team times" }
             ]
           },
           {
             title: "Phase 3: Events & Catering",
             badgeColor: "linear-gradient(135deg, #f0fdf4, #dcfce7)",
             items: [
-              { href: "/planner/food-beverage", icon: "🍽️", label: "Food & Beverage", desc: "Tasting reviews & catering menus" },
-              { href: "/planner/bridal-shower", icon: "👰", label: "Bridal Shower", desc: "Showers checklists & gift registry" },
-              { href: "/planner/bachelor-party", icon: "🍾", label: "Bachelor & Bachelorette", desc: "Party schedules, RSVPs & itineraries" },
-              { href: "/planner/rehearsal-dinner", icon: "🍽️", label: "Rehearsal Dinner", desc: "Dining guest manifest & seating lists" },
-              { href: "/planner/invitations", icon: "✉️", label: "Invitation Builder", desc: "Sleek stationery letters & templates" }
+              { href: "/planner/food-beverage", icon: "utensils", label: "Food & Beverage", desc: "Tasting reviews & catering menus" },
+              { href: "/planner/bridal-shower", icon: "sparkles", label: "Bridal Shower", desc: "Showers checklists & gift registry" },
+              { href: "/planner/bachelor-party", icon: "glass", label: "Bachelor & Bachelorette", desc: "Party schedules, RSVPs & itineraries" },
+              { href: "/planner/rehearsal-dinner", icon: "utensils", label: "Rehearsal Dinner", desc: "Dining guest manifest & seating lists" },
+              { href: "/planner/invitations", icon: "invitation", label: "Invitation Builder", desc: "Sleek stationery letters & templates" }
             ]
           },
           {
             title: "Phase 4: Day-Of Logistics",
             badgeColor: "linear-gradient(135deg, #fef3c7, #fde68a)",
             items: [
-              { href: "/planner/guests", icon: "👥", label: "Guests", desc: "Verify RSVPs & seating analytics" },
-              { href: "/planner/floorplans", icon: "📐", label: "Floor Plans", desc: "Map table layouts & seating blueprints" },
-              { href: "/planner/transportation", icon: "🚚", label: "Transportation", desc: "Log vehicle carriers & routes" }
+              { href: "/planner/guests", icon: "guests", label: "Guests", desc: "Verify RSVPs & seating analytics" },
+              { href: "/planner/floorplans", icon: "floorplan", label: "Floor Plans", desc: "Map table layouts & seating blueprints" },
+              { href: "/planner/transportation", icon: "van", label: "Transportation", desc: "Log vehicle carriers & routes" },
+              { href: "/planner/run-sheet", icon: "runsheet", label: "Day-Of Run Sheet", desc: "Times, vendor contacts & notes" }
             ]
           },
           {
             title: "Phase 5: Return & Registry",
             badgeColor: "linear-gradient(135deg, #ecfeff, #cffafe)",
             items: [
-              { href: "/planner/honeymoon", icon: "✈️", label: "Honeymoon Planner", desc: "Voyages, packing checklist & budgets" },
-              { href: "/planner/registry", icon: "🎁", label: "Registry & Gifts", desc: "AI thank-you notes & returns list" }
+              { href: "/planner/honeymoon", icon: "plane", label: "Honeymoon Planner", desc: "Voyages, packing checklist & budgets" },
+              { href: "/planner/registry", icon: "gift", label: "Registry & Gifts", desc: "AI thank-you notes & returns list" }
             ]
           }
         ].map((phase, pIndex) => (
@@ -996,10 +1218,10 @@ export default function Dashboard() {
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          fontSize: '1.35rem',
+                          color: 'var(--accent-hover)',
                           flexShrink: 0
                         }}>
-                          {item.icon}
+                          <Icon name={item.icon as IconName} size={22} />
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

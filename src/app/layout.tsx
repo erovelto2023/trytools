@@ -4,6 +4,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SiteChrome from "@/components/SiteChrome";
 import { getCurrentUser } from "@/lib/auth";
+import { tools } from "@/lib/tools";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
@@ -46,11 +47,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const user = await getCurrentUser();
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Sets the saved theme before the first paint, so dark mode does not flash white. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var s=localStorage.getItem("tt-theme");if(s!=="dark"&&s!=="light"){s=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.dataset.theme=s;}catch(e){document.documentElement.dataset.theme="light";}})();`,
+          }}
+        />
+      </head>
       {/* Browser extensions (e.g. ColorZilla) inject attributes on <body>; React reports
           those as hydration mismatches. This only suppresses that element's attributes. */}
       <body className="flex min-h-screen flex-col bg-white" suppressHydrationWarning>
-        <SiteChrome header={<Header user={user} />} footer={<Footer />}>
+        <SiteChrome header={<Header user={user} toolCount={tools.length} />} footer={<Footer />}>
           {children}
         </SiteChrome>
       </body>

@@ -236,35 +236,28 @@ export default function InvitationBuilderPage() {
   const [templateTheme, setTemplateTheme] = useState<'obsidian' | 'rosewater' | 'minimalist' | 'champagne'>('rosewater');
   
   // Wording Fields
-  const [title, setTitle] = useState('Emma & Liam\'s Wedding');
-  const [hosts, setHosts] = useState('Hosted by Mr. & Mrs. Sterling');
-  const [date, setDate] = useState('Saturday, October 24, 2026');
-  const [time, setTime] = useState('4:00 in the Afternoon');
-  const [location, setLocation] = useState('The Oak Ridge Chapel, 456 Vineyard Way');
-  const [rsvpDate, setRsvpDate] = useState('September 1, 2026');
-  const [dressCode, setDressCode] = useState('Black Tie Preferred');
-  const [customNotes, setCustomNotes] = useState('Dinner and dancing to follow the ceremony.');
+  const [title, setTitle] = useState('');
+  const [hosts, setHosts] = useState('');
+  const [date, setDate] = useState('');
+  const [time, setTime] = useState('');
+  const [location, setLocation] = useState('');
+  const [rsvpDate, setRsvpDate] = useState('');
+  const [dressCode, setDressCode] = useState('');
+  const [customNotes, setCustomNotes] = useState('');
 
   // Escort Card Wording Preset
-  const [placeCardName, setPlaceCardName] = useState('Mr. Christopher Sterling');
-  const [placeCardTable, setPlaceCardTable] = useState('Table 7');
+  const [placeCardName, setPlaceCardName] = useState('');
+  const [placeCardTable, setPlaceCardTable] = useState('');
 
   // Address Label Wording Preset
-  const [returnAddressName, setReturnAddressName] = useState('Emma & Liam Sterling');
-  const [returnAddressLines, setReturnAddressLines] = useState('789 Honeymoon Suite Ave\nChampagne Hills, CA 90210');
+  const [returnAddressName, setReturnAddressName] = useState('');
+  const [returnAddressLines, setReturnAddressLines] = useState('');
 
-  // Guests list
-  const [guests, setGuests] = useState<InvitationGuest[]>([
-    { name: 'Mr. John Doe', email: 'john@example.com', table: 'Table 1', address: '123 Main St, New York NY 10001', sent: true, rsvp: 'Yes' },
-    { name: 'Dr. Sarah Connor', email: 'sarah@example.com', table: 'Table 2', address: '456 Cyberdyne Blvd, Los Angeles CA 90028', sent: true, rsvp: 'Pending' },
-    { name: 'Mr. Bruce Wayne', email: 'bruce@example.com', table: 'VIP Suite', address: '1007 Mountain Dr, Gotham City NJ 07001', sent: false, rsvp: 'Pending' },
-    { name: 'Ms. Clara Kent', email: 'clara@example.com', table: 'Table 1', address: '344 Clinton St Apt 3B, Metropolis NY 10002', sent: true, rsvp: 'No' }
-  ]);
+  // Guests list, loaded from the shared guest list
+  const [guests, setGuests] = useState<InvitationGuest[]>([]);
 
   const [newGuestName, setNewGuestName] = useState('');
   const [newGuestEmail, setNewGuestEmail] = useState('');
-  const [newGuestTable, setNewGuestTable] = useState('');
-  const [newGuestAddress, setNewGuestAddress] = useState('');
 
   // Load guests from DB on mount
   useEffect(() => {
@@ -273,24 +266,52 @@ export default function InvitationBuilderPage() {
         const res = await fetch('/api/guests');
         if (res.ok) {
           const dbGuests = await res.json();
-          if (dbGuests.length > 0) {
-            const mapped = dbGuests.map((g: any) => ({
-              _id: g._id,
-              name: g.name,
-              email: g.email || `${g.name.toLowerCase().replace(/\s+/g, '')}@example.com`,
-              table: g.table || 'Table 1',
-              address: g.address || '123 Guest Lane, CA 90210',
-              sent: g.sent ?? false,
-              rsvp: g.status === 'Confirmed' ? 'Yes' : g.status === 'Declined' ? 'No' : 'Pending'
-            }));
-            setGuests(mapped);
-          }
+          const mapped = (Array.isArray(dbGuests) ? dbGuests : []).map((g: any) => ({
+            _id: g._id,
+            name: g.name,
+            email: g.email || '',
+            table: g.table || '',
+            address: g.address || '',
+            sent: g.invitationSent ?? false,
+            rsvp: g.status === 'Confirmed' ? 'Yes' : g.status === 'Declined' ? 'No' : 'Pending'
+          })) as InvitationGuest[];
+          setGuests(mapped);
         }
       } catch (error) {
         console.error('Failed to load guests:', error);
       }
     }
     loadGuests();
+  }, []);
+
+  // Fill the wording from the wedding details when they exist.
+  useEffect(() => {
+    async function loadWedding() {
+      try {
+        const res = await fetch('/api/wedding');
+        if (!res.ok) return;
+        const w = await res.json();
+        if (w.coupleNames) {
+          setTitle(prev => prev || `${w.coupleNames}'s Wedding`);
+          setReturnAddressName(prev => prev || w.coupleNames);
+        }
+        if (w.weddingDate) {
+          const longDate = new Date(`${w.weddingDate}T00:00:00`).toLocaleDateString('en-US', {
+            weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+          });
+          setDate(prev => prev || longDate);
+        }
+        if (w.venue) setLocation(prev => prev || w.venue);
+        if (w.ceremonyTime) {
+          const [h, m] = String(w.ceremonyTime).split(':').map(Number);
+          const label = `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+          setTime(prev => prev || label);
+        }
+      } catch (error) {
+        console.error('Failed to load wedding details:', error);
+      }
+    }
+    loadWedding();
   }, []);
 
   // Handle template selection changes and auto-load presets
@@ -335,10 +356,8 @@ export default function InvitationBuilderPage() {
     if (newGuestName.trim()) {
       const newG = {
         name: newGuestName.trim(),
-        email: newGuestEmail.trim() || `${newGuestName.trim().toLowerCase().replace(/\s+/g, '')}@example.com`,
-        table: newGuestTable.trim() || 'Table 1',
-        address: newGuestAddress.trim() || '123 Guest Lane, CA 90210',
-        sent: false,
+        email: newGuestEmail.trim(),
+        invitationSent: false,
         status: 'Pending'
       };
 
@@ -355,10 +374,10 @@ export default function InvitationBuilderPage() {
             {
               _id: saved._id,
               name: saved.name,
-              email: saved.email,
-              table: saved.table,
-              address: saved.address,
-              sent: saved.sent ?? false,
+              email: saved.email || '',
+              table: '',
+              address: '',
+              sent: false,
               rsvp: 'Pending'
             }
           ]);
@@ -371,8 +390,8 @@ export default function InvitationBuilderPage() {
           {
             name: newG.name,
             email: newG.email,
-            table: newG.table,
-            address: newG.address,
+            table: '',
+            address: '',
             sent: false,
             rsvp: 'Pending'
           }
@@ -381,8 +400,6 @@ export default function InvitationBuilderPage() {
 
       setNewGuestName('');
       setNewGuestEmail('');
-      setNewGuestTable('');
-      setNewGuestAddress('');
     }
   };
 
@@ -507,7 +524,7 @@ export default function InvitationBuilderPage() {
         {isPlaceCard && (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', justifyContent: 'space-between', padding: '0.25rem' }}>
             <div style={{ textTransform: 'uppercase', fontSize: `${0.6 * scale}rem`, letterSpacing: '0.15em', opacity: 0.8 }}>
-              {title || 'Emma & Liam\'s Wedding'}
+              {title || 'Your wedding'}
             </div>
             
             <div style={{ margin: 'auto 0' }}>
@@ -542,10 +559,10 @@ export default function InvitationBuilderPage() {
                 </div>
                 <div style={{ margin: 'auto 0', paddingLeft: '1rem' }}>
                   <div style={{ fontSize: `${1.1 * scale}rem`, fontWeight: 'bold' }}>
-                    {currentGuest ? currentGuest.name : 'The Wayne Family'}
+                    {currentGuest ? currentGuest.name : 'Guest name'}
                   </div>
                   <div style={{ fontSize: `${0.85 * scale}rem`, whiteSpace: 'pre-line', marginTop: '0.25rem', opacity: 0.85 }}>
-                    {currentGuest ? currentGuest.address : '1007 Mountain Dr\nGotham City, NJ 07001'}
+                    {currentGuest ? (currentGuest.address || currentGuest.email || 'Address to be added') : 'Guest address'}
                   </div>
                 </div>
                 <div style={{ fontSize: `${0.6 * scale}rem`, fontStyle: 'italic', textAlign: 'right', opacity: 0.7 }}>
@@ -567,25 +584,21 @@ export default function InvitationBuilderPage() {
             {/* Content Body */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', width: '100%' }}>
               <div style={{ fontSize: `${0.8 * scale}rem`, fontStyle: 'italic' }}>
-                {hosts}
+                {hosts || 'Hosted by your families'}
               </div>
               
               <div style={{ fontSize: `${1.6 * scale}rem`, fontWeight: 'bold', fontFamily: themeStyles.fontFamily, margin: '0.2rem 0', textShadow: themeStyles.textShadow, lineHeight: '1.2' }}>
-                {title}
+                {title || 'Your names'}
               </div>
 
               <div>
-                <div style={{ fontWeight: 'bold', fontSize: `${0.95 * scale}rem`, textTransform: 'uppercase' }}>{date}</div>
+                <div style={{ fontWeight: 'bold', fontSize: `${0.95 * scale}rem`, textTransform: 'uppercase' }}>{date || 'Date to be set'}</div>
                 {time && <div style={{ fontSize: `${0.85 * scale}rem`, fontStyle: 'italic', marginTop: '0.15rem' }}>{time}</div>}
               </div>
 
               <div style={{ borderTop: `1px solid ${themeStyles.borderColor}`, borderBottom: `1px solid ${themeStyles.borderColor}`, padding: '0.4rem 0', margin: '0.2rem 0' }}>
-                {location && (
-                  <>
-                    <div style={{ textTransform: 'uppercase', fontSize: `${0.6 * scale}rem`, fontWeight: 'bold', letterSpacing: '0.15em' }}>Location</div>
-                    <div style={{ fontSize: `${0.85 * scale}rem`, fontWeight: '500', marginTop: '0.15rem', lineHeight: '1.3' }}>{location}</div>
-                  </>
-                )}
+                <div style={{ textTransform: 'uppercase', fontSize: `${0.6 * scale}rem`, fontWeight: 'bold', letterSpacing: '0.15em' }}>Location</div>
+                <div style={{ fontSize: `${0.85 * scale}rem`, fontWeight: '500', marginTop: '0.15rem', lineHeight: '1.3' }}>{location || 'Venue to be set'}</div>
               </div>
 
               {dressCode && (
@@ -597,11 +610,13 @@ export default function InvitationBuilderPage() {
 
             {/* Footer Notes */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', width: '100%' }}>
-              <div style={{ fontSize: `${0.75 * scale}rem`, fontStyle: 'italic', opacity: 0.85, lineHeight: '1.3' }}>
-                {customNotes}
-              </div>
+              {customNotes && (
+                <div style={{ fontSize: `${0.75 * scale}rem`, fontStyle: 'italic', opacity: 0.85, lineHeight: '1.3' }}>
+                  {customNotes}
+                </div>
+              )}
               <div style={{ fontSize: `${0.7 * scale}rem`, opacity: 0.7, borderTop: `1px dashed ${themeStyles.borderColor}`, paddingTop: '0.35rem', textTransform: 'uppercase' }}>
-                Kindly RSVP by {rsvpDate}
+                {rsvpDate ? `Kindly RSVP by ${rsvpDate}` : 'Kindly RSVP'}
               </div>
             </div>
           </>
@@ -793,7 +808,7 @@ export default function InvitationBuilderPage() {
         <button 
           className="btn" 
           onClick={() => window.print()}
-          style={{ background: '#cca43b', color: 'white', border: 'none', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.5rem', cursor: 'pointer', borderRadius: '4px' }}
+          style={{ background: '#8a6a1e', color: 'white', border: 'none', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.5rem', cursor: 'pointer', borderRadius: '4px' }}
         >
           🖨️ Print Avery Label Sheet ({selectedAvery.perPage} per page)
         </button>
@@ -894,7 +909,7 @@ export default function InvitationBuilderPage() {
             <>
               <div>
                 <label style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>Place Card Header (Event Name)</label>
-                <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)', marginTop: '0.25rem' }} />
+                <input type="text" value={title} placeholder="Emma & Liam's Wedding" onChange={(e) => setTitle(e.target.value)} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)', marginTop: '0.25rem' }} />
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
@@ -917,12 +932,12 @@ export default function InvitationBuilderPage() {
             <>
               <div>
                 <label style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>{selectedAvery.category === 'stickers' ? 'Sticker Main Text' : 'Invitation Title / Couple'}</label>
-                <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)', marginTop: '0.25rem' }} />
+                <input type="text" value={title} placeholder="Emma & Liam's Wedding" onChange={(e) => setTitle(e.target.value)} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)', marginTop: '0.25rem' }} />
               </div>
 
               <div>
                 <label style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>{selectedAvery.category === 'stickers' ? 'Sticker Subtitle / Initials' : 'Event Hosts / Organizers'}</label>
-                <input type="text" value={hosts} onChange={(e) => setHosts(e.target.value)} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)', marginTop: '0.25rem' }} />
+                <input type="text" value={hosts} placeholder="Hosted by your families" onChange={(e) => setHosts(e.target.value)} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)', marginTop: '0.25rem' }} />
               </div>
 
               {selectedAvery.category !== 'stickers' && (
@@ -930,27 +945,27 @@ export default function InvitationBuilderPage() {
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div>
                       <label style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>Date</label>
-                      <input type="text" value={date} onChange={(e) => setDate(e.target.value)} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)', marginTop: '0.25rem' }} />
+                      <input type="text" value={date} placeholder="Saturday, June 12, 2027" onChange={(e) => setDate(e.target.value)} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)', marginTop: '0.25rem' }} />
                     </div>
                     <div>
                       <label style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>Time</label>
-                      <input type="text" value={time} onChange={(e) => setTime(e.target.value)} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)', marginTop: '0.25rem' }} />
+                      <input type="text" value={time} placeholder="4:00 in the Afternoon" onChange={(e) => setTime(e.target.value)} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)', marginTop: '0.25rem' }} />
                     </div>
                   </div>
 
                   <div>
                     <label style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>Venue & Address</label>
-                    <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)', marginTop: '0.25rem' }} />
+                    <input type="text" value={location} placeholder="Venue name, address" onChange={(e) => setLocation(e.target.value)} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)', marginTop: '0.25rem' }} />
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div>
                       <label style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>RSVP Deadline</label>
-                      <input type="text" value={rsvpDate} onChange={(e) => setRsvpDate(e.target.value)} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)', marginTop: '0.25rem' }} />
+                      <input type="text" value={rsvpDate} placeholder="May 1, 2027" onChange={(e) => setRsvpDate(e.target.value)} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)', marginTop: '0.25rem' }} />
                     </div>
                     <div>
                       <label style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>Dress Code</label>
-                      <input type="text" value={dressCode} onChange={(e) => setDressCode(e.target.value)} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)', marginTop: '0.25rem' }} />
+                      <input type="text" value={dressCode} placeholder="Black tie optional" onChange={(e) => setDressCode(e.target.value)} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)', marginTop: '0.25rem' }} />
                     </div>
                   </div>
                 </>
@@ -958,7 +973,7 @@ export default function InvitationBuilderPage() {
 
               <div>
                 <label style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>Custom Note / Footer Message</label>
-                <textarea value={customNotes} onChange={(e) => setCustomNotes(e.target.value)} rows={3} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)', marginTop: '0.25rem' }} />
+                <textarea value={customNotes} placeholder="Dinner and dancing to follow." onChange={(e) => setCustomNotes(e.target.value)} rows={3} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--neutral-gray)', marginTop: '0.25rem' }} />
               </div>
             </>
           )}
@@ -1003,18 +1018,48 @@ export default function InvitationBuilderPage() {
             <thead>
               <tr style={{ borderBottom: '2px solid var(--neutral-gray)', textAlign: 'left', fontSize: '0.9rem' }}>
                 <th style={{ padding: '0.5rem' }}>Guest Name</th>
-                <th style={{ padding: '0.5rem' }}>Mailing Address</th>
-                <th style={{ padding: '0.5rem' }}>Table No.</th>
+                <th style={{ padding: '0.5rem' }}>Email</th>
+                <th style={{ padding: '0.5rem' }}>Invitation Sent</th>
                 <th style={{ padding: '0.5rem' }}>RSVP Response</th>
                 <th style={{ padding: '0.5rem' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
+              {guests.length === 0 && (
+                <tr>
+                  <td colSpan={5} style={{ padding: '1.5rem 0.75rem', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                    No guests yet. <Link href="/planner/guests" style={{ color: 'var(--accent-hover)', fontWeight: 600 }}>Add guests first</Link>, then they appear here for envelopes and place cards.
+                  </td>
+                </tr>
+              )}
               {guests.map((guest, index) => (
                 <tr key={index} style={{ borderBottom: '1px solid var(--neutral-light)', fontSize: '0.9rem' }}>
                   <td style={{ padding: '0.75rem', fontWeight: 'bold' }}>{guest.name}</td>
-                  <td style={{ padding: '0.75rem', color: 'var(--text-secondary)' }}>{guest.address}</td>
-                  <td style={{ padding: '0.75rem', fontWeight: 'bold', color: 'var(--accent-primary)' }}>{guest.table}</td>
+                  <td style={{ padding: '0.75rem', color: 'var(--text-secondary)' }}>{guest.email || '—'}</td>
+                  <td style={{ padding: '0.75rem' }}>
+                    <input
+                      type="checkbox"
+                      checked={guest.sent}
+                      aria-label={`Invitation sent to ${guest.name}`}
+                      onChange={async (e) => {
+                        const sent = e.target.checked;
+                        const updated = [...guests];
+                        updated[index].sent = sent;
+                        setGuests(updated);
+                        if (guest._id) {
+                          try {
+                            await fetch('/api/guests', {
+                              method: 'PUT',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ _id: guest._id, invitationSent: sent })
+                            });
+                          } catch (err) {
+                            console.error('Failed to sync invitation state:', err);
+                          }
+                        }
+                      }}
+                    />
+                  </td>
                   <td style={{ padding: '0.75rem' }}>
                     <select 
                       value={guest.rsvp} 
@@ -1088,20 +1133,7 @@ export default function InvitationBuilderPage() {
                 onChange={(e) => setNewGuestEmail(e.target.value)} 
                 style={{ padding: '0.4rem', border: '1px solid var(--neutral-gray)', borderRadius: '4px' }} 
               />
-              <input 
-                type="text" 
-                placeholder="Table Assignment (e.g. Table 4)" 
-                value={newGuestTable} 
-                onChange={(e) => setNewGuestTable(e.target.value)} 
-                style={{ padding: '0.4rem', border: '1px solid var(--neutral-gray)', borderRadius: '4px' }} 
-              />
-              <input 
-                type="text" 
-                placeholder="Postal Address (e.g. 1007 Mountain Dr, Gotham NJ)" 
-                value={newGuestAddress} 
-                onChange={(e) => setNewGuestAddress(e.target.value)} 
-                style={{ padding: '0.4rem', border: '1px solid var(--neutral-gray)', borderRadius: '4px' }} 
-              />
+
             </div>
             <button className="btn btn-primary" onClick={addGuest} style={{ padding: '0.5rem 1.5rem', marginTop: '0.75rem' }}>+ Add to Guest List</button>
           </div>

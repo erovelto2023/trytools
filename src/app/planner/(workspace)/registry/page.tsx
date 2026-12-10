@@ -492,11 +492,11 @@ export default function RegistryPage() {
             </div>
 
             <div className="card" style={{ padding: '1.5rem', background: 'white', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Registry Value</div>
+              <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.12em' }}>Registry Value</div>
               <div style={{ fontSize: '1.75rem', fontWeight: 'bold', color: 'var(--text-primary)', marginTop: '0.25rem' }}>
                 ${totalRegistryValue.toLocaleString()}
               </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginTop: '1rem' }}>Gifts Received</div>
+              <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.12em', marginTop: '1rem' }}>Gifts Received</div>
               <div style={{ fontSize: '1.75rem', fontWeight: 'bold', color: 'var(--accent-primary)', marginTop: '0.25rem' }}>
                 {totalRegistryGiftsCount} / {items.length} Purchased
               </div>
@@ -521,6 +521,13 @@ export default function RegistryPage() {
                   </tr>
                 </thead>
                 <tbody>
+                  {items.length === 0 && (
+                    <tr>
+                      <td colSpan={6} style={{ padding: '2rem 0.5rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
+                        No gifts yet. Add the first item with the form below.
+                      </td>
+                    </tr>
+                  )}
                   {items.map(i => (
                     <tr key={i._id} style={{ borderBottom: '1px solid var(--neutral-gray)' }}>
                       <td style={{ padding: '0.75rem 0.5rem', fontWeight: 600 }}>{i.name}</td>

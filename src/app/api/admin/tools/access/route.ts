@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { getToolAccessMap, normalizeAccessMap, saveToolAccessMap } from "@/lib/tool-access";
+import {
+  getToolAccessMap,
+  getToolExportMap,
+  normalizeAccessMap,
+  saveToolAccessMap,
+  saveToolExportMap,
+} from "@/lib/tool-access";
+import { DEFAULT_EXPORT_RULE, normalizeExportMap } from "@/lib/tool-exports";
 import { tools } from "@/lib/tools";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +45,7 @@ export async function PATCH(request: Request) {
     const body = (await request.json().catch(() => ({}))) as {
       slug?: unknown;
       plans?: unknown;
+      exports?: unknown;
       reset?: unknown;
     };
     const slug = String(body.slug ?? "");
@@ -46,23 +54,43 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Unknown tool." }, { status: 404 });
     }
 
-    const map = await getToolAccessMap();
-
+    // Reset both rules for this tool: who can open it, and who can save.
     if (body.reset === true) {
-      delete map[slug];
-    } else {
-      if (!Array.isArray(body.plans)) {
-        return NextResponse.json({ error: "Send the plans that can open this tool." }, { status: 400 });
-      }
+      const access = await getToolAccessMap();
+      delete access[slug];
+      await saveToolAccessMap(access);
 
-      const plans = normalizeAccessMap({ [slug]: body.plans })[slug] ?? [];
-      if (body.plans.length > 0 && plans.length === 0) {
-        return NextResponse.json({ error: "Choose at least one valid plan." }, { status: 400 });
-      }
+      const exports = await getToolExportMap();
+      delete exports[slug];
+      await saveToolExportMap(exports);
 
-      // An empty list is deliberate: the tool is switched off for every plan.
-      map[slug] = plans;
+      return NextResponse.json({ slug, plans: null, exports: null });
     }
+
+    // Who can save the output (PDF, image, print).
+    if (body.exports !== undefined) {
+      if (!body.exports || typeof body.exports !== "object") {
+        return NextResponse.json({ error: "Send the saving rule to save." }, { status: 400 });
+      }
+
+      const exports = await getToolExportMap();
+      exports[slug] = normalizeExportMap({ [slug]: body.exports })[slug] ?? DEFAULT_EXPORT_RULE;
+      await saveToolExportMap(exports);
+      return NextResponse.json({ slug, exports: exports[slug] });
+    }
+
+    if (!Array.isArray(body.plans)) {
+      return NextResponse.json({ error: "Send the plans that can open this tool." }, { status: 400 });
+    }
+
+    const plans = normalizeAccessMap({ [slug]: body.plans })[slug] ?? [];
+    if (body.plans.length > 0 && plans.length === 0) {
+      return NextResponse.json({ error: "Choose at least one valid plan." }, { status: 400 });
+    }
+
+    const map = await getToolAccessMap();
+    // An empty list is deliberate: the tool is switched off for every plan.
+    map[slug] = plans;
 
     await saveToolAccessMap(map);
     return NextResponse.json({ slug, plans: map[slug] ?? null });

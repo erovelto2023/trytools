@@ -1,13 +1,7 @@
 import { NextResponse } from 'next/server';
-import clientPromise from '@/planner/lib/mongodb';
 import { getPlannerSession } from "@/planner/auth";
 import { ObjectId } from 'mongodb';
-
-const defaultEvents = [
-  { title: "Grand Ballroom Floral Mockup & Tasting", date: "2026-06-15", progress: 65 },
-  { title: "Final Dress Fitting & Suit Tailoring", date: "2026-06-28", progress: 40 },
-  { title: "Wedding Rehearsal & Bridal Dinner", date: "2026-07-10", progress: 85 }
-];
+import { plannerDb } from '@/planner/lib/db';
 
 export async function GET() {
   try {
@@ -16,17 +10,10 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
     const userId = session.user.id;
 
-    let events = await db.collection('events').find({ userId }).toArray();
-    if (events.length === 0) {
-      const seeded = defaultEvents.map(e => ({ ...e, userId, createdAt: new Date() }));
-      await db.collection('events').insertMany(seeded);
-      events = await db.collection('events').find({ userId }).toArray();
-    }
-    
+    const events = await db.collection('events').find({ userId }).toArray();
     return NextResponse.json(events);
   } catch (error) {
     console.error('Failed to fetch events:', error);
@@ -41,8 +28,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
     const userId = session.user.id;
 
     const body = await request.json();
@@ -69,8 +55,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
     const userId = session.user.id;
 
     const body = await request.json();
@@ -115,8 +100,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'ID required' }, { status: 400 });
     }
 
-    const client = await clientPromise;
-    const db = client.db('wedding-planner');
+    const db = await plannerDb();
 
     const result = await db.collection('events').deleteOne({
       _id: new ObjectId(id),

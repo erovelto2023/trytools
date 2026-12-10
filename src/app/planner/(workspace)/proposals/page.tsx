@@ -121,9 +121,16 @@ export default function ProposalsPage() {
       </div>
 
       {filteredProposals.length === 0 ? (
-        <p style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '2rem' }}>
-          {activeTab === 'active' ? 'No active proposals found.' : 'No archived proposals found.'}
-        </p>
+        <div className="card" style={{ padding: '3rem 1.5rem', textAlign: 'center' }}>
+          <p style={{ fontFamily: 'var(--font-serif)', fontSize: '1.2rem', marginBottom: '0.35rem' }}>
+            {activeTab === 'active' ? 'No active proposals yet' : 'No archived proposals'}
+          </p>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', maxWidth: '44ch', margin: '0 auto' }}>
+            {activeTab === 'active'
+              ? 'Create a proposal to send a client the plan, the price and the contract in one document.'
+              : 'Proposals you archive will stay here.'}
+          </p>
+        </div>
       ) : (
         <table className={styles.table}>
           <thead>

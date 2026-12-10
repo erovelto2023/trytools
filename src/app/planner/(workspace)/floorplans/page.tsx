@@ -642,8 +642,8 @@ export default function FloorPlansPage() {
         <div className="canvas-to-print" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           
           {/* NEW: Title for Floor Plan */}
-          <div style={{ fontFamily: 'var(--font-serif)', fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--accent-primary)', textAlign: 'center' }}>
-            WEDDING RECEPTION FLOOR PLAN
+          <div style={{ fontFamily: 'var(--font-serif)', fontSize: '1.2rem', fontWeight: 600, color: 'var(--text-primary)', textAlign: 'center' }}>
+            Wedding reception floor plan
           </div>
 
           <div 
@@ -716,6 +716,12 @@ export default function FloorPlansPage() {
                   {calculateDistance(rulerStart, rulerEnd)}
                 </text>
               </svg>
+            )}
+
+            {!currentLayout && (
+              <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                Choose a template on the left, or add a table from the object library.
+              </div>
             )}
 
             {currentLayout?.objects.map((obj) => (
@@ -807,11 +813,11 @@ export default function FloorPlansPage() {
       </div>
 
         {/* Sidebar 3: Right Panel (Guests OR Table Details) */}
-        <div className="no-print" style={{ width: '280px', display: showSidebars ? 'flex' : 'none', flexDirection: 'column', gap: '1rem' }}>
+        <div className="no-print" style={{ width: '280px', display: showSidebars ? 'flex' : 'none', flexDirection: 'column', gap: '1rem', alignSelf: 'flex-start' }}>
           
           {/* Item Details (Shows if selected) */}
           {selectedTable ? (
-            <div className="glass-card" style={{ padding: '1rem', background: 'white', flex: 1 }}>
+            <div className="glass-card" style={{ padding: '1rem', background: 'white' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '0.5rem' }}>
                 <input 
                   type="text" 
@@ -926,7 +932,7 @@ export default function FloorPlansPage() {
             </div>
           ) : (
             /* Unassigned Guests (Shows if no table selected) */
-            <div className="glass-card" style={{ padding: '1rem', background: 'white', flex: 1 }}>
+            <div className="glass-card" style={{ padding: '1rem', background: 'white' }}>
               <h3 style={{ fontFamily: 'var(--font-serif)', marginBottom: '0.5rem' }}>Unassigned Guests</h3>
               
               {/* NEW: CSV Import */}

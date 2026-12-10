@@ -43,15 +43,21 @@ function toSummary(doc: {
   };
 }
 
-export async function getPublishedPosts(limit = 24): Promise<PostSummary[]> {
+export async function getPublishedPosts(limit = 24, skip = 0): Promise<PostSummary[]> {
   return safeDb(async () => {
     const docs = await Post.find({ published: true })
       .sort({ createdAt: -1 })
+      .skip(skip)
       .limit(limit)
       .select("-content")
       .lean();
     return docs.map(toSummary);
   }, []);
+}
+
+/** How many posts are published, for the page controls. */
+export async function countPublishedPosts(): Promise<number> {
+  return safeDb(async () => Post.countDocuments({ published: true }), 0);
 }
 
 export async function getPostBySlug(slug: string): Promise<PostDetail | null> {
