@@ -7,12 +7,21 @@
 
 export type PictureMask = boolean[][];
 
+/** The square of the picture that holds the subject, as 0 to 1 fractions. */
+export type MaskCrop = { x: number; y: number; w: number; h: number };
+
 export type MaskResult = {
   mask: PictureMask;
+  /** The whole mask, before the crop is taken. */
+  plain: PictureMask;
+  /** The box around the subject, or null when the picture has no subject. */
+  subject: MaskCrop | null;
   /** The share of the picture that the subject covers, 0 to 1. */
   area: number;
   /** True when the picture had see-through pixels. */
   usedAlpha: boolean;
+  /** The part of the picture that the mask was cut from. */
+  crop: MaskCrop;
 };
 
 function channelDistance(
@@ -22,6 +31,30 @@ function channelDistance(
   other: { red: number; green: number; blue: number }
 ): number {
   return Math.hypot(red - other.red, green - other.green, blue - other.blue);
+}
+
+/** The box around every true cell, as 0 to 1 fractions of the square. */
+function subjectBox(mask: PictureMask, size: number): MaskCrop | null {
+  let minX = size;
+  let minY = size;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      if (!mask[y]![x]) continue;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+  }
+  if (maxX < minX) return null;
+  return {
+    x: minX / size,
+    y: minY / size,
+    w: (maxX - minX + 1) / size,
+    h: (maxY - minY + 1) / size,
+  };
 }
 
 /** The average colour of the outer edge of the picture. */
@@ -77,7 +110,12 @@ function fillHoles(mask: PictureMask, size: number): void {
 }
 
 /** Crop to the subject and keep the crop square, so the maze is not stretched. */
-function trimToSubject(mask: PictureMask): PictureMask {
+function trimToSubject(mask: PictureMask): {
+  mask: PictureMask;
+  left: number;
+  top: number;
+  size: number;
+} {
   const height = mask.length;
   const width = mask[0]?.length ?? 0;
   let minX = width;
@@ -93,24 +131,23 @@ function trimToSubject(mask: PictureMask): PictureMask {
       if (y > maxY) maxY = y;
     }
   }
-  if (maxX < minX || maxY < minY) return mask;
+  if (maxX < minX || maxY < minY) return { mask, left: 0, top: 0, size: width };
 
   const span = Math.max(maxX - minX + 1, maxY - minY + 1);
   const margin = Math.max(1, Math.round(span * 0.04));
-  const size = span + margin * 2;
-  const centreX = (minX + maxX) / 2;
-  const centreY = (minY + maxY) / 2;
-  const startX = Math.round(centreX - size / 2);
-  const startY = Math.round(centreY - size / 2);
+  /* The crop must stay inside the picture, or the page would show a gap. */
+  const size = Math.min(width, height, span + margin * 2);
+  const startX = Math.max(0, Math.min(width - size, Math.round((minX + maxX) / 2 - size / 2)));
+  const startY = Math.max(0, Math.min(height - size, Math.round((minY + maxY) / 2 - size / 2)));
 
-  return Array.from({ length: size }, (_, row) =>
-    Array.from({ length: size }, (_, col) => {
-      const x = startX + col;
-      const y = startY + row;
-      if (x < 0 || y < 0 || x >= width || y >= height) return false;
-      return mask[y]![x] === true;
-    })
-  );
+  return {
+    left: startX,
+    top: startY,
+    size,
+    mask: Array.from({ length: size }, (_, row) =>
+      Array.from({ length: size }, (_, col) => mask[startY + row]![startX + col] === true)
+    ),
+  };
 }
 
 /**
@@ -194,9 +231,18 @@ export function buildSubjectMask(
     for (let x = 0; x < size; x += 1) if (mask[y]![x]) area += 1;
   }
 
+  const trimmed = trimToSubject(mask);
   return {
-    mask: trimToSubject(mask),
+    mask: trimmed.mask,
+    plain: mask,
+    subject: subjectBox(mask, size),
     area: area / (size * size),
     usedAlpha: transparent,
+    crop: {
+      x: trimmed.left / size,
+      y: trimmed.top / size,
+      w: trimmed.size / size,
+      h: trimmed.size / size,
+    },
   };
 }

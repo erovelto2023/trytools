@@ -1,6 +1,11 @@
 import { safeDb } from "./mongodb";
 import { AdSettings, Advertisement, type AdSettingsDoc, type AdvertisementDoc } from "./models";
-import { startOfUtcDay, type AdDurationMonths, type AdPlacement } from "./ad-constants";
+import {
+  AD_PLACEMENTS,
+  startOfUtcDay,
+  type AdDurationMonths,
+  type AdPlacement,
+} from "./ad-constants";
 
 export const AD_SETTINGS_KEY = "advertising";
 
@@ -87,14 +92,18 @@ function toPublicAdvertisement(doc: AdvertisementDoc & { _id: unknown }): Public
   };
 }
 
+/** Ads that are paid, in date range, and use this placement or both placements. */
 function liveFilter(placement: "floating" | "inline") {
   const today = startOfUtcDay();
+  const placements: AdPlacement[] = AD_PLACEMENTS.filter(
+    (value) => value === placement || value === "both"
+  );
   return {
     active: true,
     paid: true,
     startDate: { $lte: today },
     endDate: { $gte: today },
-    placement: { $in: [placement, "both"] },
+    placement: { $in: placements },
   };
 }
 

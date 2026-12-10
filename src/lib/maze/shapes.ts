@@ -16,8 +16,17 @@ export type MazeShape = {
   holes?: ShapePart[];
 };
 
+/** The square of a picture that holds the subject, as 0 to 1 fractions. */
+export type ShapeCrop = { x: number; y: number; w: number; h: number };
+
 /** A higher-resolution mask, as made from an uploaded image. */
-export type ShapeSource = { id: string; label: string; mask?: boolean[][] };
+export type ShapeSource = {
+  id: string;
+  label: string;
+  mask?: boolean[][];
+  /** The part of the picture that the mask was cut from. */
+  crop?: ShapeCrop;
+};
 
 const circle = (cx: number, cy: number, r: number): ShapePart => ({
   kind: "ellipse",

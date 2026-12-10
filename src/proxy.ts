@@ -9,7 +9,8 @@ function secret() {
   );
 }
 
-export async function middleware(request: NextRequest) {
+/** Sends signed-out users to the login page before a protected page loads. */
+export async function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const loginUrl = new URL("/login", request.url);
   loginUrl.searchParams.set("next", request.nextUrl.pathname);

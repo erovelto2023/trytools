@@ -112,6 +112,11 @@ export type MazeArt = {
   /** 0.3 to 1. */
   opacity: number;
   tone?: MazeWallTone;
+  /**
+   * The square of the picture that holds the subject, as 0 to 1 fractions. The
+   * page puts this square under the maze, so the walls follow the subject.
+   */
+  crop?: { x: number; y: number; w: number; h: number };
 };
 
 export type MazePageSettings = {
@@ -1187,20 +1192,58 @@ export function drawMazePage(
   context.fillStyle = tone.bg;
   context.fillRect(0, 0, width, height);
 
+  /* Measure the heading first, so the picture can sit under the maze box. */
+  const title = settings.title.trim();
+  const subtitle = settings.subtitle.trim();
+  const instructions = settings.instructions.trim();
+  const instructionLines = instructions
+    ? wrapInches(context, instructions, 9, width - 1.3, 2)
+    : [];
+  const instructionTop = height - 0.42 - (instructionLines.length - 1) * 0.16;
+
+  const titleSize = title ? fittedSize(context, title, width - 1.1) : 0;
+  const titleBaseline = 0.72 + titleSize / 72;
+  const subtitleLines = subtitle ? wrapInches(context, subtitle, 11, width - 1.2, 1) : [];
+  const subtitleBaseline = titleBaseline + (title ? 0.16 : 0) + 11 / 72;
+  let cursor = 0.72;
+  if (title) cursor += titleSize / 72 + 0.16;
+  if (subtitle) cursor += 0.26;
+  cursor += 0.12;
+
+  const top = cursor;
+  const bottom = height - (instructionLines.length > 0 ? 0.62 : 0.3);
+  const side = Math.max(2, Math.min(width - 1.2, bottom - top - 0.55));
+  const left = (width - side) / 2;
+  const mazeTop = top + Math.max(0, (bottom - top - side) / 2);
+
   if (settings.art) {
-    const source = settings.art.image as HTMLImageElement;
+    const art = settings.art;
+    const source = art.image as HTMLImageElement;
     const imageWidth = source.naturalWidth || source.width || width;
     const imageHeight = source.naturalHeight || source.height || height;
-    const scale = Math.max(width / imageWidth, height / imageHeight);
     context.save();
-    context.globalAlpha = Math.min(1, Math.max(0.05, settings.art.opacity));
-    context.drawImage(
-      settings.art.image,
-      (width - imageWidth * scale) / 2,
-      (height - imageHeight * scale) / 2,
-      imageWidth * scale,
-      imageHeight * scale
-    );
+    context.globalAlpha = Math.min(1, Math.max(0.05, art.opacity));
+    const crop = art.crop;
+    if (crop && crop.w > 0 && crop.h > 0) {
+      /* The subject of the picture sits under the maze box, so the walls follow it. */
+      const scale = side / (crop.w * imageWidth);
+      context.drawImage(
+        art.image,
+        left - crop.x * imageWidth * scale,
+        mazeTop - crop.y * imageHeight * scale,
+        imageWidth * scale,
+        imageHeight * scale
+      );
+    } else {
+      const scale = Math.max(width / imageWidth, height / imageHeight);
+      context.drawImage(
+        art.image,
+        (width - imageWidth * scale) / 2,
+        (height - imageHeight * scale) / 2,
+        imageWidth * scale,
+        imageHeight * scale
+      );
+    }
     context.restore();
 
     /* Soft white fades keep the heading and the note readable on any picture. */
@@ -1216,34 +1259,16 @@ export function drawMazePage(
     context.fillRect(0, height - 0.9, width, 0.9);
   }
 
-  let cursor = 0.72;
-  const title = settings.title.trim();
   if (title) {
-    const size = fittedSize(context, title, width - 1.1);
+    fittedSize(context, title, width - 1.1);
     context.fillStyle = tone.ink;
-    drawText(context, title, width / 2, cursor + size / 72);
-    cursor += size / 72 + 0.16;
+    drawText(context, title, width / 2, titleBaseline);
   }
-  const subtitle = settings.subtitle.trim();
   if (subtitle) {
     setFont(context, 11);
     context.fillStyle = tone.muted;
-    drawText(context, wrapInches(context, subtitle, 11, width - 1.2, 1)[0] ?? "", width / 2, cursor + 11 / 72);
-    cursor += 0.26;
+    drawText(context, subtitleLines[0] ?? "", width / 2, subtitleBaseline);
   }
-  cursor += 0.12;
-
-  const instructions = settings.instructions.trim();
-  const instructionLines = instructions
-    ? wrapInches(context, instructions, 9, width - 1.3, 2)
-    : [];
-  const instructionTop = height - 0.42 - (instructionLines.length - 1) * 0.16;
-
-  const top = cursor;
-  const bottom = height - (instructionLines.length > 0 ? 0.62 : 0.3);
-  const side = Math.max(2, Math.min(width - 1.2, bottom - top - 0.55));
-  const left = (width - side) / 2;
-  const mazeTop = top + Math.max(0, (bottom - top - side) / 2);
 
   drawAnyMaze(
     context,

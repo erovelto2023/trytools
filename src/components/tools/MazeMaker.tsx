@@ -156,7 +156,9 @@ export default function MazeMaker() {
       wallColor,
       wallScale: wallThickness / 100,
       borderScale: borderThickness / 100,
-      art: art ? { image: art.image, opacity: artOpacity / 100 } : undefined,
+      art: art
+        ? { image: art.image, opacity: artOpacity / 100, crop: customShape?.crop }
+        : undefined,
     }),
     [
       paper,
@@ -169,6 +171,7 @@ export default function MazeMaker() {
       wallRender,
       art,
       artOpacity,
+      customShape,
       wallColor,
       wallThickness,
       borderThickness,
@@ -206,7 +209,7 @@ export default function MazeMaker() {
     setError("");
   }
 
-  /** Read a picture and find its silhouette. */
+  /** Read a picture, find its silhouette, and note the part of the picture it fills. */
   function maskFromBitmap(bitmap: ImageBitmap, strength: number) {
     const size = 96;
     const canvas = document.createElement("canvas");
@@ -215,40 +218,81 @@ export default function MazeMaker() {
     const context = canvas.getContext("2d");
     if (!context) throw new Error("no canvas");
 
-    /* A photo is cropped to fill the square, so its own edge sets the background.
-       A cut-out is fitted inside the square, so its whole shape stays in frame. */
-    const draw = (contain: boolean) => {
-      const scale = contain
-        ? Math.min(size / bitmap.width, size / bitmap.height)
-        : Math.max(size / bitmap.width, size / bitmap.height);
-      const width = Math.max(1, Math.round(bitmap.width * scale));
-      const height = Math.max(1, Math.round(bitmap.height * scale));
-      context.clearRect(0, 0, size, size);
-      context.drawImage(
-        bitmap,
-        Math.round((size - width) / 2),
-        Math.round((size - height) / 2),
-        width,
-        height
-      );
-    };
+    const read = () => context.getImageData(0, 0, size, size).data;
+    const clamp = (value: number, min: number, max: number) =>
+      Math.min(max, Math.max(min, value));
 
-    draw(false);
-    let pixels = context.getImageData(0, 0, size, size).data;
+    /* Squeeze the whole picture into the square, so the subject is found wherever
+       it sits. The stretch only shapes the mask; the page never shows it. */
+    context.clearRect(0, 0, size, size);
+    context.drawImage(bitmap, 0, 0, size, size);
+    let pixels = read();
+
     let transparent = false;
-    for (let y = 1; y < size - 1 && !transparent; y += 1) {
-      for (let x = 1; x < size - 1; x += 1) {
-        if (pixels[(y * size + x) * 4 + 3]! < 250) {
-          transparent = true;
-          break;
-        }
+    for (let index = 3; index < pixels.length; index += 4) {
+      if (pixels[index]! < 250) {
+        transparent = true;
+        break;
       }
     }
+
     if (transparent) {
-      draw(true);
-      pixels = context.getImageData(0, 0, size, size).data;
+      /* A cut-out is fitted inside the square, so its whole shape stays in frame. */
+      const scale = Math.min(size / bitmap.width, size / bitmap.height);
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+      const x = Math.round((size - width) / 2);
+      const y = Math.round((size - height) / 2);
+      context.clearRect(0, 0, size, size);
+      context.drawImage(bitmap, x, y, width, height);
+      pixels = read();
+      const result = buildSubjectMask(pixels, size, strength, true);
+      const left = clamp((result.crop.x * size - x) / width, 0, 1);
+      const top = clamp((result.crop.y * size - y) / height, 0, 1);
+      return {
+        mask: result.mask,
+        area: result.area,
+        crop: {
+          x: left,
+          y: top,
+          w: Math.min(1 - left, (result.crop.w * size) / width),
+          h: Math.min(1 - top, (result.crop.h * size) / height),
+        },
+      };
     }
-    return buildSubjectMask(pixels, size, strength, transparent);
+
+    const result = buildSubjectMask(pixels, size, strength, false);
+    const subject = result.subject;
+    if (!subject) {
+      return { mask: result.mask, area: result.area, crop: { x: 0, y: 0, w: 1, h: 1 } };
+    }
+
+    /* A square crop that holds all of the subject and stays inside the picture. */
+    const subjectWidth = subject.w * bitmap.width;
+    const subjectHeight = subject.h * bitmap.height;
+    const side = Math.min(
+      Math.min(bitmap.width, bitmap.height),
+      Math.max(subjectWidth, subjectHeight) * 1.08
+    );
+    const left = clamp(subject.x * bitmap.width + subjectWidth / 2 - side / 2, 0, bitmap.width - side);
+    const top = clamp(subject.y * bitmap.height + subjectHeight / 2 - side / 2, 0, bitmap.height - side);
+    const crop = {
+      x: left / bitmap.width,
+      y: top / bitmap.height,
+      w: side / bitmap.width,
+      h: side / bitmap.height,
+    };
+
+    /* Read the mask inside the crop, so it sits on the picture on the page. */
+    const mask = Array.from({ length: size }, (_, row) =>
+      Array.from({ length: size }, (_, col) => {
+        const y = Math.min(size - 1, Math.floor((crop.y + ((row + 0.5) / size) * crop.h) * size));
+        const x = Math.min(size - 1, Math.floor((crop.x + ((col + 0.5) / size) * crop.w) * size));
+        return result.plain[y]![x] === true;
+      })
+    );
+
+    return { mask, area: result.area, crop };
   }
 
   function pictureName(file: File): string {
@@ -288,12 +332,12 @@ export default function MazeMaker() {
   useEffect(() => {
     if (!picture) return;
     try {
-      const { mask, area } = maskFromBitmap(picture.bitmap, pictureStrength);
+      const { mask, area, crop } = maskFromBitmap(picture.bitmap, pictureStrength);
       if (mask.flat().filter(Boolean).length < 60) {
         setError("That picture has no clear subject. Use a picture where the subject fills more of the frame.");
         return;
       }
-      setCustomShape({ id: "custom", label: picture.name, mask });
+      setCustomShape({ id: "custom", label: picture.name, mask, crop });
       setKind("shape");
       setPictureArea(area);
       setError("");
