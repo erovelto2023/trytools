@@ -1,5 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async rewrites() {
+    /* The built studio lives in public/studio, so its index page answers at /studio. */
+    return [
+      { source: "/studio", destination: "/studio/index.html" },
+      { source: "/studio/", destination: "/studio/index.html" },
+    ];
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "**" },

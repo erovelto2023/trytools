@@ -14,6 +14,10 @@ type Status = "checking" | "up" | "down";
 export function AppFrame({ app, steps }: { app: ConnectedApp; steps: ReactNode }) {
   const [status, setStatus] = useState<Status>("checking");
   const url = `${app.origin}${app.framePath}`;
+  /* A path such as /studio is served by this site, so it needs no domain name. */
+  const address = app.origin.startsWith("/")
+    ? "this site"
+    : app.origin.replace(/^https?:\/\//, "");
 
   const check = useCallback(async () => {
     setStatus("checking");
@@ -44,7 +48,7 @@ export function AppFrame({ app, steps }: { app: ConnectedApp; steps: ReactNode }
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
           <p className="flex items-center gap-2 text-[12px] text-slate-300">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            Connected to {app.name} at {app.origin.replace(/^https?:\/\//, "")}
+            Connected to {app.name} at {address}
           </p>
           <a
             href={app.origin}
@@ -75,7 +79,7 @@ export function AppFrame({ app, steps }: { app: ConnectedApp; steps: ReactNode }
         </div>
         {status === "checking" ? (
           <span className="inline-flex items-center gap-2 text-[13px] text-slate-500">
-            <Loader2 className="h-4 w-4 animate-spin" /> Checking {app.origin.replace(/^https?:\/\//, "")}
+            <Loader2 className="h-4 w-4 animate-spin" /> Checking {address}
           </span>
         ) : (
           <div className="flex flex-wrap gap-2">

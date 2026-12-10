@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/studio-site.mjs",
     "build": "next build",
+    "studio:site": "node scripts/studio-site.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "db": "node scripts/dev-db.mjs",

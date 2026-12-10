@@ -24,14 +24,15 @@ export type ConnectedApp = {
 export const adventureStudio: ConnectedApp = {
   id: "adventure-game-studio",
   name: "Quest Forge",
-  // Vite binds loopback as localhost (IPv6), so 127.0.0.1 does not answer there.
-  origin: process.env.NEXT_PUBLIC_STUDIO_URL || "http://localhost:5199",
-  healthPath: "/",
-  framePath: "/",
+  // The site serves the built studio at /studio on the same domain. Set
+  // NEXT_PUBLIC_STUDIO_URL=http://localhost:5199 to load a studio you are editing.
+  origin: process.env.NEXT_PUBLIC_STUDIO_URL || "/studio",
+  healthPath: "",
+  framePath: "",
   sourcePath: "apps/adventure-game-studio",
   startCommand: "npm run dev",
   summary:
-    "Quest Forge is its own Vite + React app, kept as a full copy in apps/adventure-game-studio. It renders in this page from that project, so edits there show up here without a rebuild or a second copy.",
+    "Quest Forge is its own Vite + React app, kept in apps/adventure-game-studio. This site serves its build at /studio, so the whole studio runs here — no second server and no extra port.",
 };
 
 export const clickCampaigns: ConnectedApp = {

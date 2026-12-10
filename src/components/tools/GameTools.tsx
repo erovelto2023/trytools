@@ -9,18 +9,18 @@ export function AdventureGameStudio() {
       app={adventureStudio}
       steps={
         <>
-          <AppStep title="1. Start the studio.">
-            Run <AppCode>npm run dev</AppCode> inside{" "}
-            <span className="font-medium">{adventureStudio.sourcePath}</span>. It serves the studio on
-            port 5199.
+          <AppStep title="1. The studio runs on this site.">
+            This site serves the studio build at <AppCode>/studio</AppCode>, so no other server has to
+            be running.
           </AppStep>
-          <AppStep title="2. Come back here.">
-            This page connects to <AppCode>http://localhost:5199</AppCode> and loads the studio you
-            are editing — no build or copy step.
+          <AppStep title="2. To edit the studio,">
+            run <AppCode>npm run dev</AppCode> inside{" "}
+            <span className="font-medium">{adventureStudio.sourcePath}</span>, set{" "}
+            <AppCode>NEXT_PUBLIC_STUDIO_URL=http://localhost:5199</AppCode>, and reload this page.
           </AppStep>
-          <AppStep title="3. For a production build,">
-            run <AppCode>npm run build</AppCode> and <AppCode>npm run preview</AppCode> in the same
-            folder; the connection address stays the same.
+          <AppStep title="3. To deploy,">
+            run <AppCode>npm run build</AppCode>. It builds the studio and copies it into{" "}
+            <AppCode>public/studio</AppCode>.
           </AppStep>
         </>
       }
