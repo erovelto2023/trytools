@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import SiteChrome from "@/components/SiteChrome";
 import { getCurrentUser } from "@/lib/auth";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
@@ -49,9 +50,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       {/* Browser extensions (e.g. ColorZilla) inject attributes on <body>; React reports
           those as hydration mismatches. This only suppresses that element's attributes. */}
       <body className="flex min-h-screen flex-col bg-white" suppressHydrationWarning>
-        <Header user={user} />
-        <main className="flex-1">{children}</main>
-        <Footer />
+        <SiteChrome header={<Header user={user} />} footer={<Footer />}>
+          {children}
+        </SiteChrome>
       </body>
     </html>
   );

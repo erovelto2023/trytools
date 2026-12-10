@@ -9,9 +9,11 @@ import { plans, type PlanId } from "@/lib/plans";
 export default function RegisterForm({
   plan = null,
   checkoutUrl = null,
+  next = null,
 }: {
   plan?: PlanId | null;
   checkoutUrl?: string | null;
+  next?: string | null;
 }) {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -51,7 +53,7 @@ export default function RegisterForm({
         return;
       }
 
-      router.push(plan ? "/pricing" : "/dashboard");
+      router.push(next ?? (plan ? "/pricing" : "/dashboard"));
       router.refresh();
     } catch {
       setError("Network error. Check your connection and try again.");

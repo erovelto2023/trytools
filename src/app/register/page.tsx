@@ -11,15 +11,17 @@ export const metadata: Metadata = { title: "Create your account" };
 export default async function RegisterPage({
   searchParams,
 }: {
-  searchParams: Promise<{ plan?: string }>;
+  searchParams: Promise<{ plan?: string; next?: string }>;
 }) {
-  const { plan: planParam } = await searchParams;
+  const { plan: planParam, next } = await searchParams;
   const plan: PlanId | null = isPlanId(planParam) && planParam !== "free" ? planParam : null;
+  const destination = next?.startsWith("/") ? next : null;
 
   const user = await getCurrentUser();
-  if (user) redirect(plan ? "/pricing" : "/dashboard");
+  if (user) redirect(destination ?? (plan ? "/pricing" : "/dashboard"));
 
   const url = plan ? checkoutUrl(plan) : null;
+  const signInHref = `/login?next=${encodeURIComponent(destination ?? (plan ? "/pricing" : "/dashboard"))}`;
 
   return (
     <AuthShell
@@ -32,13 +34,13 @@ export default async function RegisterPage({
       footer={
         <>
           Already have an account?{" "}
-          <Link href={`/login?next=${encodeURIComponent(plan ? "/pricing" : "/dashboard")}`} className="font-semibold text-brand-600 hover:underline">
+          <Link href={signInHref} className="font-semibold text-brand-600 hover:underline">
             Sign in
           </Link>
         </>
       }
     >
-      <RegisterForm plan={plan} checkoutUrl={url} />
+      <RegisterForm plan={plan} checkoutUrl={url} next={destination} />
     </AuthShell>
   );
 }

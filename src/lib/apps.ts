@@ -47,18 +47,4 @@ export const clickCampaigns: ConnectedApp = {
     "ClickCampaigns is its own Express server, kept as a full copy in apps/clickcampaigns, with generation going through OpenRouter so it runs on a hosted server with no local models. This page connects to the server it runs; the site itself has no second copy.",
 };
 
-export const weddingPlanner: ConnectedApp = {
-  id: "wedding-planner",
-  name: "AURA Wedding Planner",
-  // The planner is a Next.js app with its own database and its own sign-in.
-  // Set NEXT_PUBLIC_WEDDING_URL to the address it runs on.
-  origin: process.env.NEXT_PUBLIC_WEDDING_URL || "http://127.0.0.1:3200",
-  healthPath: "/login",
-  framePath: "",
-  sourcePath: "apps/wedding-planner",
-  startCommand: "npm run dev",
-  summary:
-    "AURA Wedding Planner is its own Next.js app, kept in apps/wedding-planner, with its own MongoDB data and its own sign-in. This page connects to the server that runs from that folder; the planner is not folded into this site.",
-};
-
-export const connectedApps = [adventureStudio, clickCampaigns, weddingPlanner];
+export const connectedApps = [adventureStudio, clickCampaigns];

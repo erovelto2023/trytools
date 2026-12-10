@@ -13,8 +13,7 @@
     "seed": "node --env-file=.env.local scripts/seed.mjs",
     "studio": "npm --prefix apps/adventure-game-studio run dev",
     "studio:build": "npm --prefix apps/adventure-game-studio run build",
-    "campaigns": "npm --prefix apps/clickcampaigns start",
-    "wedding": "npm --prefix apps/wedding-planner run dev"
+    "campaigns": "npm --prefix apps/clickcampaigns start"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
@@ -22,6 +21,7 @@
     "jspdf": "^3.0.4",
     "lucide-react": "^0.468.0",
     "mongoose": "^8.9.2",
+    "mongodb": "^7.2.0",
     "next": "^16.5.1",
     "qrcode": "^1.5.4",
     "react": "^19.0.0",
