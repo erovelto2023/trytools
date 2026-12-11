@@ -26,8 +26,8 @@ export function SavedPlans({
         <div>
           <h2 className="text-base font-semibold text-slate-900">Saved plans</h2>
           <p className="mt-1 max-w-lg text-[12.5px] leading-6 text-slate-500">
-            Saved in this browser only. Your browser can remove this data when you clear site data,
-            or when you use another device.
+            Saved to your account. Sign in on another device to open the same plans. Sign-in is
+            needed before anything is stored.
           </p>
         </div>
         <button type="button" onClick={onNew} className="btn-secondary h-9 px-3 text-xs">

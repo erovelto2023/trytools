@@ -296,7 +296,7 @@ export function ItemEditor({
             value={item.notes}
             onChange={(event) => onPatch({ notes: event.target.value.slice(0, 20_000) })}
             rows={3}
-            placeholder="Your own notes. Private and stored in this browser."
+            placeholder="Your own notes. Private and saved to your account."
             className="field mt-1 w-full"
           />
           <span className="mt-1 block text-[11px] text-slate-400">

@@ -9,17 +9,24 @@ function isJournal(value: unknown): value is Journal {
   return Array.isArray(journal.readings) && Array.isArray(journal.spreads);
 }
 
+export function readJournal(value: unknown): Journal {
+  if (!isJournal(value)) return EMPTY_JOURNAL;
+  return {
+    readings: value.readings,
+    spreads: value.spreads,
+    lastBackupAt: typeof value.lastBackupAt === "string" ? value.lastBackupAt : "",
+  };
+}
+
 export function loadJournal(): Journal {
   if (typeof window === "undefined") return EMPTY_JOURNAL;
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return EMPTY_JOURNAL;
-    const parsed: unknown = JSON.parse(raw);
-    if (!isJournal(parsed)) return EMPTY_JOURNAL;
+    const parsed = readJournal(JSON.parse(raw));
     return {
-      readings: parsed.readings,
-      spreads: parsed.spreads,
-      lastBackupAt: parsed.lastBackupAt ?? window.localStorage.getItem(BACKUP_KEY) ?? "",
+      ...parsed,
+      lastBackupAt: parsed.lastBackupAt || window.localStorage.getItem(BACKUP_KEY) || "",
     };
   } catch {
     return EMPTY_JOURNAL;

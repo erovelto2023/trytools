@@ -406,7 +406,7 @@ export function MaterialEditor({
           Allergies and sensitivities
         </summary>
         <p className="mt-1 text-[11.5px] leading-5 text-slate-500">
-          A private note for you. It stays in this browser. Record only what you choose to write.
+          A private note for you. It saves to your account. Record only what you choose to write.
         </p>
         <div className="mt-2">
           <Textarea

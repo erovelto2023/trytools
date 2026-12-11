@@ -299,8 +299,8 @@ export function PlanView({
       <section className="card mt-6 p-5 sm:p-7 print:hidden">
         <h2 className="text-base font-semibold text-slate-900">Afterward</h2>
         <p className="mt-1 text-[12.5px] leading-6 text-slate-500">
-          A journal entry is optional. It is saved only when you press the button, and it stays on
-          this device.
+          A journal entry is optional. It is saved only when you press the button, and it saves to
+          your account.
         </p>
 
         <div className="mt-3 flex flex-wrap gap-1.5">
@@ -337,7 +337,7 @@ export function PlanView({
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button type="button" onClick={onSave} className="btn-primary h-9 px-3 text-xs">
-            <Save className="h-3.5 w-3.5" /> Save privately on this device
+            <Save className="h-3.5 w-3.5" /> Save to my account
           </button>
           {plan.journal && (
             <button

@@ -722,7 +722,7 @@ export const tools: Tool[] = [
     description:
       "Plan a simple ritual around your intention, your time, and the current or chosen moon phase.",
     about:
-      "Make a ritual plan in under two minutes. Choose an intention, a moon phase, and 5, 10, 20 or 30 minutes. The planner builds an editable checklist that fits your time, your supplies and your movement needs. Every step can be checked, skipped, edited, added or reordered, and the “make this easier” controls give you a shorter, flame-free, no-supplies or seated-friendly version. Moon-phase meanings are suggestions you can ignore, and the tool makes no claim about outcomes. Your plan and journal stay in this browser, no account is required, and you can print a plan or export it as a text file.",
+      "Make a ritual plan in under two minutes. Choose an intention, a moon phase, and 5, 10, 20 or 30 minutes. The planner builds an editable checklist that fits your time, your supplies and your movement needs. Every step can be checked, skipped, edited, added or reordered, and the “make this easier” controls give you a shorter, flame-free, no-supplies or seated-friendly version. Moon-phase meanings are suggestions you can ignore, and the tool makes no claim about outcomes. Your plan and journal save to your free account after sign-in, and nothing is stored for a guest. You can print a plan or export it as a text file.",
     category: "Planner",
     icon: "MoonStar",
     keywords: [
@@ -745,7 +745,7 @@ export const tools: Tool[] = [
     description:
       "Build a Wheel of the Year calendar with dates you choose, preparation tasks and .ics export.",
     about:
-      "Start from the common eight-observance Wheel or a blank calendar, then make it yours. Rename, add, remove and reorder observances. Set each date as fixed, astronomical, seasonal or custom, and see the date basis on every entry. Choose a hemisphere or set your own dates, and keep your manual dates when the year changes. Add preparation tasks with due dates and time estimates, use optional no-cost ideas, and keep private notes. Export an .ics calendar, a CSV task list or a print view. No account and no location access are required, and your calendar stays in this browser.",
+      "Start from the common eight-observance Wheel or a blank calendar, then make it yours. Rename, add, remove and reorder observances. Set each date as fixed, astronomical, seasonal or custom, and see the date basis on every entry. Choose a hemisphere or set your own dates, and keep your manual dates when the year changes. Add preparation tasks with due dates and time estimates, use optional no-cost ideas, and keep private notes. Export an .ics calendar, a CSV task list or a print view. A free account is required to save, and nothing is stored for a guest. Location access is not used, and your calendar saves to your account.",
     category: "Planner",
     icon: "CalendarDays",
     keywords: [
@@ -771,7 +771,7 @@ export const tools: Tool[] = [
     description:
       "Keep notes, rituals and references in a private notebook, with a clear label for where each note came from.",
     about:
-      "A private notebook for notes, rituals, journal entries and references. Mark each entry as personal experience, tradition or teaching, a cited source, or unclassified, and add your own labels. Split one entry into sections when it mixes source notes, quotations and your own reflection, then label each section. Store source details once and link them to entries. Search titles, text, tags and reference details, then filter by type, provenance or tag. Everything stays in this browser with no account and no cloud sync. Export a JSON backup or a Markdown archive, preview a backup before you import it, print one entry, or delete any entry or all local data.",
+      "A private notebook for notes, rituals, journal entries and references. Mark each entry as personal experience, tradition or teaching, a cited source, or unclassified, and add your own labels. Split one entry into sections when it mixes source notes, quotations and your own reflection, then label each section. Store source details once and link them to entries. Search titles, text, tags and reference details, then filter by type, provenance or tag. Everything saves to your free account after sign-in, and nothing is stored for a guest. Export a JSON backup or a Markdown archive, preview a backup before you import it, print one entry, or delete any entry or all saved data.",
     category: "Planner",
     icon: "NotebookPen",
     keywords: [
@@ -795,7 +795,7 @@ export const tools: Tool[] = [
     description:
       "Keep spiritual associations, sources, personal notes, substitutions, allergies and cautions in separate fields.",
     about:
-      "A private reference notebook for herbs, plants, incense, resins, essential oils and blends. Each entry keeps spiritual associations, cultural or historical notes, personal experience and health or safety notes apart, so a symbolic meaning is never shown as a health claim. Safety notes are your notes, with an optional source, a scope and a review date, and a clear label that TryTools does not assess them. Record allergies and sensitivities, substitutions such as no material, smoke-free or fragrance-free options, and the sources you used. Search names, notes, cautions, tags and sources, then filter by category, caution note, allergy note, alternative or source type. Everything stays in this browser with no account and no cloud sync. Export a JSON backup or a Markdown archive, preview a backup before import, print one entry, save it as a PDF, or delete any entry or all local data.",
+      "A private reference notebook for herbs, plants, incense, resins, essential oils and blends. Each entry keeps spiritual associations, cultural or historical notes, personal experience and health or safety notes apart, so a symbolic meaning is never shown as a health claim. Safety notes are your notes, with an optional source, a scope and a review date, and a clear label that TryTools does not assess them. Record allergies and sensitivities, substitutions such as no material, smoke-free or fragrance-free options, and the sources you used. Search names, notes, cautions, tags and sources, then filter by category, caution note, allergy note, alternative or source type. Everything saves to your free account after sign-in, and nothing is stored for a guest. Export a JSON backup or a Markdown archive, preview a backup before import, print one entry, save it as a PDF, or delete any entry or all saved data.",
     category: "Planner",
     icon: "Leaf",
     keywords: [
@@ -821,7 +821,7 @@ export const tools: Tool[] = [
     description:
       "Log a spread, question, cards and your own interpretation, then return later to reflect on what you notice.",
     about:
-      "A private tarot journal for readings and reflection. Record the date, deck, question or theme, and a spread. Use a neutral one-card or three-card template, or build your own positions and save them as a reusable spread. For each position, add a card name with upright, reversed, not used or a custom orientation, your keywords and your own interpretation. A reference meaning from a guidebook stays in a separate field with a source note, so it is never shown as your words. Add an overall reflection, tags and a follow-up date, then write a later reflection that is kept apart from the original entry. Search questions, notes, cards, decks and tags, filter by date, card-free options, deck, spread or reflection status, and show card counts only when you ask for them; counts describe saved entries and do not predict anything. Everything stays in this browser with no account and no cloud sync. Export a JSON backup or a Markdown archive, preview a backup before import, print one reading, save it as a PDF, duplicate or archive a reading, or delete one reading or all local data.",
+      "A private tarot journal for readings and reflection. Record the date, deck, question or theme, and a spread. Use a neutral one-card or three-card template, or build your own positions and save them as a reusable spread. For each position, add a card name with upright, reversed, not used or a custom orientation, your keywords and your own interpretation. A reference meaning from a guidebook stays in a separate field with a source note, so it is never shown as your words. Add an overall reflection, tags and a follow-up date, then write a later reflection that is kept apart from the original entry. Search questions, notes, cards, decks and tags, filter by date, card-free options, deck, spread or reflection status, and show card counts only when you ask for them; counts describe saved entries and do not predict anything. Everything saves to your free account after sign-in, and nothing is stored for a guest. Export a JSON backup or a Markdown archive, preview a backup before import, print one reading, save it as a PDF, duplicate or archive a reading, or delete one reading or all saved data.",
     category: "Planner",
     icon: "Sparkles",
     keywords: [
@@ -844,7 +844,7 @@ export const tools: Tool[] = [
     description:
       "Create a simple practice that fits your time, space, budget, mobility and available supplies.",
     about:
-      "A rule-based ritual planner for real life. Choose a theme or write a short intention, then set the time you have, the setting, your budget, the supplies you already own, your movement, and sensory and privacy needs. The builder uses a small set of transparent templates, not AI, and always offers a no-material path. Every step is editable, skippable and replaceable, and you can move steps, change the minutes or add your own. One-click adjustments rebuild the plan for shorter time, fewer steps, no supplies, seated use, quiet, fragrance-free or no open flame. The plan shows why constraints shaped it, warns when your edits run past the time budget without blocking you, and keeps an optional reflection. Nothing here asks you to burn, ingest or apply a substance, and no outcome is promised. Everything stays in this browser with no account and no cloud sync. Save plans locally, duplicate them, save a blank template, print one plan, save it as a PDF, export a JSON backup or a Markdown copy, or delete one plan or all saved plans.",
+      "A rule-based ritual planner for real life. Choose a theme or write a short intention, then set the time you have, the setting, your budget, the supplies you already own, your movement, and sensory and privacy needs. The builder uses a small set of transparent templates, not AI, and always offers a no-material path. Every step is editable, skippable and replaceable, and you can move steps, change the minutes or add your own. One-click adjustments rebuild the plan for shorter time, fewer steps, no supplies, seated use, quiet, fragrance-free or no open flame. The plan shows why constraints shaped it, warns when your edits run past the time budget without blocking you, and keeps an optional reflection. Nothing here asks you to burn, ingest or apply a substance, and no outcome is promised. Everything saves to your free account after sign-in, and nothing is stored for a guest. Save plans, duplicate them, save a blank template, print one plan, save it as a PDF, export a JSON backup or a Markdown copy, or delete one plan or all saved plans.",
     category: "Planner",
     icon: "Wand2",
     keywords: [
@@ -868,7 +868,7 @@ export const tools: Tool[] = [
     description:
       "Track the tools and supplies you already have, where they are, and what may need attention.",
     about:
-      "A private organizer for the ritual and practice items you already own. Add an item with a category, an optional variant, a quantity count or a simple status, a storage location, a condition label, tags, an intended use in your own words and optional notes. Use the starter categories or add your own, and use a review date as a reminder. Search by name, notes, tags, location or meaning, then filter by category, quantity status, condition or storage location and sort by name, recent change, low status or location. The dashboard gives organizational counts only. Plan with what I have builds a checklist for an activity, season or personal plan from items already in the inventory, with set-aside and done marks, and it never subtracts a quantity automatically. There are no product recommendations, affiliate links, required supplies, safety assessments or built-in meanings. Everything stays in this browser with no account and no cloud sync. Export a complete JSON backup, a CSV file for a spreadsheet or a Markdown list, print a filtered list or a checklist, save either as a PDF, import a backup after a preview with merge, skip or duplicate choices, and delete one item or all local data.",
+      "A private organizer for the ritual and practice items you already own. Add an item with a category, an optional variant, a quantity count or a simple status, a storage location, a condition label, tags, an intended use in your own words and optional notes. Use the starter categories or add your own, and use a review date as a reminder. Search by name, notes, tags, location or meaning, then filter by category, quantity status, condition or storage location and sort by name, recent change, low status or location. The dashboard gives organizational counts only. Plan with what I have builds a checklist for an activity, season or personal plan from items already in the inventory, with set-aside and done marks, and it never subtracts a quantity automatically. There are no product recommendations, affiliate links, required supplies, safety assessments or built-in meanings. Everything saves to your free account after sign-in, and nothing is stored for a guest. Export a complete JSON backup, a CSV file for a spreadsheet or a Markdown list, print a filtered list or a checklist, save either as a PDF, import a backup after a preview with merge, skip or duplicate choices, and delete one item or all saved data.",
     category: "Planner",
     icon: "Boxes",
     keywords: [
@@ -1146,6 +1146,27 @@ export function relatedTools(tool: Tool, limit = 3): Tool[] {
 
 export function popularTools(): Tool[] {
   return tools.filter((tool) => tool.popular && tool.status !== "retired");
+}
+
+/**
+ * A fresh mix for the home page. Popular tools come first, then other active
+ * tools fill the rest, so the suggestion row changes on each visit.
+ */
+export function suggestedTools(limit = 8): Tool[] {
+  const mix = (list: Tool[]) => {
+    const copy = [...list];
+    for (let index = copy.length - 1; index > 0; index -= 1) {
+      const swap = Math.floor(Math.random() * (index + 1));
+      [copy[index], copy[swap]] = [copy[swap], copy[index]];
+    }
+    return copy;
+  };
+
+  const active = tools.filter((tool) => tool.status !== "retired");
+  const preferred = mix(active.filter((tool) => tool.popular));
+  const seen = new Set(preferred.map((tool) => tool.slug));
+  const rest = mix(active.filter((tool) => !seen.has(tool.slug)));
+  return [...preferred, ...rest].slice(0, limit);
 }
 
 export type ToolSort = "az" | "popular";

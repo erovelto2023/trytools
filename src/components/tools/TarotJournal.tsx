@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   CalendarDays,
   Download,
@@ -43,9 +43,11 @@ import {
   downloadText,
   loadJournal,
   markBackup,
-  saveJournal,
+  readJournal,
   storageBytes,
 } from "@/lib/tarot/storage";
+import { useAccountSave } from "@/lib/use-account-save";
+import { AccountSaveBar } from "./AccountSaveBar";
 import { ReadingEditor } from "./tarot/ReadingEditor";
 
 type View = "welcome" | "library" | "editor" | "spreads" | "data";
@@ -66,42 +68,43 @@ const EMPTY_FILTERS: Filters = {
 type ImportPreview = { backup: ParsedBackup; name: string; bytes: number };
 
 export default function TarotJournal() {
-  const [journal, setJournal] = useState<Journal>(EMPTY_JOURNAL);
-  const [ready, setReady] = useState(false);
+  const {
+    store: journal,
+    setStore: setJournal,
+    signedIn,
+    loading,
+    status,
+    error,
+    saveNow,
+    clearRemote,
+  } = useAccountSave<Journal>({
+    slug: "tarot-journal",
+    empty: EMPTY_JOURNAL,
+    parse: readJournal,
+    hasData: (value) => value.readings.length > 0,
+    legacyLoad: loadJournal,
+    clearLegacy: clearJournal,
+  });
   const [view, setView] = useState<View>("welcome");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
-  const [savedAt, setSavedAt] = useState("");
-  const [storageNotice, setStorageNotice] = useState("");
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [importMode, setImportMode] = useState<ImportMode>("merge");
   const [importMessage, setImportMessage] = useState("");
   const [importError, setImportError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    setJournal(loadJournal());
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    const timer = window.setTimeout(() => {
-      setStorageNotice(saveJournal(journal));
-      setSavedAt(new Date().toLocaleTimeString());
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [journal, ready]);
-
   const editing = editingId ? journal.readings.find((reading) => reading.id === editingId) ?? null : null;
   const visible = filterReadings(journal.readings, filters);
   const archivedCount = journal.readings.filter((reading) => reading.archived).length;
   const counts = filters.showCounts ? cardCounts(visible) : [];
-  const bytes = ready ? storageBytes(journal) : 0;
+  const bytes = storageBytes(journal);
   const sizeWarning =
     bytes > 3.5 * 1024 * 1024
-      ? "Browser storage is nearly full. Export a backup and remove readings you no longer need."
+      ? "Your saved data is large. Export a backup and remove readings or shorten long notes."
       : "";
+  const savedLabel =
+    status === "saving" ? "Saving to your account…" : status === "saved" ? "Saved to your account" : "";
 
   function openReading(id: string) {
     setEditingId(id);
@@ -135,7 +138,7 @@ export default function TarotJournal() {
   function deleteEditing() {
     if (!editing) return;
     const label = editing.questionOrTheme || "this reading";
-    if (!window.confirm(`Delete “${label}”? Its cards, interpretations and reflections are removed from this browser.`)) {
+    if (!window.confirm(`Delete “${label}”? Its cards, interpretations and reflections are removed from your account.`)) {
       return;
     }
     setJournal((previous) => ({
@@ -226,16 +229,16 @@ export default function TarotJournal() {
   function clearAll() {
     if (
       !window.confirm(
-        "Delete all journal data in this browser? Every reading, reflection and custom spread is removed. This cannot be undone without a backup."
+        "Delete all journal data in your account? Every reading, reflection and custom spread is removed. This cannot be undone without a backup."
       )
     ) {
       return;
     }
     clearJournal();
+    void clearRemote();
     setJournal(EMPTY_JOURNAL);
     setEditingId(null);
     setView("library");
-    setSavedAt("");
   }
 
   function navButton(target: View, label: string, icon: React.ReactNode) {
@@ -305,9 +308,21 @@ export default function TarotJournal() {
     );
   }
 
+  if (loading) {
+    return (
+      <div>
+        <AccountSaveBar slug="tarot-journal" toolName="Tarot Reflection Journal" status={status} error={error} />
+        <div className="card p-8 text-center">
+          <p className="text-sm text-slate-500">Loading your saved data…</p>
+        </div>
+      </div>
+    );
+  }
+
   if (view === "welcome") {
     return (
       <div>
+        <AccountSaveBar slug="tarot-journal" toolName="Tarot Reflection Journal" status={status} error={error} />
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
           <span className="chip">Planner</span>
           <span className="chip">New</span>
@@ -328,10 +343,10 @@ export default function TarotJournal() {
             </p>
           </div>
           <div className="card p-4">
-            <h2 className="text-[12.5px] font-semibold text-slate-800">Private in this browser</h2>
+            <h2 className="text-[12.5px] font-semibold text-slate-800">Saved to your account</h2>
             <p className="mt-1 text-[11.5px] leading-5 text-slate-500">
-              Questions and reflections stay in this browser unless you export them. No account, no cloud
-              sync and no analytics of your text.
+              Questions and reflections are saved to your account, so they load on another device. Nothing
+              is saved before you sign in, and your text is not sent to analytics.
             </p>
           </div>
         </div>
@@ -367,8 +382,8 @@ export default function TarotJournal() {
         </div>
         {renderImportPanel()}
         <p className="mt-5 text-[11px] leading-5 text-slate-400">
-          <ShieldCheck className="mr-1 inline h-3 w-3" /> Browser storage is not encrypted and can be lost
-          when you clear site data. Export a backup when your journal matters.
+          <ShieldCheck className="mr-1 inline h-3 w-3" /> An account is needed before anything is saved.
+          Export a backup when your journal matters.
         </p>
       </div>
     );
@@ -377,9 +392,10 @@ export default function TarotJournal() {
   if (view === "editor" && editing) {
     return (
       <div>
+        <AccountSaveBar slug="tarot-journal" toolName="Tarot Reflection Journal" status={status} error={error} />
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-[11.5px] text-slate-500">
-            Your readings stay in this browser. The journal does not predict outcomes.
+            Your readings are saved to your account. The journal does not predict outcomes.
           </p>
           <div className="flex gap-2">
             {navButton("library", "Journal", <CalendarDays className="h-3.5 w-3.5" />)}
@@ -390,13 +406,17 @@ export default function TarotJournal() {
         <ReadingEditor
           reading={editing}
           spreads={journal.spreads}
-          savedLabel={savedAt ? `Saved in this browser · ${savedAt}` : ""}
+          savedLabel={savedLabel}
           onPatch={patchEditing}
           onBack={() => setView("library")}
           onSave={() => {
-            const message = saveJournal(journal);
-            setStorageNotice(message);
-            setSavedAt(new Date().toLocaleTimeString());
+            if (!signedIn) {
+              window.alert("Sign in to save. Nothing has been saved yet.");
+              return;
+            }
+            void saveNow().then((saved) => {
+              if (!saved) window.alert("Could not save to your account. Check your connection.");
+            });
           }}
           onDuplicate={duplicateEditing}
           onArchive={toggleArchive}
@@ -409,6 +429,7 @@ export default function TarotJournal() {
 
   return (
     <div>
+      <AccountSaveBar slug="tarot-journal" toolName="Tarot Reflection Journal" status={status} error={error} />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">Tarot Reflection Journal</h1>
@@ -696,9 +717,9 @@ export default function TarotJournal() {
             <div className="card p-4">
               <h2 className="text-[13px] font-semibold text-slate-800">Backup and privacy</h2>
               <p className="mt-1 text-[11.5px] leading-5 text-slate-500">
-                Readings, questions and reflections are stored in this browser. They are not sent to
-                TryTools, analytics or AI services. Browser storage is not encrypted and can be cleared
-                by your browser or lost with the device.
+                Readings, questions and reflections are stored in your account. The server keeps them so
+                they load on any device. They are not sent to analytics or AI services. Sign-in is needed
+                before anything is saved.
               </p>
               <dl className="mt-3 grid grid-cols-2 gap-2 text-[11.5px] text-slate-600">
                 <div>
@@ -710,7 +731,7 @@ export default function TarotJournal() {
                   <dd>{journal.spreads.length}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-400">Storage used</dt>
+                  <dt className="text-slate-400">Saved data size</dt>
                   <dd>{Math.round(bytes / 1024)} KB</dd>
                 </div>
                 <div>
@@ -761,7 +782,7 @@ export default function TarotJournal() {
                   onClick={clearAll}
                   className="text-[11.5px] font-medium text-rose-700 hover:underline"
                 >
-                  Delete all local journal data
+                  Delete all journal data
                 </button>
               </div>
             </div>
@@ -770,8 +791,8 @@ export default function TarotJournal() {
       ) : null}
 
       <p className="mt-4 text-[11px] leading-5 text-slate-400">
-        <ShieldCheck className="mr-1 inline h-3 w-3" /> No account and no cloud sync. Private text is not
-        sent to analytics. Card interpretations vary and are not a certainty. {storageNotice}
+        <ShieldCheck className="mr-1 inline h-3 w-3" /> Saved to your account, not to analytics. Card
+        interpretations vary and are not a certainty. Sign-in is needed before any data is saved.
       </p>
     </div>
   );

@@ -252,7 +252,7 @@ export function ChecklistEditor({
             value={checklist.note}
             onChange={(event) => onPatch({ note: event.target.value.slice(0, 20_000) })}
             rows={2}
-            placeholder="Optional. Stored in this browser."
+            placeholder="Optional. Saved to your account."
             className="field mt-1 w-full"
           />
         </label>

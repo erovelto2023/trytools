@@ -674,8 +674,7 @@ export function EntryEditor({
 
       <section className="mt-4 rounded-xl bg-slate-50 p-3 print:hidden">
         <p className="text-[11px] leading-5 text-slate-500">
-          Saved in this browser only. Browser storage is not encrypted and can be cleared by your
-          browser. Export a backup to keep a copy.
+          Saved to your account after sign-in. Export a backup to keep your own copy.
         </p>
       </section>
 

@@ -3,32 +3,38 @@ import { EMPTY_INVENTORY, readCategory, readChecklist, readItem, type Inventory 
 const KEY = "trytools-altar-inventory-v1";
 const BACKUP_KEY = "trytools-altar-inventory-last-backup";
 
+export function readInventoryStore(value: unknown): Inventory {
+  if (!value || typeof value !== "object") return EMPTY_INVENTORY;
+  const data = value as Record<string, unknown>;
+  const items = Array.isArray(data.items)
+    ? (data.items.map(readItem).filter(Boolean) as Inventory["items"])
+    : [];
+  const categories = Array.isArray(data.categories)
+    ? (data.categories.map(readCategory).filter(Boolean) as Inventory["categories"])
+    : EMPTY_INVENTORY.categories;
+  const ids = new Set(items.map((item) => item.id));
+  const checklists = Array.isArray(data.checklists)
+    ? (data.checklists
+        .map((checklist) => readChecklist(checklist, ids))
+        .filter(Boolean) as Inventory["checklists"])
+    : [];
+  return {
+    items,
+    categories: categories.length ? categories : EMPTY_INVENTORY.categories,
+    checklists,
+    lastBackupAt: typeof data.lastBackupAt === "string" ? data.lastBackupAt : "",
+  };
+}
+
 export function loadInventory(): Inventory {
   if (typeof window === "undefined") return EMPTY_INVENTORY;
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return { ...EMPTY_INVENTORY, lastBackupAt: window.localStorage.getItem(BACKUP_KEY) ?? "" };
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return EMPTY_INVENTORY;
-    const data = parsed as Record<string, unknown>;
-    const items = Array.isArray(data.items)
-      ? (data.items.map(readItem).filter(Boolean) as Inventory["items"])
-      : [];
-    const categories = Array.isArray(data.categories)
-      ? (data.categories.map(readCategory).filter(Boolean) as Inventory["categories"])
-      : EMPTY_INVENTORY.categories;
-    const ids = new Set(items.map((item) => item.id));
-    const checklists = Array.isArray(data.checklists)
-      ? (data.checklists
-          .map((checklist) => readChecklist(checklist, ids))
-          .filter(Boolean) as Inventory["checklists"])
-      : [];
+    const parsed = readInventoryStore(JSON.parse(raw));
     return {
-      items,
-      categories: categories.length ? categories : EMPTY_INVENTORY.categories,
-      checklists,
-      lastBackupAt:
-        typeof data.lastBackupAt === "string" ? data.lastBackupAt : window.localStorage.getItem(BACKUP_KEY) ?? "",
+      ...parsed,
+      lastBackupAt: parsed.lastBackupAt || window.localStorage.getItem(BACKUP_KEY) || "",
     };
   } catch {
     return EMPTY_INVENTORY;

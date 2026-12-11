@@ -64,7 +64,7 @@ export function SetupForm({
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200 ring-inset">
-          <Moon className="h-3.5 w-3.5" aria-hidden="true" /> Stays in this browser
+          <Moon className="h-3.5 w-3.5" aria-hidden="true" /> Saved to your account
         </span>
       </div>
 
@@ -264,7 +264,7 @@ export function SetupForm({
         >
           Reset choices
         </button>
-        <p className="text-[12px] text-slate-400">No account needed.</p>
+        <p className="text-[12px] text-slate-400">Sign in to save this plan to your account.</p>
       </div>
     </form>
   );

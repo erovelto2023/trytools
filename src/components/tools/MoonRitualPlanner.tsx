@@ -12,7 +12,9 @@ import {
   type PlanInput,
   type RitualPlan,
 } from "@/lib/moon/ritual";
-import { clearPlans, downloadPlan, duplicatePlan, loadPlans, removePlan, savePlan } from "@/lib/moon/storage";
+import { clearPlans, downloadPlan, duplicatePlan, loadPlans, readPlans } from "@/lib/moon/storage";
+import { useAccountSave } from "@/lib/use-account-save";
+import { AccountSaveBar } from "./AccountSaveBar";
 import { SetupForm } from "./moon/SetupForm";
 import { PlanView } from "./moon/PlanView";
 import { SavedPlans } from "./moon/SavedPlans";
@@ -20,18 +22,29 @@ import { SavedPlans } from "./moon/SavedPlans";
 type View = "setup" | "plan" | "saved";
 
 export default function MoonRitualPlanner() {
+  const {
+    store: saved,
+    setStore: setSaved,
+    signedIn,
+    loading,
+    status,
+    error,
+    clearRemote,
+  } = useAccountSave<RitualPlan[]>({
+    slug: "moon-ritual-planner",
+    empty: [],
+    parse: readPlans,
+    hasData: (plans) => plans.length > 0,
+    legacyLoad: loadPlans,
+    clearLegacy: clearPlans,
+  });
   const [input, setInput] = useState<PlanInput>(DEFAULT_INPUT);
   const [plan, setPlan] = useState<RitualPlan | null>(null);
   const [view, setView] = useState<View>("setup");
-  const [saved, setSaved] = useState<RitualPlan[]>([]);
   const [currentPhase, setCurrentPhase] = useState<PhaseId | null>(null);
   const [phaseError, setPhaseError] = useState(false);
   const [notice, setNotice] = useState("");
   const pickedPhase = useRef(false);
-
-  useEffect(() => {
-    setSaved(loadPlans());
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -66,8 +79,16 @@ export default function MoonRitualPlanner() {
 
   function persist() {
     if (!plan) return;
-    setSaved(savePlan(plan));
-    setNotice("Saved privately on this device.");
+    if (!signedIn) {
+      setNotice("Sign in to save. Nothing has been saved yet.");
+      return;
+    }
+    setSaved((previous) => {
+      const index = previous.findIndex((item) => item.id === plan.id);
+      if (index === -1) return [plan, ...previous];
+      return previous.map((item) => (item.id === plan.id ? plan : item));
+    });
+    setNotice("Saved to your account.");
   }
 
   function easier(kind: "shorter" | "supplies" | "flame" | "seated") {
@@ -99,29 +120,60 @@ export default function MoonRitualPlanner() {
   }
 
   function duplicate(next: RitualPlan) {
-    setSaved(savePlan(duplicatePlan(next)));
-    setNotice("A copy is saved.");
+    if (!signedIn) {
+      setNotice("Sign in to save. Nothing has been saved yet.");
+      return;
+    }
+    setSaved((previous) => [duplicatePlan(next), ...previous]);
+    setNotice("A copy is saved to your account.");
   }
 
   function deleteSaved(next: RitualPlan) {
     if (!window.confirm(`Delete “${next.title}”? This cannot be undone.`)) return;
-    setSaved(removePlan(next.id));
+    setSaved((previous) => previous.filter((item) => item.id !== next.id));
   }
 
   function clearAll() {
-    if (!window.confirm("Delete every saved plan and journal on this device? This cannot be undone."))
+    if (!signedIn) {
+      setNotice("Sign in to save. Nothing has been saved yet.");
       return;
-    setSaved(clearPlans());
+    }
+    if (!window.confirm("Delete every saved plan and journal in your account? This cannot be undone."))
+      return;
+    setSaved([]);
+    void clearRemote();
     setNotice("All saved data is deleted.");
+  }
+
+  if (loading) {
+    return (
+      <div>
+        <AccountSaveBar
+          slug="moon-ritual-planner"
+          toolName="Moon Ritual Planner"
+          status={status}
+          error={error}
+        />
+        <div className="card p-8 text-center">
+          <p className="text-sm text-slate-500">Loading your saved data…</p>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div>
+      <AccountSaveBar
+        slug="moon-ritual-planner"
+        toolName="Moon Ritual Planner"
+        status={status}
+        error={error}
+      />
       <header className="card p-5 sm:p-7 print:hidden">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
             <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-brand-600 uppercase">
-              <Moon className="h-3.5 w-3.5" aria-hidden="true" /> Reflection · browser-only planner
+              <Moon className="h-3.5 w-3.5" aria-hidden="true" /> Reflection · saved to your account
             </p>
             <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
               Make a moon ritual that fits your life.
@@ -132,16 +184,14 @@ export default function MoonRitualPlanner() {
             </p>
             <p className="mt-2 text-[12px] leading-5 text-slate-500">
               Moon-phase meanings vary. Use the suggestions as a starting point, or make the plan
-              your own. Your plan and journal stay in this browser, and no account is required.
+              your own. Your plan and journal are saved to your account. Sign in before you save;
+              nothing is stored while you are a guest.
             </p>
           </div>
 
           <button
             type="button"
-            onClick={() => {
-              setSaved(loadPlans());
-              setView("saved");
-            }}
+            onClick={() => setView("saved")}
             className="btn-secondary h-9 px-3 text-xs"
           >
             <BookMarked className="h-3.5 w-3.5" /> Saved plans

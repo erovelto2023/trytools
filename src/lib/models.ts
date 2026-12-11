@@ -1126,6 +1126,29 @@ const ReelSignalProjectSchema = new Schema<ReelSignalProjectDoc>(
 
 ReelSignalProjectSchema.index({ userEmail: 1, updatedAt: -1 });
 
+export type ToolSaveDoc = {
+  userId: string;
+  slug: string;
+  /** One JSON document per user and tool. The tool validates it on load. */
+  data: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const ToolSaveSchema = new Schema<ToolSaveDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    slug: { type: String, required: true, maxlength: 60 },
+    data: { type: Schema.Types.Mixed, required: true },
+  },
+  { timestamps: true }
+);
+
+ToolSaveSchema.index({ userId: 1, slug: 1 }, { unique: true });
+
+export const ToolSave: Model<ToolSaveDoc> =
+  (models.ToolSave as Model<ToolSaveDoc>) || model<ToolSaveDoc>("ToolSave", ToolSaveSchema);
+
 export const ReelSignalProject: Model<ReelSignalProjectDoc> =
   (models.ReelSignalProject as Model<ReelSignalProjectDoc>) ||
   model<ReelSignalProjectDoc>("ReelSignalProject", ReelSignalProjectSchema);

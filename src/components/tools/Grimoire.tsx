@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   Archive,
   BookMarked,
@@ -48,9 +48,11 @@ import {
   downloadText,
   loadLibrary,
   markBackup,
-  saveLibrary,
+  readLibrary,
   storageBytes,
 } from "@/lib/grimoire/storage";
+import { useAccountSave } from "@/lib/use-account-save";
+import { AccountSaveBar } from "./AccountSaveBar";
 import { EntryEditor } from "./grimoire/EntryEditor";
 
 type View = "welcome" | "library" | "editor" | "references" | "data";
@@ -67,13 +69,26 @@ const EMPTY_FILTERS: Filters = {
 type ImportPreview = { backup: ParsedBackup; name: string; bytes: number };
 
 export default function Grimoire() {
-  const [library, setLibrary] = useState<GrimoireLibrary>(EMPTY_LIBRARY);
-  const [ready, setReady] = useState(false);
+  const {
+    store: library,
+    setStore: setLibrary,
+    signedIn,
+    loading,
+    status,
+    error,
+    saveNow: saveToAccount,
+    clearRemote,
+  } = useAccountSave<GrimoireLibrary>({
+    slug: "grimoire",
+    empty: EMPTY_LIBRARY,
+    parse: readLibrary,
+    hasData: (value) => value.entries.length > 0 || value.references.length > 0,
+    legacyLoad: loadLibrary,
+    clearLegacy: clearLibrary,
+  });
   const [view, setView] = useState<View>("welcome");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
-  const [savedAt, setSavedAt] = useState("");
-  const [storageNotice, setStorageNotice] = useState("");
   const [refDraft, setRefDraft] = useState<Reference | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [importMode, setImportMode] = useState<ImportMode>("merge");
@@ -81,29 +96,14 @@ export default function Grimoire() {
   const [importError, setImportError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    setLibrary(loadLibrary());
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    const timer = window.setTimeout(() => {
-      const message = saveLibrary(library);
-      setStorageNotice(message);
-      setSavedAt(new Date().toLocaleTimeString());
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [library, ready]);
-
   const editing = editingId ? library.entries.find((entry) => entry.id === editingId) ?? null : null;
   const tags = allTags(library.entries);
   const visible = filterEntries(library.entries, library.references, filters);
   const archivedCount = library.entries.filter((entry) => entry.archived).length;
-  const bytes = ready ? storageBytes(library) : 0;
+  const bytes = storageBytes(library);
   const sizeWarning =
     bytes > 3.5 * 1024 * 1024
-      ? "Browser storage is nearly full. Export a backup and remove entries you no longer need."
+      ? "Your saved data is large. Export a backup and remove entries or shorten long notes."
       : "";
 
   function openEntry(id: string) {
@@ -127,10 +127,12 @@ export default function Grimoire() {
     }));
   }
 
-  function saveNow() {
-    const message = saveLibrary(library);
-    setStorageNotice(message);
-    setSavedAt(new Date().toLocaleTimeString());
+  async function saveEntry() {
+    if (!signedIn) {
+      window.alert("Sign in to save. Nothing has been saved to an account yet.");
+      return;
+    }
+    await saveToAccount();
   }
 
   function deleteEntry(entry: Entry) {
@@ -220,11 +222,12 @@ export default function Grimoire() {
   function clearAll() {
     if (
       !window.confirm(
-        "Delete every entry, section, reference and tag in this browser? This cannot be undone. Export a backup first if you need one."
+        "Delete every entry, section, reference and tag in your account? This cannot be undone. Export a backup first if you need one."
       )
     )
       return;
     clearLibrary();
+    void clearRemote();
     setLibrary(EMPTY_LIBRARY);
     setEditingId(null);
     setFilters(EMPTY_FILTERS);
@@ -235,13 +238,25 @@ export default function Grimoire() {
     ? preview.backup.entries.filter((entry) => library.entries.some((item) => item.id === entry.id)).length
     : 0;
 
+  if (loading) {
+    return (
+      <div className="pb-8">
+        <AccountSaveBar slug="grimoire" toolName="Grimoire" status={status} error={error} />
+        <div className="card p-8 text-center">
+          <p className="text-sm text-slate-500">Loading your saved data…</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="pb-8">
+      <AccountSaveBar slug="grimoire" toolName="Grimoire" status={status} error={error} />
       <header className="card p-5 sm:p-7 print:hidden">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="max-w-2xl">
             <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-brand-600 uppercase">
-              <BookMarked className="h-3.5 w-3.5" aria-hidden="true" /> Private notebook · browser-only
+              <BookMarked className="h-3.5 w-3.5" aria-hidden="true" /> Private notebook · saved to your account
             </p>
             <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
               Keep your practice and your sources together.
@@ -251,8 +266,8 @@ export default function Grimoire() {
               experience, a tradition, or a cited source.
             </p>
             <p className="mt-2 text-[11.5px] leading-5 text-slate-500">
-              Your entries stay in this browser. No account, no cloud sync. Provenance labels record
-              your attribution. They do not verify a claim or a source.
+              Your entries are saved to your account after you sign in. Nothing is stored before that.
+              Provenance labels record your attribution. They do not verify a claim or a source.
             </p>
           </div>
           {view !== "welcome" && (
@@ -282,7 +297,7 @@ export default function Grimoire() {
             <h2 className="text-lg font-semibold tracking-tight text-slate-900">Your private Grimoire</h2>
             <p className="mt-2 max-w-xl text-[13px] leading-6 text-slate-600">
               Keep notes, rituals and references organized. Mark what comes from your experience, a
-              tradition, or a source. Nothing is sent to TryTools.
+              tradition, or a source. Saved to your account, not sent to analytics.
             </p>
 
             <div className="mt-4 grid gap-2 sm:grid-cols-3">
@@ -300,8 +315,8 @@ export default function Grimoire() {
             {library.entries.length > 0 && (
               <p className="mt-4 rounded-xl bg-brand-50 px-3 py-2 text-[12px] text-brand-800">
                 You have {library.entries.length} entr{library.entries.length === 1 ? "y" : "ies"} and{" "}
-                {library.references.length} reference{library.references.length === 1 ? "" : "s"} in this
-                browser.
+                {library.references.length} reference{library.references.length === 1 ? "" : "s"} in your
+                account.
               </p>
             )}
 
@@ -318,7 +333,7 @@ export default function Grimoire() {
               </button>
             </div>
             <p className="mt-3 text-[11.5px] text-slate-400">
-              Your entries are stored in this browser. No account required.
+              Your entries are saved to your account. Sign in before anything is stored.
             </p>
           </section>
         )}
@@ -540,7 +555,7 @@ export default function Grimoire() {
             customProvenance={library.customProvenance}
             onChange={changeEntry}
             onBack={() => setView("library")}
-            onSave={saveNow}
+            onSave={() => void saveEntry()}
             onDuplicate={() => {
               const copy = duplicateEntry(editing);
               setLibrary((previous) => ({ ...previous, entries: [copy, ...previous.entries] }));
@@ -550,7 +565,15 @@ export default function Grimoire() {
             onDelete={() => deleteEntry(editing)}
             onCreateReference={createReference}
             onAddCustomProvenance={addCustomProvenance}
-            savedLabel={storageNotice || (savedAt ? `Saved in this browser · ${savedAt}` : "Saving…")}
+            savedLabel={
+              status === "saving"
+                ? "Saving to your account…"
+                : status === "saved"
+                  ? "Saved to your account"
+                  : status === "guest"
+                    ? "Not saved. Sign in to save."
+                    : ""
+            }
           />
         )}
 
@@ -752,15 +775,15 @@ export default function Grimoire() {
             <div className="card mt-3 p-5">
               <h2 className="text-[14px] font-semibold text-slate-900">Backup and privacy</h2>
               <p className="mt-1 text-[11.5px] leading-5 text-slate-500">
-                Everything is in this browser. Browser storage is not encrypted and can be cleared by
-                your browser or lost with the device. Export a copy you can keep.
+                Everything is saved to your account after you sign in. The server keeps it so it loads
+                on another device. Nothing is saved before you sign in. Export a copy you can keep.
               </p>
 
               <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
                   ["Entries", String(library.entries.length)],
                   ["References", String(library.references.length)],
-                  ["Storage used", `${Math.max(1, Math.round(bytes / 1024))} KB`],
+                  ["Saved data size", `${Math.max(1, Math.round(bytes / 1024))} KB`],
                   ["Last backup", library.lastBackupAt ? formatDay(library.lastBackupAt) : "Never"],
                 ].map(([label, value]) => (
                   <div key={label} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
@@ -891,7 +914,7 @@ export default function Grimoire() {
                   onClick={clearAll}
                   className="text-[11.5px] font-medium text-rose-700 hover:underline"
                 >
-                  Delete all local Grimoire data
+                  Delete all saved Grimoire data
                 </button>
               </div>
             </div>
@@ -900,9 +923,9 @@ export default function Grimoire() {
       </div>
 
       <p className="mt-4 text-[11px] leading-5 text-slate-400 print:hidden">
-        <ShieldCheck className="mr-1 inline h-3 w-3" /> No account and no cloud sync. Private text is
-        not sent to analytics. Labels record your attribution and do not verify a claim.
-        {storageNotice ? ` ${storageNotice}` : ""}
+        <ShieldCheck className="mr-1 inline h-3 w-3" /> Saved to your account, not to analytics.
+        Sign-in is needed before any data is saved. Labels record your attribution and do not verify a
+        claim.
       </p>
 
       <style>{`@media print { header, footer { display: none !important; } }`}</style>

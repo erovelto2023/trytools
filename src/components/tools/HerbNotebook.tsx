@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   Download,
   FileDown,
@@ -43,10 +43,12 @@ import {
   downloadText,
   loadNotebook,
   markBackup,
-  saveNotebook,
+  readNotebook,
   storageBytes,
   unusedSourceCount,
 } from "@/lib/herbs/storage";
+import { useAccountSave } from "@/lib/use-account-save";
+import { AccountSaveBar } from "./AccountSaveBar";
 import { MaterialEditor } from "./herbs/MaterialEditor";
 
 type View = "welcome" | "library" | "editor" | "sources" | "data";
@@ -65,13 +67,26 @@ const EMPTY_FILTERS: Filters = {
 type ImportPreview = { backup: ParsedBackup; name: string; bytes: number };
 
 export default function HerbNotebook() {
-  const [notebook, setNotebook] = useState<Notebook>(EMPTY_NOTEBOOK);
-  const [ready, setReady] = useState(false);
+  const {
+    store: notebook,
+    setStore: setNotebook,
+    signedIn,
+    loading,
+    status,
+    error,
+    saveNow,
+    clearRemote,
+  } = useAccountSave<Notebook>({
+    slug: "herb-notebook",
+    empty: EMPTY_NOTEBOOK,
+    parse: readNotebook,
+    hasData: (value) => value.entries.length > 0 || value.sources.length > 0,
+    legacyLoad: loadNotebook,
+    clearLegacy: clearNotebook,
+  });
   const [view, setView] = useState<View>("welcome");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
-  const [savedAt, setSavedAt] = useState("");
-  const [storageNotice, setStorageNotice] = useState("");
   const [sourceDraft, setSourceDraft] = useState<Source | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [importMode, setImportMode] = useState<ImportMode>("merge");
@@ -79,28 +94,14 @@ export default function HerbNotebook() {
   const [importError, setImportError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    setNotebook(loadNotebook());
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    const timer = window.setTimeout(() => {
-      setStorageNotice(saveNotebook(notebook));
-      setSavedAt(new Date().toLocaleTimeString());
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [notebook, ready]);
-
   const editing = editingId ? notebook.entries.find((entry) => entry.id === editingId) ?? null : null;
   const visible = filterEntries(notebook.entries, notebook.sources, filters);
   const archivedCount = notebook.entries.filter((entry) => entry.archived).length;
   const tags = allTags(notebook.entries);
-  const bytes = ready ? storageBytes(notebook) : 0;
+  const bytes = storageBytes(notebook);
   const sizeWarning =
     bytes > 3.5 * 1024 * 1024
-      ? "Browser storage is nearly full. Export a backup and remove entries you no longer need."
+      ? "Your saved data is large. Export a backup and remove entries or shorten long notes."
       : "";
 
   function openEntry(id: string) {
@@ -128,7 +129,7 @@ export default function HerbNotebook() {
   function deleteEditing() {
     if (!editing) return;
     const name = editing.commonName || "this untitled entry";
-    if (!window.confirm(`Delete “${name}”? This removes its notes and cautions from this browser.`)) return;
+    if (!window.confirm(`Delete “${name}”? This removes its notes and cautions from your account.`)) return;
     setNotebook((previous) => ({
       ...previous,
       entries: previous.entries.filter((entry) => entry.id !== editing.id),
@@ -228,15 +229,15 @@ export default function HerbNotebook() {
   function clearAll() {
     if (
       !window.confirm(
-        "Delete all notebook data in this browser? This removes every entry, caution note, allergy note and source. It cannot be undone without a backup."
+        "Delete all notebook data in your account? This removes every entry, caution note, allergy note and source. It cannot be undone without a backup."
       )
     )
       return;
     clearNotebook();
+    void clearRemote();
     setNotebook(EMPTY_NOTEBOOK);
     setEditingId(null);
     setView("library");
-    setSavedAt("");
   }
 
   function navButton(target: View, label: string, icon: React.ReactNode) {
@@ -247,9 +248,21 @@ export default function HerbNotebook() {
     );
   }
 
+  if (loading) {
+    return (
+      <div>
+        <AccountSaveBar slug="herb-notebook" toolName="Herb and Incense Notebook" status={status} error={error} />
+        <div className="card p-8 text-center">
+          <p className="text-sm text-slate-500">Loading your saved data…</p>
+        </div>
+      </div>
+    );
+  }
+
   if (view === "welcome") {
     return (
       <div>
+        <AccountSaveBar slug="herb-notebook" toolName="Herb and Incense Notebook" status={status} error={error} />
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
           <span className="chip">Planner</span>
           <span className="chip">New</span>
@@ -273,10 +286,10 @@ export default function HerbNotebook() {
             </p>
           </div>
           <div className="card p-4">
-            <h2 className="text-[12.5px] font-semibold text-slate-800">Private in this browser</h2>
+            <h2 className="text-[12.5px] font-semibold text-slate-800">Saved to your account</h2>
             <p className="mt-1 text-[11.5px] leading-5 text-slate-500">
-              Entries stay in this browser unless you export them. There is no account, no cloud sync
-              and no analytics of your notes.
+              Entries save to your account, so they load on any device. Sign-in is needed before anything
+              is saved, and your notes are not sent to analytics.
             </p>
           </div>
         </div>
@@ -310,8 +323,8 @@ export default function HerbNotebook() {
         </div>
         {renderImportPanel()}
         <p className="mt-5 text-[11px] leading-5 text-slate-400">
-          <ShieldCheck className="mr-1 inline h-3 w-3" /> Browser storage is not encrypted and can be
-          lost when you clear site data. Export a backup when your notes matter.
+          <ShieldCheck className="mr-1 inline h-3 w-3" /> Your notebook is saved to your account. Nothing
+          is saved until you sign in. Export a backup when your notes matter.
         </p>
       </div>
     );
@@ -383,9 +396,10 @@ export default function HerbNotebook() {
   if (view === "editor" && editing) {
     return (
       <div>
+        <AccountSaveBar slug="herb-notebook" toolName="Herb and Incense Notebook" status={status} error={error} />
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-[11.5px] text-slate-500">
-            Your notes stay in this browser. The notebook does not assess safety.
+            Your notes save to your account. The notebook does not assess safety.
           </p>
           <div className="flex gap-2">
             {navButton("library", "Notebook", <Leaf className="h-3.5 w-3.5" />)}
@@ -396,13 +410,15 @@ export default function HerbNotebook() {
         <MaterialEditor
           entry={editing}
           sources={notebook.sources}
-          savedLabel={savedAt ? `Saved in this browser · ${savedAt}` : ""}
+          savedLabel={status === "saving" ? "Saving to your account…" : status === "saved" ? "Saved to your account" : ""}
           onPatch={patchEditing}
           onBack={() => setView("library")}
-          onSave={() => {
-            const message = saveNotebook(notebook);
-            setStorageNotice(message);
-            setSavedAt(new Date().toLocaleTimeString());
+          onSave={async () => {
+            if (!signedIn) {
+              window.alert("Sign in to save. Nothing has been saved yet.");
+              return;
+            }
+            await saveNow();
           }}
           onArchive={toggleArchive}
           onDelete={deleteEditing}
@@ -418,13 +434,14 @@ export default function HerbNotebook() {
 
   return (
     <div>
+      <AccountSaveBar slug="herb-notebook" toolName="Herb and Incense Notebook" status={status} error={error} />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">
             Herb and Incense Notebook
           </h1>
           <p className="mt-1 text-[12px] text-slate-500">
-            Private reference notes. Safety notes are your notes, not an assessment.
+            Reference notes saved to your account. Safety notes are your notes, not an assessment.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -849,9 +866,9 @@ export default function HerbNotebook() {
             <section className="card p-4">
               <h2 className="text-[13px] font-semibold text-slate-800">Backup and privacy</h2>
               <p className="mt-1 text-[11.5px] leading-5 text-slate-500">
-                Your entries, cautions, allergy notes and sources are stored in this browser. They are not
-                sent to TryTools, analytics or AI services. Browser storage is not encrypted and can be
-                cleared by your browser or lost with the device.
+                Your entries, cautions, allergy notes and sources are stored in your account. The server
+                keeps them so they load on any device. They are not sent to analytics or AI services.
+                Export a backup to keep your own copy.
               </p>
               <dl className="mt-3 grid grid-cols-2 gap-2 text-[11.5px] text-slate-600">
                 <div>
@@ -863,7 +880,7 @@ export default function HerbNotebook() {
                   <dd>{notebook.sources.length}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-400">Storage used</dt>
+                  <dt className="text-slate-400">Saved data size</dt>
                   <dd>{Math.round(bytes / 1024)} KB</dd>
                 </div>
                 <div>
@@ -914,7 +931,7 @@ export default function HerbNotebook() {
                   onClick={clearAll}
                   className="text-[11.5px] font-medium text-rose-700 hover:underline"
                 >
-                  Delete all local notebook data
+                  Delete all notebook data in my account
                 </button>
               </div>
             </section>
@@ -923,8 +940,8 @@ export default function HerbNotebook() {
       ) : null}
 
       <p className="mt-4 text-[11px] leading-5 text-slate-400">
-        <ShieldCheck className="mr-1 inline h-3 w-3" /> No account and no cloud sync. Private text is not
-        sent to analytics. User notes are not a safety assessment. {storageNotice}
+        <ShieldCheck className="mr-1 inline h-3 w-3" /> Saved to your account, not to analytics. Sign-in
+        is needed before any data is saved. User notes are not a safety assessment.
       </p>
     </div>
   );

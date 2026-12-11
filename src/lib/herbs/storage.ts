@@ -9,17 +9,24 @@ function isNotebook(value: unknown): value is Notebook {
   return Array.isArray(notebook.entries) && Array.isArray(notebook.sources);
 }
 
+export function readNotebook(value: unknown): Notebook {
+  if (!isNotebook(value)) return EMPTY_NOTEBOOK;
+  return {
+    entries: value.entries,
+    sources: value.sources,
+    lastBackupAt: typeof value.lastBackupAt === "string" ? value.lastBackupAt : "",
+  };
+}
+
 export function loadNotebook(): Notebook {
   if (typeof window === "undefined") return EMPTY_NOTEBOOK;
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return EMPTY_NOTEBOOK;
-    const parsed: unknown = JSON.parse(raw);
-    if (!isNotebook(parsed)) return EMPTY_NOTEBOOK;
+    const parsed = readNotebook(JSON.parse(raw));
     return {
-      entries: parsed.entries,
-      sources: parsed.sources,
-      lastBackupAt: parsed.lastBackupAt ?? window.localStorage.getItem(BACKUP_KEY) ?? "",
+      ...parsed,
+      lastBackupAt: parsed.lastBackupAt || window.localStorage.getItem(BACKUP_KEY) || "",
     };
   } catch {
     return EMPTY_NOTEBOOK;

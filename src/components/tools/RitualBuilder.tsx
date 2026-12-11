@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   CalendarDays,
   Download,
@@ -54,50 +54,50 @@ import {
   downloadText,
   loadSaved,
   markBackup,
-  saveSaved,
+  readSaved,
   storageBytes,
 } from "@/lib/ritual/storage";
+import { useAccountSave } from "@/lib/use-account-save";
+import { AccountSaveBar } from "./AccountSaveBar";
 import { PlanEditor, type AdjustKind } from "./ritual/PlanEditor";
 
 type View = "welcome" | "setup" | "plan" | "saved" | "data";
 
 export default function RitualBuilder() {
-  const [saved, setSaved] = useState<Saved>(EMPTY_SAVED);
-  const [ready, setReady] = useState(false);
+  const {
+    store: saved,
+    setStore: setSaved,
+    signedIn,
+    loading,
+    status,
+    error,
+    clearRemote,
+  } = useAccountSave<Saved>({
+    slug: "ritual-builder",
+    empty: EMPTY_SAVED,
+    parse: readSaved,
+    hasData: (value) => value.plans.length > 0,
+    legacyLoad: loadSaved,
+    clearLegacy: clearSaved,
+  });
   const [view, setView] = useState<View>("welcome");
   const [theme, setTheme] = useState<ThemeId>("pause");
   const [intention, setIntention] = useState("");
   const [setup, setSetup] = useState<Setup>(DEFAULT_SETUP);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [planSaved, setPlanSaved] = useState(false);
-  const [savedAt, setSavedAt] = useState("");
-  const [storageNotice, setStorageNotice] = useState("");
   const [notice, setNotice] = useState("");
 
-  useEffect(() => {
-    setSaved(loadSaved());
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    const timer = window.setTimeout(() => {
-      setStorageNotice(saveSaved(saved));
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [saved, ready]);
-
-  const bytes = ready ? storageBytes(saved) : 0;
+  const bytes = storageBytes(saved);
   const sizeWarning =
     bytes > 3.5 * 1024 * 1024
-      ? "Browser storage is nearly full. Export a backup and remove plans you no longer need."
+      ? "Your saved data is large. Export a backup and remove plans you no longer need."
       : "";
 
   function build() {
     const next = newPlan(theme, setup, intention);
     setPlan(next);
     setPlanSaved(false);
-    setSavedAt("");
     setNotice("");
     setView("plan");
   }
@@ -105,7 +105,6 @@ export default function RitualBuilder() {
   function sample() {
     setPlan(newPlan("pause", DEFAULT_SETUP, ""));
     setPlanSaved(false);
-    setSavedAt("");
     setNotice("");
     setView("plan");
   }
@@ -115,7 +114,6 @@ export default function RitualBuilder() {
     if (!found) return;
     setPlan(found);
     setPlanSaved(true);
-    setSavedAt("");
     setView("plan");
   }
 
@@ -137,13 +135,16 @@ export default function RitualBuilder() {
       };
     });
     setPlanSaved(true);
-    setSavedAt(new Date().toLocaleTimeString());
     if (message) setNotice(message);
   }
 
   function savePlan() {
     if (!plan) return;
-    persistPlan(plan, "Saved in this browser.");
+    if (!signedIn) {
+      setNotice("Sign in to save. Nothing has been saved yet.");
+      return;
+    }
+    persistPlan(plan, "Saving to your account…");
   }
 
   function duplicate() {
@@ -151,20 +152,23 @@ export default function RitualBuilder() {
     const copy = duplicatePlan(plan);
     setPlan(copy);
     setPlanSaved(false);
-    setSavedAt("");
     setNotice("Copy made. Save it to keep it.");
   }
 
   function saveTemplate() {
     if (!plan) return;
+    if (!signedIn) {
+      setNotice("Sign in to save a template. Nothing has been saved yet.");
+      return;
+    }
     const template = blankTemplate(plan);
     setSaved((previous) => ({ ...previous, plans: [template, ...previous.plans] }));
-    setNotice("Template saved to your plans, without the intention or reflection.");
+    setNotice("Saving the template to your account, without the intention or reflection.");
   }
 
   function deletePlan() {
     if (!plan) return;
-    if (!window.confirm(`Delete “${plan.title || "this plan"}”? This removes the plan from this browser.`)) {
+    if (!window.confirm(`Delete “${plan.title || "this plan"}”? This removes the plan from your account.`)) {
       return;
     }
     setSaved((previous) => ({ ...previous, plans: previous.plans.filter((item) => item.id !== plan.id) }));
@@ -201,7 +205,6 @@ export default function RitualBuilder() {
       return next;
     });
     setPlanSaved(false);
-    setSavedAt("");
   }
 
   function toggleSupply(id: SupplyId) {
@@ -235,18 +238,22 @@ export default function RitualBuilder() {
   }
 
   function clearAll() {
+    if (!signedIn) {
+      setNotice("Sign in to manage saved plans. Nothing has been saved yet.");
+      return;
+    }
     if (
       !window.confirm(
-        "Delete all saved plans in this browser? Every plan and reflection is removed. This cannot be undone without a backup."
+        "Delete all saved plans in your account? Every plan and reflection is removed. This cannot be undone without a backup."
       )
     ) {
       return;
     }
     clearSaved();
+    void clearRemote();
     setSaved(EMPTY_SAVED);
     setPlan(null);
     setView("saved");
-    setSavedAt("");
   }
 
   function navButton(target: View, label: string, icon: React.ReactNode) {
@@ -260,14 +267,26 @@ export default function RitualBuilder() {
   const savedLabel = !plan
     ? ""
     : planSaved
-      ? savedAt
-        ? `Saved in this browser · ${savedAt}`
-        : "Saved in this browser"
+      ? status === "saving"
+        ? "Saving to your account…"
+        : "Saved to your account"
       : "Not saved yet";
+
+  if (loading) {
+    return (
+      <div>
+        <AccountSaveBar slug="ritual-builder" toolName="Ritual Builder" status={status} error={error} />
+        <div className="card p-8 text-center">
+          <p className="text-sm text-slate-500">Loading your saved data…</p>
+        </div>
+      </div>
+    );
+  }
 
   if (view === "welcome") {
     return (
       <div>
+        <AccountSaveBar slug="ritual-builder" toolName="Ritual Builder" status={status} error={error} />
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
           <span className="chip">Planner</span>
           <span className="chip">New</span>
@@ -318,8 +337,8 @@ export default function RitualBuilder() {
         </div>
 
         <p className="mt-5 text-[11px] leading-5 text-slate-400">
-          <ShieldCheck className="mr-1 inline h-3 w-3" /> Your plan stays in this browser unless you export
-          it. Browser storage is not encrypted and can be lost when you clear site data.
+          <ShieldCheck className="mr-1 inline h-3 w-3" /> Plans are saved to your account, so they load on
+          another device. Nothing is saved until you sign in. You can export a backup at any time.
         </p>
       </div>
     );
@@ -328,6 +347,7 @@ export default function RitualBuilder() {
   if (view === "setup") {
     return (
       <div>
+        <AccountSaveBar slug="ritual-builder" toolName="Ritual Builder" status={status} error={error} />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">Build a practice</h1>
           <div className="flex gap-2">
@@ -337,7 +357,7 @@ export default function RitualBuilder() {
           </div>
         </div>
         <p className="mt-1 text-[12px] text-slate-500">
-          All choices are optional. You can skip any of them, and nothing is sent anywhere.
+          All choices are optional. You can skip any of them. Nothing is saved until you sign in.
         </p>
 
         <section className="card mt-3 p-4">
@@ -370,7 +390,7 @@ export default function RitualBuilder() {
               className="field mt-1 h-9 w-full text-[12px]"
             />
             <span className="mt-1 block text-[11px] leading-4 text-slate-400">
-              Stored in this browser only. Do not write details you do not want saved.
+              Saved to your account with the plan. Do not write details you do not want stored.
             </span>
           </label>
         </section>
@@ -550,6 +570,7 @@ export default function RitualBuilder() {
   if (view === "plan" && plan) {
     return (
       <div>
+        <AccountSaveBar slug="ritual-builder" toolName="Ritual Builder" status={status} error={error} />
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-[11.5px] text-slate-500">
             Optional suggestions, made from your choices. Nothing here promises an outcome.
@@ -581,6 +602,7 @@ export default function RitualBuilder() {
 
   return (
     <div>
+      <AccountSaveBar slug="ritual-builder" toolName="Ritual Builder" status={status} error={error} />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">Ritual Builder</h1>
@@ -601,8 +623,8 @@ export default function RitualBuilder() {
         <section className="card mt-3 p-4">
           <h2 className="text-[13px] font-semibold text-slate-800">Saved plans</h2>
           <p className="mt-1 text-[11.5px] text-slate-500">
-            {saved.plans.length} plan{saved.plans.length === 1 ? "" : "s"} in this browser. Templates save
-            without an intention or reflection.
+            {saved.plans.length} plan{saved.plans.length === 1 ? "" : "s"} saved to your account. Templates
+            save without an intention or reflection.
           </p>
           {saved.plans.length === 0 ? (
             <div className="mt-3">
@@ -680,9 +702,9 @@ export default function RitualBuilder() {
         <section className="card mt-3 p-4">
           <h2 className="text-[13px] font-semibold text-slate-800">Backup and privacy</h2>
           <p className="mt-1 text-[11.5px] leading-5 text-slate-500">
-            Plans, intentions and reflections are stored in this browser. They are not sent to TryTools,
-            analytics or AI services. Browser storage is not encrypted and can be cleared by your browser
-            or lost with the device.
+            Plans, intentions and reflections are stored in your account. The server keeps them so they load
+            on any device. They are not sent to analytics or AI services. Export a backup to keep your own
+            copy.
           </p>
           <dl className="mt-3 grid grid-cols-2 gap-2 text-[11.5px] text-slate-600">
             <div>
@@ -690,7 +712,7 @@ export default function RitualBuilder() {
               <dd>{saved.plans.length}</dd>
             </div>
             <div>
-              <dt className="text-slate-400">Storage used</dt>
+              <dt className="text-slate-400">Saved data size</dt>
               <dd>{Math.round(bytes / 1024)} KB</dd>
             </div>
             <div>
@@ -726,9 +748,9 @@ export default function RitualBuilder() {
       ) : null}
 
       <p className="mt-4 text-[11px] leading-5 text-slate-400">
-        <ShieldCheck className="mr-1 inline h-3 w-3" /> No account and no cloud sync. Private text is not
-        sent to analytics. No special supplies, purchase or belief is required.{" "}
-        <Flame className="mx-1 inline h-3 w-3" /> No open flame is needed. {storageNotice}
+        <ShieldCheck className="mr-1 inline h-3 w-3" /> Saved to your account, not to analytics. No special
+        supplies, purchase or belief is required. Sign-in is needed before any plan is saved.{" "}
+        <Flame className="mx-1 inline h-3 w-3" /> No open flame is needed.
       </p>
     </div>
   );

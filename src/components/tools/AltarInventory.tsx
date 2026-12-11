@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   Archive,
   ArchiveRestore,
@@ -60,9 +60,11 @@ import {
   downloadText,
   loadInventory,
   markBackup,
-  saveInventory,
+  readInventoryStore,
   storageBytes,
 } from "@/lib/inventory/storage";
+import { useAccountSave } from "@/lib/use-account-save";
+import { AccountSaveBar } from "./AccountSaveBar";
 import {
   downloadChecklistPdf,
   downloadInventoryPdf,
@@ -77,14 +79,27 @@ type View = "welcome" | "inventory" | "editor" | "checklists" | "checklist" | "c
 type ImportPreview = { backup: ParsedBackup; name: string; bytes: number };
 
 export default function AltarInventory() {
-  const [inventory, setInventory] = useState<Inventory>(EMPTY_INVENTORY);
-  const [ready, setReady] = useState(false);
+  const {
+    store: inventory,
+    setStore: setInventory,
+    signedIn,
+    loading,
+    status,
+    error,
+    saveNow,
+    clearRemote,
+  } = useAccountSave<Inventory>({
+    slug: "altar-inventory",
+    empty: EMPTY_INVENTORY,
+    parse: readInventoryStore,
+    hasData: (value) => value.items.length > 0 || value.checklists.length > 0,
+    legacyLoad: loadInventory,
+    clearLegacy: clearInventory,
+  });
   const [view, setView] = useState<View>("welcome");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [checklistId, setChecklistId] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
-  const [savedAt, setSavedAt] = useState("");
-  const [storageNotice, setStorageNotice] = useState("");
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newChecklistTitle, setNewChecklistTitle] = useState("");
   const [exportCategoryId, setExportCategoryId] = useState("all");
@@ -96,29 +111,15 @@ export default function AltarInventory() {
   const [notice, setNotice] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    setInventory(loadInventory());
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    const timer = window.setTimeout(() => {
-      setStorageNotice(saveInventory(inventory));
-      setSavedAt(new Date().toLocaleTimeString());
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [inventory, ready]);
-
   const editing = editingId ? inventory.items.find((item) => item.id === editingId) ?? null : null;
   const checklist = checklistId ? inventory.checklists.find((item) => item.id === checklistId) ?? null : null;
   const visible = filterItems(inventory.items, filters);
   const counts = summary(inventory.items);
   const locations = allLocations(inventory.items);
-  const bytes = ready ? storageBytes(inventory) : 0;
+  const bytes = storageBytes(inventory);
   const sizeWarning =
     bytes > 3.5 * 1024 * 1024
-      ? "Browser storage is nearly full. Export a backup and remove items you no longer need."
+      ? "Your saved data is large. Export a backup and remove items or shorten long notes."
       : "";
 
   function openItem(id: string) {
@@ -145,16 +146,18 @@ export default function AltarInventory() {
     }));
   }
 
-  function saveItem() {
+  async function saveItem() {
     if (!editing) return;
+    if (!signedIn) {
+      window.alert("Sign in to save. Nothing has been saved to an account yet.");
+      return;
+    }
     if (!editing.name.trim()) {
       window.alert("Add an item name before you save.");
       return;
     }
-    const saved = saveInventory(inventory);
-    setStorageNotice(saved);
-    setSavedAt(new Date().toLocaleTimeString());
-    setNotice("Saved in this browser.");
+    const saved = await saveNow();
+    setNotice(saved ? "Saved to your account." : "Could not save. Check your connection.");
   }
 
   function duplicateEditing() {
@@ -335,23 +338,23 @@ export default function AltarInventory() {
   function clearAll() {
     if (
       !window.confirm(
-        "Delete all inventory data in this browser? This removes every item, category you added, checklist and note. It cannot be undone without a backup."
+        "Delete all inventory data in your account? This removes every item, category you added, checklist and note. It cannot be undone without a backup."
       )
     ) {
       return;
     }
     clearInventory();
+    void clearRemote();
     setInventory(EMPTY_INVENTORY);
     setEditingId(null);
     setChecklistId(null);
     setFilters(EMPTY_FILTERS);
     setView("inventory");
-    setSavedAt("");
     setImportMessage("");
     setImportError("");
   }
 
-  const savedLabel = savedAt ? `Saved in this browser · ${savedAt}` : "";
+  const savedLabel = status === "saving" ? "Saving to your account…" : status === "saved" ? "Saved to your account" : "";
 
   function navButton(target: View, label: string, icon: React.ReactNode) {
     return (
@@ -383,9 +386,21 @@ export default function AltarInventory() {
     );
   }
 
+  if (loading) {
+    return (
+      <div>
+        <AccountSaveBar slug="altar-inventory" toolName="Altar and Supply Inventory" status={status} error={error} />
+        <div className="card p-8 text-center">
+          <p className="text-sm text-slate-500">Loading your saved data…</p>
+        </div>
+      </div>
+    );
+  }
+
   if (view === "welcome") {
     return (
       <div>
+        <AccountSaveBar slug="altar-inventory" toolName="Altar and Supply Inventory" status={status} error={error} />
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
           <span className="chip">Planner</span>
           <span className="chip">New</span>
@@ -439,8 +454,8 @@ export default function AltarInventory() {
         </div>
 
         <p className="mt-5 text-[11px] leading-5 text-slate-400">
-          <ShieldCheck className="mr-1 inline h-3 w-3" /> Your inventory stays in this browser unless you
-          export it. Browser storage is not encrypted and can be lost when you clear site data.
+          <ShieldCheck className="mr-1 inline h-3 w-3" /> Your inventory is saved to your account, so it can
+          load on another device. Nothing is saved until you sign in. You can export a backup at any time.
         </p>
       </div>
     );
@@ -449,6 +464,7 @@ export default function AltarInventory() {
   if (view === "editor" && editing) {
     return (
       <div>
+        <AccountSaveBar slug="altar-inventory" toolName="Altar and Supply Inventory" status={status} error={error} />
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-[11.5px] text-slate-500">
             This is an organizer. It does not assess safety or recommend purchases.
@@ -481,6 +497,7 @@ export default function AltarInventory() {
   if (view === "checklist" && checklist) {
     return (
       <div>
+        <AccountSaveBar slug="altar-inventory" toolName="Altar and Supply Inventory" status={status} error={error} />
         <div className="mb-2">{header()}</div>
         <ChecklistEditor
           inventory={inventory}
@@ -498,6 +515,7 @@ export default function AltarInventory() {
   if (view === "checklists") {
     return (
       <div>
+        <AccountSaveBar slug="altar-inventory" toolName="Altar and Supply Inventory" status={status} error={error} />
         {header()}
         <section className="card mt-3 p-4">
           <h2 className="text-[13px] font-semibold text-slate-800">Plan with what I have</h2>
@@ -571,6 +589,7 @@ export default function AltarInventory() {
   if (view === "categories") {
     return (
       <div>
+        <AccountSaveBar slug="altar-inventory" toolName="Altar and Supply Inventory" status={status} error={error} />
         {header()}
         <section className="card mt-3 p-4">
           <h2 className="text-[13px] font-semibold text-slate-800">Categories</h2>
@@ -633,13 +652,14 @@ export default function AltarInventory() {
   if (view === "data") {
     return (
       <div>
+        <AccountSaveBar slug="altar-inventory" toolName="Altar and Supply Inventory" status={status} error={error} />
         {header()}
         <section className="card mt-3 p-4">
           <h2 className="text-[13px] font-semibold text-slate-800">Backup and privacy</h2>
           <p className="mt-1 text-[11.5px] leading-5 text-slate-500">
-            Items, categories, checklists, locations and notes are stored in this browser. They are not sent
-            to TryTools, analytics or AI services. Browser storage is not encrypted and can be cleared or
-            lost.
+            Items, categories, checklists, locations and notes are stored in your account. The server keeps
+            them so they load on any device. They are not sent to analytics or AI services. Export a backup
+            to keep your own copy.
           </p>
           <dl className="mt-3 grid grid-cols-2 gap-2 text-[11.5px] text-slate-600 sm:grid-cols-4">
             <div>
@@ -651,7 +671,7 @@ export default function AltarInventory() {
               <dd>{inventory.checklists.length}</dd>
             </div>
             <div>
-              <dt className="text-slate-400">Storage used</dt>
+              <dt className="text-slate-400">Saved data size</dt>
               <dd>{Math.round(bytes / 1024)} KB</dd>
             </div>
             <div>
@@ -820,6 +840,7 @@ export default function AltarInventory() {
 
   return (
     <div>
+      <AccountSaveBar slug="altar-inventory" toolName="Altar and Supply Inventory" status={status} error={error} />
       {header()}
 
       {notice ? (
@@ -1108,9 +1129,8 @@ export default function AltarInventory() {
       </div>
 
       <p className="mt-4 text-[11px] leading-5 text-slate-400">
-        <ShieldCheck className="mr-1 inline h-3 w-3" /> {storageNotice || "Private in this browser."} No
-        account, no cloud sync and no analytics of item names, locations or notes. No item is required or
-        recommended, and safety is not assessed.
+        <ShieldCheck className="mr-1 inline h-3 w-3" /> Saved to your account, not to analytics. No item is
+        required or recommended, and safety is not assessed. Sign-in is needed before any data is saved.
       </p>
     </div>
   );

@@ -3,23 +3,27 @@ import { EMPTY_SAVED, readPlan, type Plan, type Saved } from "./model";
 const KEY = "trytools-ritual-builder-v1";
 const BACKUP_KEY = "trytools-ritual-builder-last-backup";
 
+export function readSaved(value: unknown): Saved {
+  if (!value || typeof value !== "object") return EMPTY_SAVED;
+  const data = value as { plans?: unknown; lastBackupAt?: unknown };
+  const plans = Array.isArray(data.plans)
+    ? (data.plans.map(readPlan).filter((plan): plan is Plan => Boolean(plan)) as Plan[])
+    : [];
+  return {
+    plans,
+    lastBackupAt: typeof data.lastBackupAt === "string" ? data.lastBackupAt : "",
+  };
+}
+
 export function loadSaved(): Saved {
   if (typeof window === "undefined") return EMPTY_SAVED;
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return EMPTY_SAVED;
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return EMPTY_SAVED;
-    const data = parsed as { plans?: unknown; lastBackupAt?: unknown };
-    const plans = Array.isArray(data.plans)
-      ? (data.plans.map(readPlan).filter((plan): plan is Plan => Boolean(plan)) as Plan[])
-      : [];
+    const parsed = readSaved(JSON.parse(raw));
     return {
-      plans,
-      lastBackupAt:
-        typeof data.lastBackupAt === "string"
-          ? data.lastBackupAt
-          : window.localStorage.getItem(BACKUP_KEY) ?? "",
+      ...parsed,
+      lastBackupAt: parsed.lastBackupAt || window.localStorage.getItem(BACKUP_KEY) || "",
     };
   } catch {
     return EMPTY_SAVED;

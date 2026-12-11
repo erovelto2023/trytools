@@ -18,14 +18,20 @@ function isPlan(value: unknown): value is RitualPlan {
   );
 }
 
+export function readPlans(value: unknown): RitualPlan[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter(isPlan)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, LIMIT);
+}
+
 export function loadPlans(): RitualPlan[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isPlan).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return readPlans(JSON.parse(raw));
   } catch {
     return [];
   }

@@ -15,16 +15,20 @@ function isCalendar(value: unknown): value is WheelCalendar {
   );
 }
 
+export function readCalendars(value: unknown): WheelCalendar[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter(isCalendar)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, LIMIT);
+}
+
 export function loadCalendars(): WheelCalendar[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter(isCalendar)
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return readCalendars(JSON.parse(raw));
   } catch {
     return [];
   }

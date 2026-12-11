@@ -2,14 +2,20 @@ import Link from "next/link";
 import { ArrowRight, Check, Lock, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import HeroSearch from "@/components/HeroSearch";
 import ToolCard from "@/components/ToolCard";
+import ToolAzIndex from "@/components/ToolAzIndex";
 import PostCard from "@/components/PostCard";
 import { ToolIcon } from "@/components/ToolIcon";
-import { categories, popularTools, tools } from "@/lib/tools";
+import { categories, popularTools, suggestedTools, tools } from "@/lib/tools";
 import { getPublishedPosts } from "@/lib/blog";
+
+/* The suggestion row is picked again on each visit. */
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const posts = await getPublishedPosts(3);
   const popular = popularTools();
+  const suggested = suggestedTools(8);
+  const activeTools = tools.filter((tool) => tool.status !== "retired");
 
   return (
     <>
@@ -49,6 +55,12 @@ export default async function HomePage() {
                 {tool.name}
               </Link>
             ))}
+            <Link
+              href="#all-tools"
+              className="chip border-brand-200 text-brand-700 transition hover:bg-brand-50"
+            >
+              All tools A–Z ↓
+            </Link>
           </div>
         </div>
       </section>
@@ -56,18 +68,26 @@ export default async function HomePage() {
       <section className="mx-auto max-w-6xl px-5 py-14 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">Most used</p>
+            <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">Suggested apps</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
-              Start with the classics
+              Most used
             </h2>
+            <p className="mt-1.5 text-[13px] text-slate-500">
+              A fresh mix of popular apps each time you visit.
+            </p>
           </div>
-          <Link href="/tools" className="btn-secondary">
-            Browse all {tools.length} tools <ArrowRight className="h-4 w-4" />
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="#all-tools" className="btn-secondary">
+              All tools A–Z <ArrowRight className="h-4 w-4 rotate-90" />
+            </Link>
+            <Link href="/tools" className="btn-secondary">
+              Browse all {tools.length} tools <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
 
         <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {popular.map((tool) => (
+          {suggested.map((tool) => (
             <ToolCard key={tool.slug} tool={tool} />
           ))}
         </div>
@@ -121,6 +141,27 @@ export default async function HomePage() {
               </div>
             </Link>
           </div>
+        </div>
+      </section>
+
+      <section id="all-tools" className="border-t border-slate-100 bg-slate-50/40">
+        <div className="mx-auto max-w-6xl px-5 py-14 sm:px-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">Full directory</p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
+                All tools, A to Z
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                Every app and utility on TryTools in one place. Pick a letter to jump, then open any
+                tool. {activeTools.length} tools are listed.
+              </p>
+            </div>
+            <Link href="/tools" className="btn-secondary">
+              Search and filter <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <ToolAzIndex tools={activeTools} />
         </div>
       </section>
 

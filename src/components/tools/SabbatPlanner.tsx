@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
   ChevronLeft,
@@ -37,20 +37,54 @@ import {
   downloadText,
   duplicateCalendar,
   loadCalendars,
-  removeCalendar,
-  saveCalendar,
+  readCalendars,
 } from "@/lib/wheel/storage";
+import { useAccountSave } from "@/lib/use-account-save";
 import { ObservanceCard } from "./wheel/ObservanceCard";
 import { YearField } from "./wheel/YearField";
+import { AccountSaveBar } from "./AccountSaveBar";
 
 type View = "setup" | "calendar" | "saved";
 
 const SUGGESTED = presetObservances();
 
+/** Adds or replaces one calendar, newest first. */
+function mergeCalendar(list: WheelCalendar[], next: WheelCalendar): WheelCalendar[] {
+  const stamped = { ...next, updatedAt: new Date().toISOString() };
+  return [stamped, ...list.filter((item) => item.id !== next.id)].slice(0, 30);
+}
+
+function sameCalendar(a: WheelCalendar, b: WheelCalendar): boolean {
+  return (
+    a.name === b.name &&
+    a.year === b.year &&
+    a.hemisphere === b.hemisphere &&
+    a.seasonalBasis === b.seasonalBasis &&
+    a.region === b.region &&
+    JSON.stringify(a.observances) === JSON.stringify(b.observances)
+  );
+}
+
 export default function SabbatPlanner() {
+  const {
+    store: saved,
+    setStore: setSaved,
+    signedIn,
+    loading,
+    status,
+    error,
+    clearRemote,
+  } = useAccountSave<WheelCalendar[]>({
+    slug: "sabbat-planner",
+    empty: [],
+    parse: readCalendars,
+    hasData: (value) => value.length > 0,
+    legacyLoad: loadCalendars,
+    clearLegacy: clearCalendars,
+  });
   const [view, setView] = useState<View>("setup");
   const [calendar, setCalendar] = useState<WheelCalendar | null>(null);
-  const [saved, setSaved] = useState<WheelCalendar[]>([]);
+  const openedInitial = useRef(false);
   const [seasons, setSeasons] = useState<SeasonDates | null>(null);
   const [seasonError, setSeasonError] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -66,14 +100,14 @@ export default function SabbatPlanner() {
   const year = calendar?.year;
 
   useEffect(() => {
-    const loaded = loadCalendars();
-    setSaved(loaded);
+    if (loading || openedInitial.current) return;
+    openedInitial.current = true;
     /* Return to the calendar the user edited most recently. */
-    if (loaded.length > 0) {
-      setCalendar(loaded[0]);
+    if (saved.length > 0) {
+      setCalendar(saved[0]);
       setView("calendar");
     }
-  }, []);
+  }, [loading, saved]);
 
   useEffect(() => {
     if (!year) return;
@@ -97,8 +131,12 @@ export default function SabbatPlanner() {
 
   useEffect(() => {
     if (!calendar) return;
-    setSaved(saveCalendar(calendar));
-  }, [calendar]);
+    setSaved((previous) => {
+      const existing = previous.find((item) => item.id === calendar.id);
+      if (existing && sameCalendar(existing, calendar)) return previous;
+      return mergeCalendar(previous, calendar);
+    });
+  }, [calendar, setSaved]);
 
   function create() {
     const next: WheelCalendar = {
@@ -174,8 +212,12 @@ export default function SabbatPlanner() {
   }
 
   function deleteSaved(target: WheelCalendar) {
+    if (!signedIn) {
+      setNotice("Sign in to save. Nothing has been saved yet.");
+      return;
+    }
     if (!window.confirm(`Delete “${target.name}”? This cannot be undone.`)) return;
-    setSaved(removeCalendar(target.id));
+    setSaved((previous) => previous.filter((item) => item.id !== target.id));
     if (calendar?.id === target.id) {
       setCalendar(null);
       setView("setup");
@@ -183,12 +225,25 @@ export default function SabbatPlanner() {
   }
 
   function clearAll() {
-    if (!window.confirm("Delete every saved calendar, task and note on this device? This cannot be undone."))
+    if (!signedIn) {
+      setNotice("Sign in to save. Nothing has been saved yet.");
       return;
-    setSaved(clearCalendars());
+    }
+    if (!window.confirm("Delete every saved calendar, task and note in your account? This cannot be undone."))
+      return;
+    setSaved([]);
+    void clearRemote();
     setCalendar(null);
     setView("setup");
     setNotice("All saved calendar data is deleted.");
+  }
+
+  function duplicateSaved(target: WheelCalendar) {
+    if (!signedIn) {
+      setNotice("Sign in to save. Nothing has been saved yet.");
+      return;
+    }
+    setSaved((previous) => mergeCalendar(previous, duplicateCalendar(target)));
   }
 
   function exportIcs(target: WheelCalendar) {
@@ -203,13 +258,29 @@ export default function SabbatPlanner() {
     ? SUGGESTED.filter((suggestion) => !calendar.observances.some((obs) => obs.name === suggestion.name))
     : [];
 
+  if (loading) {
+    return (
+      <div>
+        <div className="print:hidden">
+          <AccountSaveBar slug="sabbat-planner" toolName="Sabbat Planner" status={status} error={error} />
+        </div>
+        <div className="card p-8 text-center">
+          <p className="text-sm text-slate-500">Loading your saved data…</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
+      <div className="print:hidden">
+        <AccountSaveBar slug="sabbat-planner" toolName="Sabbat Planner" status={status} error={error} />
+      </div>
       <header className="card p-5 sm:p-7 print:hidden">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
             <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-brand-600 uppercase">
-              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" /> Planner · browser-only calendar
+              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" /> Planner · account calendar
             </p>
             <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
               Build a Wheel of the Year that fits your practice.
@@ -220,16 +291,13 @@ export default function SabbatPlanner() {
             </p>
             <p className="mt-2 text-[12px] leading-5 text-slate-500">
               Dates, names and traditions vary. Presets are editable starting points, not rules. Your
-              calendar and notes stay in this browser unless you export them.
+              calendar and notes save to your account after you sign in. Nothing is stored before that.
             </p>
           </div>
 
           <button
             type="button"
-            onClick={() => {
-              setSaved(loadCalendars());
-              setView("saved");
-            }}
+            onClick={() => setView("saved")}
             className="btn-secondary h-9 px-3 text-xs"
           >
             <FolderOpen className="h-3.5 w-3.5" /> Saved calendars
@@ -247,8 +315,8 @@ export default function SabbatPlanner() {
           <section className="card p-5 sm:p-7 print:hidden">
             <h2 className="text-base font-semibold text-slate-900">Start your calendar</h2>
             <p className="mt-1 text-[12.5px] leading-6 text-slate-500">
-              You can change every name, date and setting later. No account and no location access
-              are needed.
+              You can change every name, date and setting later. A free account is needed to save. No
+              location access is needed.
             </p>
 
             <fieldset className="mt-5">
@@ -368,7 +436,7 @@ export default function SabbatPlanner() {
               <button type="button" onClick={create} className="btn-primary">
                 <CalendarDays className="h-4 w-4" /> Build my calendar
               </button>
-              <p className="text-[12px] text-slate-400">Your calendar saves in this browser.</p>
+              <p className="text-[12px] text-slate-400">Your calendar saves to your account after you sign in.</p>
             </div>
           </section>
         )}
@@ -391,7 +459,7 @@ export default function SabbatPlanner() {
                     className="w-full border-0 bg-transparent p-0 text-xl font-semibold tracking-tight text-slate-900 focus:outline-none"
                   />
                 </label>
-                <p className="text-[11.5px] text-slate-400">Changes save in this browser.</p>
+                <p className="text-[11.5px] text-slate-400">Changes save to your account after sign-in.</p>
               </div>
 
               <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -604,8 +672,8 @@ export default function SabbatPlanner() {
             </section>
 
             <p className="text-[11px] leading-5 text-slate-400">
-              Browser storage can be lost when you clear site data, and it is not encrypted. Export a
-              copy if you want a backup. Every date here is editable.
+              Your calendars are stored in your account. Export a copy if you want one you control.
+              Every date here is editable.
             </p>
           </div>
         )}
@@ -623,8 +691,13 @@ export default function SabbatPlanner() {
             <section className="card mt-3 p-5 sm:p-7">
               <h2 className="text-base font-semibold text-slate-900">Saved calendars</h2>
               <p className="mt-1 text-[12.5px] leading-6 text-slate-500">
-                Saved in this browser only. Use Export to keep a copy outside the browser.
+                Saved to your account. Use Export to keep a copy you control.
               </p>
+              {notice && (
+                <p aria-live="polite" className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] text-amber-800">
+                  {notice}
+                </p>
+              )}
 
               {saved.length === 0 ? (
                 <p className="mt-6 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-8 text-center text-[13px] text-slate-500">
@@ -653,7 +726,7 @@ export default function SabbatPlanner() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => setSaved(saveCalendar(duplicateCalendar(item)))}
+                            onClick={() => duplicateSaved(item)}
                             aria-label={`Duplicate ${item.name}`}
                             className="btn-ghost h-8 px-2 text-[11px]"
                           >
@@ -734,7 +807,7 @@ export default function SabbatPlanner() {
                 </li>
               ))}
             </ul>
-            <p className="mt-6 text-xs">Exported from TryTools Sabbat Planner. Saved in your browser.</p>
+            <p className="mt-6 text-xs">Exported from TryTools Sabbat Planner. Saved to your account.</p>
           </section>
         </>
       )}

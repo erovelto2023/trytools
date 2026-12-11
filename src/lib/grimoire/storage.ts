@@ -14,19 +14,26 @@ function isLibrary(value: unknown): value is Library {
   return Array.isArray(library.entries) && Array.isArray(library.references);
 }
 
+export function readLibrary(value: unknown): Library {
+  if (!isLibrary(value)) return EMPTY_LIBRARY;
+  return {
+    entries: value.entries,
+    references: value.references,
+    customProvenance: Array.isArray(value.customProvenance) ? value.customProvenance : [],
+    hideTitles: value.hideTitles === true,
+    lastBackupAt: typeof value.lastBackupAt === "string" ? value.lastBackupAt : "",
+  };
+}
+
 export function loadLibrary(): Library {
   if (typeof window === "undefined") return EMPTY_LIBRARY;
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return EMPTY_LIBRARY;
-    const parsed: unknown = JSON.parse(raw);
-    if (!isLibrary(parsed)) return EMPTY_LIBRARY;
+    const parsed = readLibrary(JSON.parse(raw));
     return {
-      entries: parsed.entries,
-      references: parsed.references,
-      customProvenance: Array.isArray(parsed.customProvenance) ? parsed.customProvenance : [],
-      hideTitles: parsed.hideTitles === true,
-      lastBackupAt: parsed.lastBackupAt ?? window.localStorage.getItem(BACKUP_KEY) ?? "",
+      ...parsed,
+      lastBackupAt: parsed.lastBackupAt || window.localStorage.getItem(BACKUP_KEY) || "",
     };
   } catch {
     return EMPTY_LIBRARY;

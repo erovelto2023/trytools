@@ -159,7 +159,7 @@ export function ReadingEditor({
           />
         </label>
         <p className="mt-1 text-[11px] leading-4 text-slate-400">
-          Write only what you want saved. This stays in this browser.
+          Write only what you want saved. This saves to your account.
         </p>
 
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
