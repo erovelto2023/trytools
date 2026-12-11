@@ -30,7 +30,7 @@ onAssetReady(async (asset, job) => {
     await updateCampaign(campaign.id, { images });
     await emit(campaign.id, {
       type: "agent.image",
-      name: "Invoke",
+      name: "Image Creator",
       accent: "#7c5cff",
       message: `Generated an image for this campaign: ${asset.prompt.slice(0, 120)}`,
       url: asset.url,

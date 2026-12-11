@@ -477,9 +477,9 @@ async function renderWorkspace(view, ctx, bookId) {
     } catch (err) {
       return toast(err.message, "err");
     }
-    if (!invoke.reachable) return toast("InvokeAI is not running — open Invoke and press Start.", "err");
+    if (!invoke.reachable) return toast("The local image studio is not running. Start it from Image Creator and try again.", "err");
     const models = invoke.models?.image || [];
-    if (!models.length) return toast("No image model is installed in InvokeAI.", "err");
+    if (!models.length) return toast("No image model is installed in the local studio.", "err");
 
     const seedPrompt = [
       `Book cover art for "${book.title}"`,
@@ -637,8 +637,8 @@ async function renderWorkspace(view, ctx, bookId) {
             <h3 style="margin:0;font-size:15px">Cover</h3>
             <p class="hint" style="margin:2px 0 0">${
               book.cover
-                ? "Rendered with InvokeAI from this book's brief — the file and prompt stay with the book."
-                : "Generate a cover direction with InvokeAI. It uses the title, genre and description from setup."
+                ? "Rendered from this book's brief — the file and prompt stay with the book."
+                : "Generate a cover direction in Image Creator. It uses the title, genre and description from setup."
             }</p>
           </div>
           <div class="row" style="gap:6px">

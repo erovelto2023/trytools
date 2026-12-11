@@ -64,6 +64,13 @@ const registry: Record<string, ComponentType> = {
   "logic-grid-mystery-maker": lazyTool(() => import("./LogicGridMysteryMaker")),
   "adventure-game-studio": lazyTool(() => import("./GameTools").then((m) => ({ default: m.AdventureGameStudio }))),
   campaignlane: lazyTool(() => import("./MarketingTools").then((m) => ({ default: m.CampaignLane }))),
+  "moon-ritual-planner": lazyTool(() => import("./MoonRitualPlanner")),
+  "sabbat-planner": lazyTool(() => import("./SabbatPlanner")),
+  grimoire: lazyTool(() => import("./Grimoire")),
+  "herb-notebook": lazyTool(() => import("./HerbNotebook")),
+  "tarot-journal": lazyTool(() => import("./TarotJournal")),
+  "ritual-builder": lazyTool(() => import("./RitualBuilder")),
+  "altar-inventory": lazyTool(() => import("./AltarInventory")),
   "wedding-planner": lazyTool(() => import("./WeddingTools").then((m) => ({ default: m.WeddingPlanner }))),
 };
 

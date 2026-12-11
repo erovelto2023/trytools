@@ -375,9 +375,9 @@ export default async function render(view, ctx) {
     } catch (err) {
       return toast(err.message, "err");
     }
-    if (!invoke.reachable) return toast("InvokeAI is not running — open Invoke and press Start.", "err");
+    if (!invoke.reachable) return toast("The local image studio is not running. Start it from Image Creator and try again.", "err");
     const models = invoke.models?.image || [];
-    if (!models.length) return toast("No image model is installed in InvokeAI.", "err");
+    if (!models.length) return toast("No image model is installed in the local studio.", "err");
 
     const brand = campaign.brand;
     const seedPrompt = [
@@ -402,7 +402,7 @@ export default async function render(view, ctx) {
           selected: "16:9",
         })}</select></div>
       </div>
-      <p class="hint" style="margin:0">Renders on your own GPU and is added to this campaign's Visuals when InvokeAI finishes.</p>`;
+      <p class="hint" style="margin:0">Renders on your own GPU and is added to this campaign's Visuals when it finishes.</p>`;
     const footer = document.createElement("div");
     footer.className = "row";
     footer.innerHTML = `<button class="btn btn-ghost" type="button" data-cancel>Cancel</button><button class="btn btn-primary" type="button" data-go>Generate</button>`;

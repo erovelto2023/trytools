@@ -29,34 +29,45 @@ export default async function render(view, ctx) {
     assets: [],
     start: null,
   }));
+  const local = Boolean(data.localStudio);
   let mode = "image";
-  let provider = "invoke";
+  let provider = local ? "invoke" : "openai";
   let polling = null;
 
   view.innerHTML = `
     <div class="page-head">
       <div>
         <div class="eyebrow">Create</div>
-        <h1>Invoke</h1>
-        <p>Generate campaign art with the InvokeAI install on this machine, or with a hosted provider using the key saved on your TryTools dashboard. Results land here and can be reused in pins and books.</p>
+        <h1>Image Creator</h1>
+        <p>${
+          local
+            ? "Generate campaign art with the local image studio, or with a hosted service using the key saved on your TryTools dashboard. Results land here and can be reused in pins and books."
+            : "Generate campaign art with a hosted image service, using the key saved on your TryTools dashboard. Results land here and can be reused in pins and books."
+        }</p>
       </div>
       <div class="row">
         <button class="btn btn-ghost" id="inv-refresh">Refresh</button>
-        <a class="btn btn-outline" id="inv-open" href="${esc(data.url)}" target="_blank" rel="noreferrer">Open InvokeAI</a>
+        ${
+          local
+            ? `<a class="btn btn-outline" id="inv-open" href="${esc(data.url)}" target="_blank" rel="noreferrer">Open local studio</a>`
+            : ""
+        }
       </div>
     </div>
 
-    <div class="card card-pad" id="inv-status" style="margin-bottom:16px"></div>
+    ${
+      local
+        ? `<div class="card card-pad" id="inv-status" style="margin-bottom:16px"></div>
 
     <details class="inv-settings" id="inv-settings" style="margin-bottom:16px">
-      <summary>Connection settings · InvokeAI command, root and API address</summary>
+      <summary>Connection settings · local studio command, root and API address</summary>
       <form id="inv-settings-form" style="margin-top:10px">
         <div class="field">
-          <label>InvokeAI command <span class="hint">(full path to invokeai-web, or a name on your PATH)</span></label>
+          <label>Local studio command <span class="hint">(full path to invokeai-web, or a name on your PATH)</span></label>
           <input id="inv-bin" spellcheck="false" placeholder="invokeai-web" />
         </div>
         <div class="field" style="margin-top:8px">
-          <label>Invoke root <span class="hint">(models and database the app starts InvokeAI with)</span></label>
+          <label>Studio root <span class="hint">(models and database the app starts it with)</span></label>
           <input id="inv-root" spellcheck="false" placeholder="Blank uses this project's .invoke folder" />
         </div>
         <div class="field" style="margin-top:8px">
@@ -69,22 +80,28 @@ export default async function render(view, ctx) {
           <span class="hint" id="inv-settings-note" style="font-size:11px"></span>
         </div>
       </form>
-    </details>
+    </details>`
+        : `<p class="hint" style="margin:0 0 16px">Images are made by the hosted service you choose. Add or change its key on your <a href="/dashboard" target="_blank" rel="noreferrer">TryTools dashboard</a>.</p>`
+    }
 
     <div class="inv-layout">
       <form class="card card-pad" id="inv-form">
         <div class="row-between" style="margin-bottom:10px">
-          <div class="segmented" id="inv-mode">
+          ${
+            local
+              ? `<div class="segmented" id="inv-mode">
             <button type="button" data-mode="image" class="active">Image</button>
             <button type="button" data-mode="video">Video</button>
-          </div>
-          <span class="chip chip-quiet" id="inv-mode-note">SDXL / SD 1.5</span>
+          </div>`
+              : ""
+          }
+          <span class="chip chip-quiet" id="inv-mode-note">${local ? "SDXL / SD 1.5" : "Hosted · image"}</span>
         </div>
 
         <div class="field">
-          <label>Provider</label>
+          <label>Image service</label>
           <select id="inv-provider">
-            <option value="invoke">InvokeAI (local)</option>
+            ${local ? '<option value="invoke">Local studio</option>' : ""}
             <option value="openai">OpenAI Images</option>
             <option value="stability">Stability AI</option>
             <option value="ideogram">Ideogram</option>
@@ -166,6 +183,7 @@ export default async function render(view, ctx) {
   const activeJobs = () => (data.jobs || []).filter((job) => ["queued", "running"].includes(job.status));
 
   function paintStatus() {
+    if (!statusEl) return;
     const reachable = data.reachable;
     const command = data.start?.command || "";
     const ready = data.start ? Boolean(data.start.binReady) : true;
@@ -182,7 +200,7 @@ export default async function render(view, ctx) {
     statusEl.innerHTML = `
       <div class="row-between" style="gap:12px;flex-wrap:wrap">
         <div style="min-width:0">
-          <h3 style="margin:0 0 3px;font-size:14.5px">InvokeAI</h3>
+          <h3 style="margin:0 0 3px;font-size:14.5px">Local studio</h3>
           ${
             reachable
               ? `<div class="hint">Version <strong>${esc(data.version || "?")}</strong> at <code>${esc(data.url)}</code> · ${(
@@ -190,10 +208,10 @@ export default async function render(view, ctx) {
                 )} image model${(data.models?.image?.length || 0) === 1 ? "" : "s"}${
                   data.videoReady ? ` · ${data.models.video.length} video model${data.models.video.length === 1 ? "" : "s"}` : " · no video model"
                 }</div>${commandBlock}`
-              : `<div class="hint">${esc(data.error || "InvokeAI is not reachable.")}</div>
+              : `<div class="hint">${esc(data.error || "The local studio is not reachable.")}</div>
                  ${commandBlock}
                  <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center">
-                   <button class="btn btn-outline btn-sm" id="inv-start"${ready ? "" : " disabled"}>Start InvokeAI</button>
+                   <button class="btn btn-outline btn-sm" id="inv-start"${ready ? "" : " disabled"}>Start local studio</button>
                    <span class="hint" style="font-size:11px">${
                      ready
                        ? "Launches the command above in the background, detached from this app."
@@ -240,11 +258,11 @@ export default async function render(view, ctx) {
             }
           }
           paintAll();
-          toast(up ? "InvokeAI is up" : "InvokeAI is still starting — press Refresh in a minute.", up ? "ok" : "err");
+          toast(up ? "The local studio is up" : "The local studio is still starting — press Refresh in a minute.", up ? "ok" : "err");
         } catch (err) {
           toast(err.message, "err");
           startBtn.disabled = false;
-          startBtn.textContent = "Start InvokeAI";
+          startBtn.textContent = "Start local studio";
         }
       });
     }
@@ -264,7 +282,12 @@ export default async function render(view, ctx) {
       option.disabled = !ok;
       option.textContent = `${HOSTED_LABEL[option.value]}${ok ? "" : " · add key"}`;
     }
-    if (select.value !== "invoke" && !data.providers?.[select.value]) select.value = "invoke";
+    if (local) {
+      if (select.value !== "invoke" && !data.providers?.[select.value]) select.value = "invoke";
+    } else if (!data.providers?.[select.value]) {
+      const first = [...select.options].find((option) => data.providers?.[option.value]);
+      select.value = first ? first.value : "openai";
+    }
     provider = select.value;
     const hosted = provider !== "invoke";
     view.querySelector("#inv-model-field").hidden = hosted;
@@ -321,11 +344,11 @@ export default async function render(view, ctx) {
     if (provider !== "invoke") {
       hint.textContent = data.providers?.[provider]
         ? `${HOSTED_LABEL[provider]} renders on its servers with the key saved on your TryTools dashboard.`
-        : `Add a ${HOSTED_LABEL[provider]} key on your TryTools dashboard to use it.`;
+        : `Add a key for ${HOSTED_LABEL[provider]} on your TryTools dashboard to use it.`;
       return;
     }
-    if (!data.reachable) hint.textContent = "InvokeAI must be running before you can generate.";
-    else if (!models().length) hint.textContent = mode === "video" ? "Install a Wan 2.2 base model in InvokeAI to make video." : "Install a main model in InvokeAI to make images.";
+    if (!data.reachable) hint.textContent = "The local studio must be running before you can generate.";
+    else if (!models().length) hint.textContent = mode === "video" ? "Install a Wan 2.2 base model in the local studio to make video." : "Install a main model in the local studio to make images.";
     else if (mode === "video") hint.textContent = `Video renders 49 frames at 16 fps (about 3s) and can take several minutes.`;
     else hint.textContent = "First run loads the model into VRAM, which takes a minute.";
   }
@@ -389,6 +412,7 @@ export default async function render(view, ctx) {
   }
 
   function paintConfig(force) {
+    if (!local) return;
     if (configPainted && !force) return;
     const start = data.start || {};
     view.querySelector("#inv-bin").value = start.bin || "";
@@ -437,7 +461,7 @@ export default async function render(view, ctx) {
     }
   }
 
-  view.querySelector("#inv-settings-form").addEventListener("submit", async (event) => {
+  view.querySelector("#inv-settings-form")?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const fields = {
       bin: view.querySelector("#inv-bin").value.trim(),
@@ -463,7 +487,7 @@ export default async function render(view, ctx) {
     }
   });
 
-  view.querySelector("#inv-settings-clear").addEventListener("click", () => {
+  view.querySelector("#inv-settings-clear")?.addEventListener("click", () => {
     for (const id of ["#inv-bin", "#inv-root", "#inv-url"]) view.querySelector(id).value = "";
     view.querySelector("#inv-settings-form").requestSubmit();
   });
@@ -476,7 +500,7 @@ export default async function render(view, ctx) {
     paintModels();
   });
 
-  view.querySelector("#inv-mode").addEventListener("click", (event) => {
+  view.querySelector("#inv-mode")?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-mode]");
     if (!button) return;
     mode = button.getAttribute("data-mode");
@@ -629,7 +653,7 @@ export default async function render(view, ctx) {
       data = await api.invoke();
       paintAll();
       syncPolling();
-      toast(data.reachable ? "InvokeAI connected" : data.error, data.reachable ? "ok" : "err");
+                toast(data.reachable ? "Local studio connected" : data.error, data.reachable ? "ok" : "err");
     } catch (err) {
       toast(err.message, "err");
     }

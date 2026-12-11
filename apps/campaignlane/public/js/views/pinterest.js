@@ -323,7 +323,7 @@ export default async function render(view, ctx) {
           ? '<p class="hint" style="margin:6px 0 0">The generated image is uploaded with this pin, so it does not need a public URL.</p>'
           : ""
       }
-      ${pin.imageUrl ? "" : '<p class="hint" style="color:#a33;margin:6px 0 0">This pin has no image yet — add one or generate it from Invoke.</p>'}
+      ${pin.imageUrl ? "" : '<p class="hint" style="color:#a33;margin:6px 0 0">This pin has no image yet — add one or generate it in Image Creator.</p>'}
     `;
     const footer = document.createElement("div");
     footer.className = "row";
@@ -405,7 +405,7 @@ export default async function render(view, ctx) {
     } catch (err) {
       return toast(err.message, "err");
     }
-    if (!library.reachable) return toast("InvokeAI is not running — open Invoke and press Start.", "err");
+    if (!library.reachable) return toast("The local image studio is not running. Start it from Image Creator and try again.", "err");
     const images = (library.assets || []).filter((asset) => asset.kind === "image");
     const body = document.createElement("div");
     body.innerHTML = images.length
@@ -418,8 +418,8 @@ export default async function render(view, ctx) {
             </figure>`
           )
           .join("")}</div>`
-      : '<p class="hint" style="margin:0">Nothing generated yet. Generate an image here or on the Invoke page.</p>';
-    const modal = openModal({ title: "Use an Invoke image", subtitle: "Pick a generated image for this pin", body, wide: true });
+      : '<p class="hint" style="margin:0">Nothing generated yet. Generate an image here or in Image Creator.</p>';
+    const modal = openModal({ title: "Use a generated image", subtitle: "Pick a generated image for this pin", body, wide: true });
     body.addEventListener("click", (event) => {
       const pick = event.target.closest("[data-pick]");
       if (!pick) return;
@@ -440,9 +440,9 @@ export default async function render(view, ctx) {
     } catch (err) {
       return toast(err.message, "err");
     }
-    if (!invoke.reachable) return toast("InvokeAI is not running — open Invoke and press Start.", "err");
+    if (!invoke.reachable) return toast("The local image studio is not running. Start it from Image Creator and try again.", "err");
     const models = invoke.models?.image || [];
-    if (!models.length) return toast("No image model is installed in InvokeAI.", "err");
+    if (!models.length) return toast("No image model is installed in the local studio.", "err");
     const known = new Set((invoke.assets || []).map((asset) => asset.id));
     const seedPrompt = [
       title,

@@ -449,7 +449,7 @@ export const TASK_CATEGORIES = [
     blurb: "Art direction, image prompts, covers",
     options: [
       { id: "visual-direction", name: "Art direction & visual system", agents: ["vera", "alex"] },
-      { id: "image-prompt-pack", name: "InvokeAI prompt pack", agents: ["milo", "vera"] },
+      { id: "image-prompt-pack", name: "Image prompt pack", agents: ["milo", "vera"] },
       { id: "blog-hero-images", name: "Hero images for blog & content", agents: ["milo", "paige"] },
       { id: "cover-concepts", name: "Book cover concepts", agents: ["ines", "kendall", "visual-chip-kidd"] },
       { id: "pin-visuals", name: "Pinterest pin visuals", agents: ["ines", "brianna"] },

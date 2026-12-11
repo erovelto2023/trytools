@@ -52,6 +52,13 @@ export const TOOL_MIN_PLAN: Record<string, PlanId> = {
   "image-compressor": "pro",
   "image-resizer": "pro",
   "image-to-base64": "pro",
+  "moon-ritual-planner": "free",
+  "sabbat-planner": "free",
+  grimoire: "free",
+  "herb-notebook": "free",
+  "tarot-journal": "free",
+  "ritual-builder": "free",
+  "altar-inventory": "free",
   "adventure-game-studio": "pro",
   campaignlane: "premium",
 };

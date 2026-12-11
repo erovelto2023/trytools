@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
+    "astronomy-engine": "^2.1.19",
     "bcryptjs": "^3.0.2",
     "express": "^4.22.3",
     "jose": "^5.9.6",

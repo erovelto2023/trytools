@@ -425,7 +425,7 @@ export async function generate(body = {}, token = "") {
   const prompt = clean(body.prompt, 1500);
   // Where the finished file belongs, if anywhere (a campaign, book or pin).
   const target = targetOf(body.target);
-  if (!prompt) throw fail(400, "Describe what Invoke should make first.");
+  if (!prompt)     throw fail(400, "Describe the image you want first.");
 
   const provider = isHosted(clean(body.provider, 40)) ? clean(body.provider, 40) : "invoke";
   if (provider !== "invoke") {
@@ -759,14 +759,31 @@ export async function startServer() {
   return { started: true, url: base(), pid: child.pid, command: config.command, root: config.root };
 }
 
+/**
+ * The local InvokeAI studio is optional. The hosted site makes images with
+ * hosted services only, so its controls stay hidden unless an install is set
+ * up on purpose (INVOKE_LOCAL_STUDIO=1) or configured through INVOKE_* values.
+ */
+function localStudioEnabled() {
+  if (process.env.INVOKE_LOCAL_STUDIO === "1") return true;
+  if (store.settings?.apiUrl) return true;
+  return Boolean(unquote(process.env.INVOKE_API_URL) || unquote(process.env.INVOKE_BIN));
+}
+
 export async function library(token = "") {
   const status = await invokeStatus();
   const providers = {};
   for (const id of Object.keys(HOSTED_PROVIDERS)) {
     providers[id] = Boolean(await appKey(id, token));
   }
+  const localStudio = localStudioEnabled();
   return {
     ...status,
+    localStudio,
+    // Without a local studio, keep install paths and command details off the wire.
+    start: localStudio ? status.start : null,
+    url: localStudio ? status.url : "",
+    error: localStudio ? status.error : "",
     providers,
     jobs: store.jobs.slice(0, 12),
     assets: store.assets,
