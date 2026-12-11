@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, Heart, LayoutGrid, Sparkles } from "lucide-react";
+import { ArrowRight, Heart, KeyRound, LayoutGrid, Sparkles } from "lucide-react";
 import { getCurrentUserRecord } from "@/lib/auth";
 import { getTool, popularTools, tools, type Tool } from "@/lib/tools";
 import ToolCard from "@/components/ToolCard";
+import ApiKeysCard from "@/components/dashboard/ApiKeysCard";
 import RecentlyUsedTools from "@/components/RecentlyUsedTools";
 import { plans } from "@/lib/plans";
 import { accessFor, getToolAccessMap } from "@/lib/tool-access";
+import { listUserKeys } from "@/lib/user-keys";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -16,6 +18,7 @@ export default async function DashboardPage() {
   if (!user) redirect("/login?next=/dashboard");
 
   const accessMap = await getToolAccessMap();
+  const keys = await listUserKeys(user.email);
 
   const favorites = user.favorites
     .map((slug) => getTool(slug))
@@ -64,6 +67,21 @@ export default async function DashboardPage() {
           </p>
         </div>
       </div>
+
+      <section className="mt-9">
+        <div className="flex items-center gap-2">
+          <KeyRound className="h-4 w-4 text-slate-400" />
+          <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase">
+            AI keys
+          </h2>
+        </div>
+        <p className="mt-1 max-w-2xl text-sm text-slate-500">
+          Add your own keys for AI features. Keys are encrypted and stay on your account.
+        </p>
+        <div className="mt-3">
+          <ApiKeysCard initialKeys={keys} />
+        </div>
+      </section>
 
       <div className="mt-9 space-y-9">
         <RecentlyUsedTools />

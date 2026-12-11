@@ -52,7 +52,7 @@ export default function PricingPage() {
       <p>The full studio for campaigns and books.</p>
       <ul>
       <li>Everything in Pro</li>
-      <li>ClickCampaigns AI Studio</li>
+      <li>CampaignLane AI Studio</li>
       <li>KDP Book Studio and Book Builder</li>
       <li>Unlimited projects and briefs</li>
       <li>API access and priority support</li>

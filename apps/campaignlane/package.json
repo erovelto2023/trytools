@@ -1,0 +1,65 @@
+{
+  "name": "campaignlane-local",
+  "productName": "CampaignLane",
+  "version": "1.0.0",
+  "private": true,
+  "author": "CampaignLane Local",
+  "main": "desktop/main.cjs",
+  "description": "AI marketing specialists, OpenRouter-powered, n8n orchestration, file deliverables.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "app": "electron .",
+    "dist": "electron-builder --win portable"
+  },
+  "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.campaignlane.local",
+    "productName": "CampaignLane",
+    "asar": false,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "desktop/**/*",
+      "server/**/*",
+      "public/**/*",
+      "n8n/**/*",
+      "package.json",
+      "README.md",
+      "!**/*.log",
+      "!data/**",
+      "!outputs/**",
+      "!.env",
+      "!1.png",
+      "!CampaignLane.bat",
+      "!CampaignLane.lnk",
+      "!dist/**"
+    ],
+    "win": {
+      "icon": "desktop/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "CampaignLane.exe"
+    }
+  }
+}

@@ -63,7 +63,7 @@ const registry: Record<string, ComponentType> = {
   "detective-puzzle-maker": lazyTool(() => import("./DetectivePuzzleMaker")),
   "logic-grid-mystery-maker": lazyTool(() => import("./LogicGridMysteryMaker")),
   "adventure-game-studio": lazyTool(() => import("./GameTools").then((m) => ({ default: m.AdventureGameStudio }))),
-  clickcampaigns: lazyTool(() => import("./MarketingTools").then((m) => ({ default: m.ClickCampaigns }))),
+  campaignlane: lazyTool(() => import("./MarketingTools").then((m) => ({ default: m.CampaignLane }))),
   "wedding-planner": lazyTool(() => import("./WeddingTools").then((m) => ({ default: m.WeddingPlanner }))),
 };
 

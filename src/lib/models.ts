@@ -930,3 +930,189 @@ SearchLogSchema.index({ query: 1, createdAt: -1 });
 
 export const SearchLog: Model<SearchLogDoc> =
   (models.SearchLog as Model<SearchLogDoc>) || model<SearchLogDoc>("SearchLog", SearchLogSchema);
+
+export type ReelSignalSaveDoc = {
+  userEmail: string;
+  kind: "video" | "channel";
+  youtubeId: string;
+  title: string;
+  subtitle: string;
+  thumbnail: string;
+  createdAt: Date;
+};
+
+const ReelSignalSaveSchema = new Schema<ReelSignalSaveDoc>(
+  {
+    userEmail: { type: String, required: true, lowercase: true, index: true },
+    kind: { type: String, enum: ["video", "channel"], required: true },
+    youtubeId: { type: String, required: true },
+    title: { type: String, required: true, maxlength: 300 },
+    subtitle: { type: String, default: "", maxlength: 300 },
+    thumbnail: { type: String, default: "", maxlength: 1000 },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } }
+);
+
+ReelSignalSaveSchema.index({ userEmail: 1, kind: 1, youtubeId: 1 }, { unique: true });
+
+export const ReelSignalSave: Model<ReelSignalSaveDoc> =
+  (models.ReelSignalSave as Model<ReelSignalSaveDoc>) || model<ReelSignalSaveDoc>("ReelSignalSave", ReelSignalSaveSchema);
+
+export type UserApiKeyDoc = {
+  userEmail: string;
+  provider: string;
+  keyCipher: string;
+  lastFour: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const UserApiKeySchema = new Schema<UserApiKeyDoc>(
+  {
+    userEmail: { type: String, required: true, lowercase: true, index: true },
+    provider: { type: String, required: true, maxlength: 40 },
+    keyCipher: { type: String, required: true },
+    lastFour: { type: String, default: "", maxlength: 8 },
+  },
+  { timestamps: true }
+);
+
+UserApiKeySchema.index({ userEmail: 1, provider: 1 }, { unique: true });
+
+export const UserApiKey: Model<UserApiKeyDoc> =
+  (models.UserApiKey as Model<UserApiKeyDoc>) || model<UserApiKeyDoc>("UserApiKey", UserApiKeySchema);
+
+export type ReelSignalProjectItem = {
+  videoId: string;
+  title: string;
+  channelId: string;
+  channelTitle: string;
+  thumbnail: string;
+  publishedAt: string;
+  durationSeconds: number;
+  views: number;
+  likes: number;
+  comments: number;
+  tags: string[];
+  description: string;
+};
+
+export type ReelSignalProjectChannel = {
+  channelId: string;
+  title: string;
+  thumbnail: string;
+  subscribers: number;
+  videos: number;
+  views: number;
+  description: string;
+};
+
+export type ReelSignalProjectKeyword = {
+  key: string;
+  keyword: string;
+  videos: number;
+  views: number;
+};
+
+export type ReelSignalProjectComment = {
+  key: string;
+  videoId: string;
+  videoTitle: string;
+  author: string;
+  text: string;
+  likes: number;
+  publishedAt: string;
+};
+
+export type ReelSignalProjectDoc = {
+  userEmail: string;
+  title: string;
+  goal: string;
+  notes: string;
+  items: ReelSignalProjectItem[];
+  channels: ReelSignalProjectChannel[];
+  keywords: ReelSignalProjectKeyword[];
+  comments: ReelSignalProjectComment[];
+  result: string;
+  resultProvider: string;
+  resultAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const ReelSignalProjectItemSchema = new Schema<ReelSignalProjectItem>(
+  {
+    videoId: { type: String, required: true },
+    title: { type: String, required: true, maxlength: 300 },
+    channelId: { type: String, default: "", maxlength: 60 },
+    channelTitle: { type: String, default: "", maxlength: 300 },
+    thumbnail: { type: String, default: "", maxlength: 1000 },
+    publishedAt: { type: String, default: "" },
+    durationSeconds: { type: Number, default: 0 },
+    views: { type: Number, default: 0 },
+    likes: { type: Number, default: 0 },
+    comments: { type: Number, default: 0 },
+    tags: { type: [String], default: [] },
+    description: { type: String, default: "", maxlength: 20000 },
+  },
+  { _id: false }
+);
+
+const ReelSignalProjectChannelSchema = new Schema<ReelSignalProjectChannel>(
+  {
+    channelId: { type: String, required: true },
+    title: { type: String, required: true, maxlength: 300 },
+    thumbnail: { type: String, default: "", maxlength: 1000 },
+    subscribers: { type: Number, default: 0 },
+    videos: { type: Number, default: 0 },
+    views: { type: Number, default: 0 },
+    description: { type: String, default: "", maxlength: 20000 },
+  },
+  { _id: false }
+);
+
+const ReelSignalProjectKeywordSchema = new Schema<ReelSignalProjectKeyword>(
+  {
+    key: { type: String, required: true },
+    keyword: { type: String, required: true, maxlength: 120 },
+    videos: { type: Number, default: 0 },
+    views: { type: Number, default: 0 },
+  },
+  { _id: false }
+);
+
+const ReelSignalProjectCommentSchema = new Schema<ReelSignalProjectComment>(
+  {
+    key: { type: String, required: true },
+    videoId: { type: String, required: true },
+    videoTitle: { type: String, default: "", maxlength: 300 },
+    author: { type: String, default: "", maxlength: 200 },
+    text: { type: String, required: true, maxlength: 2000 },
+    likes: { type: Number, default: 0 },
+    publishedAt: { type: String, default: "" },
+  },
+  { _id: false }
+);
+
+const ReelSignalProjectSchema = new Schema<ReelSignalProjectDoc>(
+  {
+    userEmail: { type: String, required: true, lowercase: true, index: true },
+    title: { type: String, required: true, maxlength: 120 },
+    goal: { type: String, default: "", maxlength: 500 },
+    notes: { type: String, default: "", maxlength: 2000 },
+    items: { type: [ReelSignalProjectItemSchema], default: [] },
+    channels: { type: [ReelSignalProjectChannelSchema], default: [] },
+    keywords: { type: [ReelSignalProjectKeywordSchema], default: [] },
+    comments: { type: [ReelSignalProjectCommentSchema], default: [] },
+    result: { type: String, default: "" },
+    resultProvider: { type: String, default: "", maxlength: 40 },
+    resultAt: { type: Date, default: null },
+  },
+  { timestamps: true }
+);
+
+ReelSignalProjectSchema.index({ userEmail: 1, updatedAt: -1 });
+
+export const ReelSignalProject: Model<ReelSignalProjectDoc> =
+  (models.ReelSignalProject as Model<ReelSignalProjectDoc>) ||
+  model<ReelSignalProjectDoc>("ReelSignalProject", ReelSignalProjectSchema);

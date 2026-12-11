@@ -670,15 +670,15 @@ export const tools: Tool[] = [
     ],
   },
   {
-    slug: "clickcampaigns",
-    name: "ClickCampaigns AI Studio",
+    slug: "campaignlane",
+    name: "CampaignLane AI Studio",
     description: "Plan full marketing campaigns, research and books with AI specialists.",
     about:
-      "ClickCampaigns is a local campaign studio: twenty marketing specialists plus author, marketer and product profiles plan and produce a complete campaign from one brief. Work through the seven-step wizard — tasks, brand kit, funnel design, details, settings, customize and review — or brief a single specialist, then watch progress stream in and download the deliverables. It also includes keyword research, Pinterest planning, KDP Book Studio for Amazon books, and an Atticus-style Book Builder that exports PDF and EPUB. It runs as its own server on 127.0.0.1:4000, with every AI call going through OpenRouter and deliverables written as plain files; start it and this page connects to it automatically.",
+      "CampaignLane is a local campaign studio: twenty marketing specialists plus author, marketer and product profiles plan and produce a complete campaign from one brief. Work through the seven-step wizard — tasks, brand kit, funnel design, details, settings, customize and review — or brief a single specialist, then watch progress stream in and download the deliverables. It also includes keyword research, Pinterest planning, KDP Book Studio for Amazon books, and an Atticus-style Book Builder that exports PDF and EPUB. It runs as its own server on 127.0.0.1:4000, with every AI call going through OpenRouter and deliverables written as plain files; start it and this page connects to it automatically.",
     category: "Marketing",
     icon: "Megaphone",
     keywords: [
-      "clickcampaigns",
+      "campaignlane",
       "marketing campaign",
       "ai marketing",
       "ollama",
@@ -686,6 +686,30 @@ export const tools: Tool[] = [
       "copywriting",
       "book studio",
     ],
+  },
+  {
+    slug: "reel-signal",
+    name: "ReelSignal",
+    description:
+      "Research YouTube with live data: search up to 500 videos, compare channels, find keywords and hashtags, read comments, and run an AI brief on a saved project.",
+    about:
+      "ReelSignal is a YouTube research app inside TryTools. It uses the official YouTube Data API v3. Search videos with filters for order, length and upload date, and read up to 500 results. Search channels and compare subscribers, videos and views. The keyword tool builds a table from the tags, hashtags and repeated title words of up to 200 videos. Trending shows the top 50 videos in each country. The comment reader loads up to 500 top comments. Every table sorts, filters and downloads as CSV. Signed-in users can save videos and channels. Results are cached in MongoDB to protect the daily API quota. Signed-in users can create research projects, add videos, channels, keywords and comments from any search, and run an AI brief on the list with their own AI key. The app has its own pages at /reel-signal.",
+    category: "Marketing",
+    icon: "Compass",
+    keywords: [
+      "reel signal",
+      "youtube research",
+      "youtube keyword tool",
+      "youtube seo",
+      "youtube tags",
+      "video tags",
+      "channel research",
+      "youtube trends",
+      "video ideas",
+      "keyword research",
+      "youtube search",
+    ],
+    status: "new",
   },
   {
     slug: "wedding-planner",

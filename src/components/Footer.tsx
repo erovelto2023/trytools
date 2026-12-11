@@ -92,6 +92,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/reel-signal" className="text-sm text-slate-600 transition hover:text-brand-600">
+                  ReelSignal
+                </Link>
+              </li>
+              <li>
                 <Link href="/request-tool" className="text-sm text-slate-600 transition hover:text-brand-600">
                   Request a tool
                 </Link>

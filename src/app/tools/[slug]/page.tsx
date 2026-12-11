@@ -9,7 +9,7 @@ import FloatingAd from "@/components/FloatingAd";
 import ToolFavorite from "@/components/ToolFavorite";
 import { ToolIcon } from "@/components/ToolIcon";
 import { categorySlug, getTool, relatedTools } from "@/lib/tools";
-import { redirectForTool } from "@/lib/tool-redirects";
+import { redirectForTool, redirectPath } from "@/lib/tool-redirects";
 import { getFloatingAffiliates } from "@/lib/affiliates";
 import { getFloatingAdvertisements } from "@/lib/ads";
 import { getCurrentUserRecord } from "@/lib/auth";
@@ -28,7 +28,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const target = redirectForTool(slug);
-  if (target) return { alternates: { canonical: `/tools/${target}` } };
+  if (target) return { alternates: { canonical: redirectPath(target) } };
 
   const tool = getTool(slug);
   if (!tool) return { title: "Tool not found" };
@@ -45,7 +45,7 @@ export async function generateMetadata({
 export default async function ToolPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const target = redirectForTool(slug);
-  if (target) permanentRedirect(`/tools/${target}`);
+  if (target) permanentRedirect(redirectPath(target));
 
   const tool = getTool(slug);
   if (!tool) notFound();

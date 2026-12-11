@@ -53,7 +53,7 @@ export const TOOL_MIN_PLAN: Record<string, PlanId> = {
   "image-resizer": "pro",
   "image-to-base64": "pro",
   "adventure-game-studio": "pro",
-  clickcampaigns: "premium",
+  campaignlane: "premium",
 };
 
 export type PlanLimits = {
@@ -130,7 +130,7 @@ export const plans: Record<PlanId, Plan> = {
     blurb: "The full studio: AI campaigns, books and everything in Pro.",
     highlights: [
       "Everything in Pro",
-      "ClickCampaigns AI Studio with all specialist roles",
+      "CampaignLane AI Studio with all specialist roles",
       "KDP Book Studio and the Book Builder (PDF + EPUB)",
       "Unlimited campaign briefs and studio projects",
       "API access and priority support",

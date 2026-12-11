@@ -6,20 +6,40 @@ import type { ConnectedApp } from "@/lib/apps";
 
 type Status = "checking" | "up" | "down";
 
+/** Adds the app token before the hash, so the app's own routing still works. */
+function withToken(url: string, token: string): string {
+  if (!token) return url;
+  const [base, hash] = url.split("#");
+  const separator = base.includes("?") ? "&" : "?";
+  return `${base}${separator}tt=${encodeURIComponent(token)}${hash ? `#${hash}` : ""}`;
+}
+
 /**
  * Embeds an app that runs as its own project, and explains how to start it when
  * it is not reachable. Nothing is bundled here — the frame points at the app's
  * own origin, so edits to that app appear without touching this site.
  */
-export function AppFrame({ app, steps }: { app: ConnectedApp; steps: ReactNode }) {
+export function AppFrame({
+  app,
+  steps,
+  tokenPath,
+}: {
+  app: ConnectedApp;
+  steps: ReactNode;
+  /** When set, the frame gets a short-lived token for this app. */
+  tokenPath?: string;
+}) {
   const [status, setStatus] = useState<Status>("checking");
-  const url = `${app.origin}${app.framePath}`;
+  const [token, setToken] = useState("");
+  const [tokenLoaded, setTokenLoaded] = useState(!tokenPath);
+  const url = withToken(`${app.origin}${app.framePath}`, token);
   /* A path such as /studio is served by this site, so it needs no domain name. */
   const address = app.origin.startsWith("/")
     ? "this site"
     : app.origin.replace(/^https?:\/\//, "");
 
   const check = useCallback(async () => {
+    if (!app.configured) return;
     setStatus("checking");
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 2500);
@@ -36,11 +56,60 @@ export function AppFrame({ app, steps }: { app: ConnectedApp; steps: ReactNode }
     } finally {
       window.clearTimeout(timer);
     }
-  }, [app.origin, app.healthPath]);
+  }, [app.configured, app.origin, app.healthPath]);
 
   useEffect(() => {
     void check();
   }, [check]);
+
+  useEffect(() => {
+    if (!tokenPath) return;
+    let active = true;
+    fetch(tokenPath, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.token) setToken(String(data.token));
+      })
+      .catch(() => {
+        // The app still opens; only the saved key is unavailable.
+      })
+      .finally(() => {
+        if (active) setTokenLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [tokenPath]);
+
+  if (!app.configured) {
+    return (
+      <div className="card p-6 sm:p-8">
+        <h2 className="text-base font-semibold text-slate-900">
+          {app.name} is not connected yet
+        </h2>
+        <p className="mt-2 max-w-xl text-[14px] leading-6 text-slate-600">
+          This site does not know where {app.name} runs, so it cannot open the app. The site needs
+          the app's public address first.
+        </p>
+        <ol className="mt-6 grid gap-3 text-[13.5px] leading-6 text-slate-700">
+          <AppStep title="1. Set the app address.">
+            Set <AppCode>{app.urlEnvVar}</AppCode> to the public HTTPS address of the {app.name}
+            server, for example <AppCode>https://studio.example.com</AppCode>.
+          </AppStep>
+          <AppStep title="2. Rebuild the site.">
+            The address is read at build time. Rebuild and restart the site after you set it, then
+            reload this page.
+          </AppStep>
+          <AppStep title="3. Testing on this computer.">
+            On a local test build only, you can point <AppCode>{app.urlEnvVar}</AppCode> at{" "}
+            <AppCode>http://127.0.0.1:4000</AppCode> and start the app from{" "}
+            <span className="font-medium">{app.sourcePath}</span>. Do not do this on a hosted site:
+            a visitor's browser cannot reach an address on your computer.
+          </AppStep>
+        </ol>
+      </div>
+    );
+  }
 
   if (status === "up") {
     return (
@@ -51,7 +120,7 @@ export function AppFrame({ app, steps }: { app: ConnectedApp; steps: ReactNode }
             Connected to {app.name} at {address}
           </p>
           <a
-            href={app.origin}
+            href={url}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-white/20"
@@ -59,11 +128,19 @@ export function AppFrame({ app, steps }: { app: ConnectedApp; steps: ReactNode }
             <ExternalLink className="h-3.5 w-3.5" /> Open full screen
           </a>
         </div>
-        <iframe
-          src={url}
-          title={`${app.name} app`}
-          className="h-[min(85vh,900px)] min-h-[640px] w-full border-0 bg-white"
-        />
+        {tokenLoaded ? (
+          <iframe
+            src={url}
+            title={`${app.name} app`}
+            className="h-[min(85vh,900px)] min-h-[640px] w-full border-0 bg-white"
+          />
+        ) : (
+          <div className="flex h-[min(85vh,900px)] min-h-[640px] items-center justify-center bg-white">
+            <span className="inline-flex items-center gap-2 text-[13px] text-slate-500">
+              <Loader2 className="h-4 w-4 animate-spin" /> Connecting your account
+            </span>
+          </div>
+        )}
       </div>
     );
   }
