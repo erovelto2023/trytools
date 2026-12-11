@@ -36,7 +36,7 @@ and you do not set an address for them.
 Key box accepts a pasted list, so paste the block from `trytools.env.example`
 and fill in the blanks. These values survive every deploy.
 
-**Option B, from a file.** Copy `deploy/hostinger/.env.hostinger.example` to the
+**Option B, from a file.** Copy `deploy/hostinger/trytools.env.example` to the
 project root as `.env.hostinger`, fill it in, then run:
 
 ```bash

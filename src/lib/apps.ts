@@ -7,24 +7,14 @@
 export type ConnectedApp = {
   id: string;
   name: string;
-  /** Origin the site loads the app from — a local port today, a hosted URL later. */
+  /** Address inside this site. */
   origin: string;
-  /** Path probed to decide whether the app is reachable. */
-  healthPath: string;
-  /** Path opened inside the frame. */
+  /** Path opened after the origin. */
   framePath: string;
   /** The app's own project folder, relative to this repo. */
   sourcePath: string;
-  /** Command that starts the app from its own folder. */
-  startCommand: string;
   /** One line describing where the app comes from. */
   summary: string;
-  /** False when no address is set, so the page explains the missing setting. */
-  configured: boolean;
-  /** True when the address is this computer, so the steps can mention a local start. */
-  local: boolean;
-  /** Env var that holds the app's address. */
-  urlEnvVar: string;
 };
 
 /** True when an address points at the computer that runs the server. */
@@ -39,42 +29,26 @@ function isLoopback(value: string): boolean {
 
 const studioUrl = (process.env.NEXT_PUBLIC_STUDIO_URL || "").trim();
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "").trim();
-/* A hosted page cannot load an app from the visitor's own computer, so ignore
- * a loopback studio address there and use the build this site already serves. */
-const studioOrigin =
-  studioUrl && !(isLoopback(studioUrl) && !isLoopback(siteUrl)) ? studioUrl : "/studio";
+/* A hosted page cannot load the studio from the visitor's own computer. */
+const hosted = Boolean(siteUrl) && !isLoopback(siteUrl);
+const studioOrigin = studioUrl && !(isLoopback(studioUrl) && hosted) ? studioUrl : "/studio";
 
 export const adventureStudio: ConnectedApp = {
   id: "adventure-game-studio",
   name: "Quest Forge",
-  // The site serves the built studio at /studio on the same domain. Set
-  // NEXT_PUBLIC_STUDIO_URL=http://localhost:5199 to load a studio you are editing.
   origin: studioOrigin,
-  healthPath: "",
   framePath: "",
   sourcePath: "apps/adventure-game-studio",
-  startCommand: "npm run dev",
   summary:
-    "Quest Forge is its own Vite + React app, kept in apps/adventure-game-studio. This site serves its build at /studio, so the whole studio runs here — no second server and no extra port.",
-  configured: true,
-  local: false,
-  urlEnvVar: "NEXT_PUBLIC_STUDIO_URL",
+    "Quest Forge is a Vite + React app kept in apps/adventure-game-studio. The site serves its build at /studio, so the whole studio runs here — no second server and no extra port.",
 };
 
 export const campaignLane: ConnectedApp = {
   id: "campaignlane",
   name: "CampaignLane",
-  // Served by this site's own server, so it needs no address and no second app.
   origin: "/campaignlane",
-  healthPath: "/api/health",
   framePath: "/#/dashboard",
   sourcePath: "apps/campaignlane",
-  startCommand: "npm run dev",
   summary:
-    "CampaignLane is a marketing studio kept in apps/campaignlane. Its server is part of this site's server, so it is served at /campaignlane and starts with the site. Generation goes through OpenRouter, so it needs no local models.",
-  configured: true,
-  local: false,
-  urlEnvVar: "",
+    "CampaignLane is a marketing studio kept in apps/campaignlane. Its server runs inside this site's server and is served at /campaignlane, so it starts with the site. Generation goes through OpenRouter, so it needs no local models.",
 };
-
-export const connectedApps = [adventureStudio, campaignLane];

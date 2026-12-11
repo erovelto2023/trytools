@@ -14,7 +14,7 @@ import { getFloatingAffiliates } from "@/lib/affiliates";
 import { getFloatingAdvertisements } from "@/lib/ads";
 import { getCurrentUserRecord } from "@/lib/auth";
 import { effectivePlan, planBadgeClass, plans } from "@/lib/plans";
-import { accessFor, getToolAccessMap, getToolExportMap, lowestPlanFor } from "@/lib/tool-access";
+import { accessFor, getToolAccessMap, getToolExportMapCached, lowestPlanFor } from "@/lib/tool-access";
 import { blockedFor, exportRuleFor, saveLimitFor, saveLimitLabel } from "@/lib/tool-exports";
 import { categoryStyle } from "@/lib/category-style";
 import PlanGate from "@/components/tools/PlanGate";
@@ -58,7 +58,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
 
   const viewer = await getCurrentUserRecord();
   const currentPlan = effectivePlan(viewer);
-  const [accessMap, exportMap] = await Promise.all([getToolAccessMap(), getToolExportMap()]);
+  const [accessMap, exportMap] = await Promise.all([getToolAccessMap(), getToolExportMapCached()]);
   const access = accessFor(accessMap, tool.slug);
   const saveRule = exportRuleFor(exportMap, tool.slug);
   const saveLimit = saveLimitFor(saveRule);

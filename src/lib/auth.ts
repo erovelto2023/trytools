@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
@@ -60,7 +61,9 @@ export async function destroySession(): Promise<void> {
   store.delete(SESSION_COOKIE);
 }
 
-export async function getCurrentUser(): Promise<SessionUser | null> {
+/* The layout and the page both ask for the user. cache() reads the cookie and
+ * the record once per request instead of once per caller. */
+export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
@@ -102,9 +105,9 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   } catch {
     return base;
   }
-}
+});
 
-export async function getCurrentUserRecord() {
+export const getCurrentUserRecord = cache(async () => {
   const session = await getCurrentUser();
   if (!session) return null;
 
@@ -134,7 +137,7 @@ export async function getCurrentUserRecord() {
   } catch {
     return null;
   }
-}
+});
 
 export async function requireAdmin(): Promise<SessionUser | null> {
   const user = await getCurrentUser();

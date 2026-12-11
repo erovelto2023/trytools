@@ -9,10 +9,11 @@
  */
 import { createServer } from "node:http";
 import path from "node:path";
-import next from "next";
 
+/* Set the mode before Next.js loads, so it picks production or development. */
 const dev = process.argv.includes("--dev");
 if (!process.env.NODE_ENV) process.env.NODE_ENV = dev ? "development" : "production";
+const { default: next } = await import("next");
 
 const hostname = process.env.HOST || (dev ? "127.0.0.1" : "0.0.0.0");
 const port = Number(process.env.PORT) || 3000;

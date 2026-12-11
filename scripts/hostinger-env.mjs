@@ -31,7 +31,7 @@ const source = path.join(root, ".env.hostinger");
 const target = path.join(root, ".env");
 
 if (!existsSync(source)) {
-  console.error(`No ${source}. Copy deploy/hostinger/.env.hostinger.example to ${source} and fill it in.`);
+  console.error(`No ${source}. Copy deploy/hostinger/trytools.env.example to ${source} and fill it in.`);
   process.exit(1);
 }
 

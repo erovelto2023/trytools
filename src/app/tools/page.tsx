@@ -8,7 +8,7 @@ import ToolSearchInput from "@/components/ToolSearchInput";
 import Pagination from "@/components/Pagination";
 import { pageCountFor, pageFromParam } from "@/lib/pagination";
 import { categories, searchTools, sortTools, suggestSearch, tools, type ToolSort } from "@/lib/tools";
-import { accessFor, getToolAccessMap, getToolExportMap } from "@/lib/tool-access";
+import { accessFor, getToolAccessMap, getToolExportMapCached } from "@/lib/tool-access";
 import { exportRuleFor, saveLimitFor } from "@/lib/tool-exports";
 import { logSearch } from "@/lib/search-log";
 import type { PlanId } from "@/lib/plans";
@@ -106,7 +106,7 @@ export default async function ToolsPage({
   } = await searchParams;
 
   const sort: ToolSort = sortParam === "popular" ? "popular" : "az";
-  const [accessMap, exportMap] = await Promise.all([getToolAccessMap(), getToolExportMap()]);
+  const [accessMap, exportMap] = await Promise.all([getToolAccessMap(), getToolExportMapCached()]);
 
   let results = searchTools(q);
   if (category) {
