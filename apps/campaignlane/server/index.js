@@ -209,7 +209,10 @@ const app = express();
 // Some shells export PORT=0 for their own use; fall back to 4000 unless a real port is given.
 const requestedPort = Number(process.env.PORT);
 const PORT = Number.isInteger(requestedPort) && requestedPort > 0 ? requestedPort : 4000;
-const HOST = process.env.HOST || "127.0.0.1";
+// A hosted proxy connects from outside this computer, so bind every interface
+// there. A local run stays on loopback.
+const HOST =
+  process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
 
 app.use(express.json({ limit: "12mb" }));
 app.use(express.static(path.join(__dirname, "..", "public"), { extensions: ["html"] }));

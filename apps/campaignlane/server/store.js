@@ -1,9 +1,13 @@
 // Tiny JSON file store. Everything lives under data/ next to the app.
+// CAMPAIGNLANE_DATA moves data/ and outputs/ to another folder, which a hosted
+// deploy needs because it replaces the app folder at each deploy.
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 
-export const ROOT = process.cwd();
+export const ROOT = process.env.CAMPAIGNLANE_DATA
+  ? path.resolve(process.env.CAMPAIGNLANE_DATA)
+  : process.cwd();
 export const DATA_DIR = path.join(ROOT, "data");
 export const OUTPUT_DIR = path.join(ROOT, "outputs");
 
