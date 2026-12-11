@@ -2,6 +2,9 @@
   "name": "trytools",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.9.0"
+  },
   "scripts": {
     "dev": "node server.mjs --dev",
     "prebuild": "node scripts/studio-site.mjs",
@@ -16,12 +19,14 @@
     "campaigns": "npm --prefix apps/campaignlane start"
   },
   "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "bcryptjs": "^3.0.2",
+    "express": "^4.22.3",
     "jose": "^5.9.6",
     "jspdf": "^3.0.4",
     "lucide-react": "^0.468.0",
-    "mongoose": "^8.9.2",
     "mongodb": "^7.2.0",
+    "mongoose": "^8.9.2",
     "next": "^16.5.1",
     "qrcode": "^1.5.4",
     "react": "^19.0.0",

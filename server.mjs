@@ -26,7 +26,14 @@ const handleUpgrade = app.getUpgradeHandler();
 /* CampaignLane runs here, not on its own port. Its files stay in its folder. */
 process.env.CAMPAIGNLANE_EMBEDDED = "1";
 process.env.CAMPAIGNLANE_DATA ||= path.join(process.cwd(), "apps", "campaignlane", "data");
-const { app: campaignLane } = await import("./apps/campaignlane/server/index.js");
+
+let campaignLane = null;
+try {
+  ({ app: campaignLane } = await import("./apps/campaignlane/server/index.js"));
+} catch (error) {
+  /* A broken studio must not stop the whole site: the tool page shows a retry card. */
+  console.error("[campaignlane] it did not start, so the site runs without it:", error.message);
+}
 
 const PREFIX = "/campaignlane";
 
@@ -36,6 +43,13 @@ const server = createServer((req, res) => {
 
   if (!isLane) {
     handle(req, res);
+    return;
+  }
+
+  if (!campaignLane) {
+    res.statusCode = 503;
+    res.setHeader("content-type", "text/plain; charset=utf-8");
+    res.end("CampaignLane is not available. Check the app log on the server.");
     return;
   }
 
