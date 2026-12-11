@@ -30,6 +30,26 @@ and you do not set an address for them.
 4. Add the values from `trytools.env.example`.
 5. Deploy.
 
+## Set every key at once
+
+**Option A, in hPanel (lasts).** Open the app → **Environment variables**. The
+Key box accepts a pasted list, so paste the block from `trytools.env.example`
+and fill in the blanks. These values survive every deploy.
+
+**Option B, from a file.** Copy `deploy/hostinger/.env.hostinger.example` to the
+project root as `.env.hostinger`, fill it in, then run:
+
+```bash
+node scripts/hostinger-env.mjs
+```
+
+It merges that file into `.env` and lists any required key that is still empty.
+Values are never printed. Then restart the app.
+
+On a Web App, the deploy folder is replaced at each deploy, so run the script
+again after a deploy, or use option A. Use option A or B, not both: a value set
+in hPanel wins over the same key in `.env`.
+
 ## Values you must create
 
 **MongoDB.** Hostinger has no local MongoDB. Create a free MongoDB Atlas
