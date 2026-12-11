@@ -5,9 +5,11 @@ import { ArrowRight, SlidersHorizontal } from "lucide-react";
 import ToolCard from "@/components/ToolCard";
 import ToolLetterDirectory from "@/components/ToolLetterDirectory";
 import ToolSearchInput from "@/components/ToolSearchInput";
+import ToolLetterNav from "@/components/ToolLetterNav";
 import Pagination from "@/components/Pagination";
 import { pageCountFor, pageFromParam } from "@/lib/pagination";
 import { categories, searchTools, sortTools, suggestSearch, tools, type ToolSort } from "@/lib/tools";
+import { letterCounts, toolLetter } from "@/lib/tool-letter";
 import { accessFor, getToolAccessMap, getToolExportMapCached } from "@/lib/tool-access";
 import { exportRuleFor, saveLimitFor } from "@/lib/tool-exports";
 import { logSearch } from "@/lib/search-log";
@@ -22,6 +24,7 @@ type ToolsSearchParams = {
   plan?: string;
   saving?: string;
   sort?: string;
+  letter?: string;
 };
 
 export async function generateMetadata({
@@ -29,9 +32,9 @@ export async function generateMetadata({
 }: {
   searchParams: Promise<ToolsSearchParams>;
 }): Promise<Metadata> {
-  const { q = "", category = "", page = "", plan = "", saving = "", sort = "" } = await searchParams;
+  const { q = "", category = "", page = "", plan = "", saving = "", sort = "", letter = "" } = await searchParams;
   /* Only the plain list is indexed. Filters and pages are for people, not search engines. */
-  const filtered = Boolean(q || category || plan || saving || sort || page);
+  const filtered = Boolean(q || category || plan || saving || sort || page || letter);
 
   return {
     title: q ? `Tools for “${q}”` : "All online tools",
@@ -103,7 +106,11 @@ export default async function ToolsPage({
     plan = "",
     saving = "",
     sort: sortParam = "",
+    letter: letterParam = "",
   } = await searchParams;
+
+  const requestedLetter = letterParam.trim().toUpperCase();
+  const letter = /^[A-Z#]$/.test(requestedLetter) ? requestedLetter : "";
 
   const sort: ToolSort = sortParam === "popular" ? "popular" : "az";
   const [accessMap, exportMap] = await Promise.all([getToolAccessMap(), getToolExportMapCached()]);
@@ -118,6 +125,9 @@ export default async function ToolsPage({
   }
   if (saving === "yes") {
     results = results.filter((tool) => saveLimitFor(exportRuleFor(exportMap, tool.slug)) === null);
+  }
+  if (letter) {
+    results = results.filter((tool) => toolLetter(tool.name) === letter);
   }
 
   /* A search keeps its relevance order. A plain list is sorted by the chosen order. */
@@ -135,7 +145,7 @@ export default async function ToolsPage({
 
   function hrefWith(overrides: Record<string, string>): string {
     const params = new URLSearchParams();
-    const merged: Record<string, string> = { q, category, plan, saving, sort: sort === "popular" ? "popular" : "", ...overrides };
+    const merged: Record<string, string> = { q, category, letter, plan, saving, sort: sort === "popular" ? "popular" : "", ...overrides };
     for (const [key, value] of Object.entries(merged)) {
       if (value) params.set(key, value);
     }
@@ -162,6 +172,16 @@ export default async function ToolsPage({
 
       <div className="mt-7 flex flex-col gap-4">
         <ToolSearchInput initialQuery={q} category={category} />
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="shrink-0 text-[11px] font-medium text-slate-400">A–Z</span>
+          <ToolLetterNav
+            counts={letterCounts(tools)}
+            hrefFor={(next) => hrefWith({ letter: next })}
+            active={letter}
+            showAll
+          />
+        </div>
 
         <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           <Link
@@ -222,6 +242,7 @@ export default async function ToolsPage({
             </>
           )}
           {activeCategory && !q && <> in {activeCategory.name}</>}
+          {letter && <> starting with {letter}</>}
         </p>
         {activeCategory && (
           <span className="flex items-center gap-1.5 text-xs text-slate-400">
