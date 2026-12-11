@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight, ChevronDown, Lock } from "lucide-react";
-import type { Tool } from "@/lib/tools";
+import { toolOpenTarget, type Tool } from "@/lib/tools";
 import { planBadgeClass, plans, type PlanId } from "@/lib/plans";
 import { saveLimitLabel, type SaveLimit } from "@/lib/tool-exports";
 import { defaultAccessFor, lowestPlanFor } from "@/lib/tool-permissions";
@@ -23,12 +23,12 @@ function DirectoryRow({
 }) {
   const required = lowestPlanFor(allowedPlans);
   const style = categoryStyle(tool.category);
+  const { href, newTab } = toolOpenTarget(tool);
+  const rowClass =
+    "group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-brand-200 hover:bg-brand-50/20";
 
-  return (
-    <Link
-      href={`/tools/${tool.slug}`}
-      className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-brand-200 hover:bg-brand-50/20"
-    >
+  const body = (
+    <>
       <span
         className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-linear-to-br ${style.gradient} text-white shadow-sm shadow-slate-900/10`}
       >
@@ -62,6 +62,17 @@ function DirectoryRow({
         </span>
       )}
       <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-300 transition group-hover:text-brand-500" />
+    </>
+  );
+
+  /* An app with its own page opens in a new tab. */
+  return newTab ? (
+    <a href={href} target="_blank" rel="noreferrer" className={rowClass}>
+      {body}
+    </a>
+  ) : (
+    <Link href={href} className={rowClass}>
+      {body}
     </Link>
   );
 }

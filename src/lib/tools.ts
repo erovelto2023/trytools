@@ -36,6 +36,8 @@ export type Tool = {
   keywords: string[];
   /** Shown as a badge on the tool page. A retired tool is hidden from lists. */
   status?: ToolStatus;
+  /** Own page address. When set, the tool opens in a new tab instead of a tool page. */
+  appUrl?: string;
   /** The grouping used by the Puzzles category page. */
   puzzleGroup?: PuzzleGroup;
   /** The five-collection grouping used by the Cards category page. */
@@ -654,6 +656,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "adventure-game-studio",
+    appUrl: "/studio",
     name: "Adventure Game Studio",
     description: "Build and play point-and-click adventure games — no code, no install.",
     about:
@@ -671,6 +674,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "campaignlane",
+    appUrl: "/campaignlane",
     name: "CampaignLane AI Studio",
     description: "Plan full marketing campaigns, research and books with AI specialists.",
     about:
@@ -767,6 +771,16 @@ export const tools: Tool[] = [
 
 export function getTool(slug: string): Tool | undefined {
   return tools.find((tool) => tool.slug === slug);
+}
+
+/**
+ * Where a tool opens. An app with its own page opens in a new tab, because it
+ * runs full screen; every other tool opens its normal tool page.
+ */
+export function toolOpenTarget(tool: Tool): { href: string; newTab: boolean } {
+  return tool.appUrl
+    ? { href: tool.appUrl, newTab: true }
+    : { href: `/tools/${tool.slug}`, newTab: false };
 }
 
 /** Puzzle tools in one collection, sorted alphabetically by display name. */

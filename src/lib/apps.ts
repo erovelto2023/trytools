@@ -27,12 +27,29 @@ export type ConnectedApp = {
   urlEnvVar: string;
 };
 
+/** True when an address points at the computer that runs the server. */
+function isLoopback(value: string): boolean {
+  try {
+    const host = new URL(value).hostname;
+    return host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+  } catch {
+    return false;
+  }
+}
+
+const studioUrl = (process.env.NEXT_PUBLIC_STUDIO_URL || "").trim();
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "").trim();
+/* A hosted page cannot load an app from the visitor's own computer, so ignore
+ * a loopback studio address there and use the build this site already serves. */
+const studioOrigin =
+  studioUrl && !(isLoopback(studioUrl) && !isLoopback(siteUrl)) ? studioUrl : "/studio";
+
 export const adventureStudio: ConnectedApp = {
   id: "adventure-game-studio",
   name: "Quest Forge",
   // The site serves the built studio at /studio on the same domain. Set
   // NEXT_PUBLIC_STUDIO_URL=http://localhost:5199 to load a studio you are editing.
-  origin: process.env.NEXT_PUBLIC_STUDIO_URL || "/studio",
+  origin: studioOrigin,
   healthPath: "",
   framePath: "",
   sourcePath: "apps/adventure-game-studio",

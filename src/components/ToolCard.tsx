@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { ArrowUpRight, Lock } from "lucide-react";
-import type { Tool } from "@/lib/tools";
+import { toolOpenTarget, type Tool } from "@/lib/tools";
 import { planBadgeClass, plans, type PlanId } from "@/lib/plans";
 import { defaultAccessFor, lowestPlanFor } from "@/lib/tool-permissions";
 import { getToolExportMapCached } from "@/lib/tool-access";
 import { exportRuleFor, saveLimitFor, saveLimitLabel } from "@/lib/tool-exports";
 import { categoryStyle } from "@/lib/category-style";
 import { ToolIcon } from "./ToolIcon";
+
+const CARD_CLASS =
+  "group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition duration-200 hover:-translate-y-1 hover:border-slate-300 hover:shadow-xl hover:shadow-slate-900/8";
 
 export default async function ToolCard({
   tool,
@@ -21,12 +24,10 @@ export default async function ToolCard({
   const style = categoryStyle(tool.category);
   const exportMap = await getToolExportMapCached();
   const saveLimit = saveLimitFor(exportRuleFor(exportMap, tool.slug));
+  const { href, newTab } = toolOpenTarget(tool);
 
-  return (
-    <Link
-      href={`/tools/${tool.slug}`}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition duration-200 hover:-translate-y-1 hover:border-slate-300 hover:shadow-xl hover:shadow-slate-900/8"
-    >
+  const body = (
+    <>
       <span
         aria-hidden="true"
         className={`tt-wash pointer-events-none absolute inset-x-0 top-0 h-24 ${style.wash} opacity-60 transition duration-300 group-hover:opacity-100`}
@@ -69,6 +70,21 @@ export default async function ToolCard({
           </span>
         )}
       </div>
+    </>
+  );
+
+  /* An app with its own page opens in a new tab, so it can use the whole window. */
+  if (newTab) {
+    return (
+      <a href={href} target="_blank" rel="noreferrer" className={CARD_CLASS}>
+        {body}
+      </a>
+    );
+  }
+
+  return (
+    <Link href={href} className={CARD_CLASS}>
+      {body}
     </Link>
   );
 }
