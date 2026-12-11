@@ -12,6 +12,7 @@ import {
   Search,
   Shield,
   Sparkles,
+  UserRound,
   X,
 } from "lucide-react";
 import { ToolIcon } from "./ToolIcon";
@@ -167,9 +168,18 @@ export default function Header({ user, toolCount }: { user: SessionUser | null; 
                   onClick={() => setAccountOpen((open) => !open)}
                   className="flex items-center gap-2 rounded-xl border border-slate-200 py-1.5 pr-2 pl-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
                 >
-                  <span className="grid h-7 w-7 place-items-center rounded-lg bg-brand-100 text-xs font-semibold text-brand-700">
-                    {user.name.charAt(0).toUpperCase()}
-                  </span>
+                  {user.avatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={user.avatar}
+                      alt=""
+                      className="h-7 w-7 rounded-lg object-cover ring-1 ring-slate-200"
+                    />
+                  ) : (
+                    <span className="grid h-7 w-7 place-items-center rounded-lg bg-brand-100 text-xs font-semibold text-brand-700">
+                      {user.name.charAt(0).toUpperCase()}
+                    </span>
+                  )}
                   <span className="hidden max-w-[110px] truncate sm:block">{user.name.split(" ")[0]}</span>
                   <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
                 </button>
@@ -199,6 +209,13 @@ export default function Header({ user, toolCount }: { user: SessionUser | null; 
                         className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
                       >
                         <LayoutDashboard className="h-4 w-4 text-slate-400" /> Dashboard
+                      </Link>
+                      <Link
+                        href="/profile"
+                        onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                      >
+                        <UserRound className="h-4 w-4 text-slate-400" /> Profile
                       </Link>
                       <Link
                         href="/pricing"
@@ -271,6 +288,9 @@ export default function Header({ user, toolCount }: { user: SessionUser | null; 
                 <>
                   <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                     Dashboard
+                  </Link>
+                  <Link href="/profile" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                    Profile
                   </Link>
                   {user.role === "admin" && (
                     <Link href="/admin" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">

@@ -14,6 +14,8 @@ export type SessionUser = {
   email: string;
   role: UserRole;
   plan: PlanId;
+  /** Small profile photo, when the user added one. */
+  avatar?: string;
 };
 
 export function sessionSecret(): Uint8Array {
@@ -72,6 +74,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
       email: String(payload.email ?? ""),
       role: payload.role === "admin" ? "admin" : "user",
       plan: isPlanId(payload.plan) ? payload.plan : "free",
+      avatar: "",
     };
   } catch {
     return null;
@@ -83,7 +86,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   try {
     await dbConnect();
     const record = await User.findById(base.id)
-      .select("name email role plan planStatus planRenewsAt suspended")
+      .select("name email role plan planStatus planRenewsAt suspended avatar")
       .lean();
     if (!record) return null;
     if (record.suspended) return null;
@@ -94,6 +97,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
       email: record.email,
       role: record.role,
       plan: effectivePlan(record),
+      avatar: record.avatar ?? "",
     };
   } catch {
     return base;
@@ -119,6 +123,12 @@ export async function getCurrentUserRecord() {
       planRenewsAt: record.planRenewsAt ?? null,
       cancelAtPeriodEnd: Boolean(record.cancelAtPeriodEnd),
       favorites: record.favorites ?? [],
+      avatar: record.avatar ?? "",
+      bio: record.bio ?? "",
+      location: record.location ?? "",
+      website: record.website ?? "",
+      company: record.company ?? "",
+      phone: record.phone ?? "",
       createdAt: record.createdAt,
     };
   } catch {

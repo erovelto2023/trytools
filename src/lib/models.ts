@@ -18,6 +18,13 @@ export type UserDoc = {
   lastLoginAt: Date | null;
   notes: string;
   favorites: string[];
+  /** Profile photo as a small data URL, or an https address. */
+  avatar: string;
+  bio: string;
+  location: string;
+  website: string;
+  company: string;
+  phone: string;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -41,6 +48,12 @@ const UserSchema = new Schema<UserDoc>(
     lastLoginAt: { type: Date, default: null },
     notes: { type: String, default: "", maxlength: 1000 },
     favorites: { type: [String], default: [] },
+    avatar: { type: String, default: "", maxlength: 300000 },
+    bio: { type: String, default: "", maxlength: 500 },
+    location: { type: String, default: "", maxlength: 80 },
+    website: { type: String, default: "", maxlength: 200 },
+    company: { type: String, default: "", maxlength: 80 },
+    phone: { type: String, default: "", maxlength: 40 },
   },
   { timestamps: true }
 );
