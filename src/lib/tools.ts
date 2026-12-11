@@ -674,7 +674,7 @@ export const tools: Tool[] = [
     name: "CampaignLane AI Studio",
     description: "Plan full marketing campaigns, research and books with AI specialists.",
     about:
-      "CampaignLane is a local campaign studio: twenty marketing specialists plus author, marketer and product profiles plan and produce a complete campaign from one brief. Work through the seven-step wizard — tasks, brand kit, funnel design, details, settings, customize and review — or brief a single specialist, then watch progress stream in and download the deliverables. It also includes keyword research, Pinterest planning, KDP Book Studio for Amazon books, and an Atticus-style Book Builder that exports PDF and EPUB. It runs as its own server on 127.0.0.1:4000, with every AI call going through OpenRouter and deliverables written as plain files; start it and this page connects to it automatically.",
+      "CampaignLane is a marketing studio: twenty marketing specialists plus author, marketer and product profiles plan and produce a complete campaign from one brief. Work through the seven-step wizard — tasks, brand kit, funnel design, details, settings, customize and review — or brief a single specialist, then watch progress stream in and download the deliverables. It also includes keyword research, Pinterest planning, KDP Book Studio for Amazon books, and an Atticus-style Book Builder that exports PDF and EPUB. It runs inside this site at /campaignlane, so there is nothing to start or install, and every AI call goes through OpenRouter.",
     category: "Marketing",
     icon: "Megaphone",
     keywords: [

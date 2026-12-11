@@ -26,7 +26,7 @@ export default async function render(view, ctx) {
       </div>
       <div class="row">
         <button class="btn btn-outline" id="open-inspector">Open Pin Inspector 2</button>
-        <a class="btn btn-primary" href="/api/pinterest/export.csv" download>Export pins CSV</a>
+        <a class="btn btn-primary" href="/campaignlane/api/pinterest/export.csv" download>Export pins CSV</a>
       </div>
     </div>
 
@@ -141,7 +141,7 @@ export default async function render(view, ctx) {
       <div class="row-between" style="margin-top:14px;gap:10px;flex-wrap:wrap">
         <div class="hint" id="research-count">No imported keywords yet.</div>
         <div class="row" style="gap:6px">
-          <a class="btn btn-ghost btn-sm" href="/api/pinterest/research.csv" download>Download imported</a>
+          <a class="btn btn-ghost btn-sm" href="/campaignlane/api/pinterest/research.csv" download>Download imported</a>
           <button class="btn btn-ghost btn-sm" id="clear-research">Clear imported</button>
         </div>
       </div>
@@ -386,7 +386,7 @@ export default async function render(view, ctx) {
       return;
     }
     box.innerHTML = `<img src="${esc(url)}" alt="" loading="lazy" />${
-      url.startsWith("/media/")
+      url.startsWith("/campaignlane/media/")
         ? '<span class="hint" style="font-size:10.5px">Generated here — uploaded to Pinterest when you publish.</span>'
         : ""
     }`;

@@ -3,11 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "node server.mjs --dev",
     "prebuild": "node scripts/studio-site.mjs",
     "build": "next build",
     "studio:site": "node scripts/studio-site.mjs",
-    "start": "next start",
+    "start": "node server.mjs",
     "typecheck": "tsc --noEmit",
     "db": "node scripts/dev-db.mjs",
     "seed": "node --env-file=.env.local scripts/seed.mjs",

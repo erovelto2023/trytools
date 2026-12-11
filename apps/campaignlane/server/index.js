@@ -1619,15 +1619,24 @@ app.use((err, _req, res, _next) => {
   res.status(err.status || 500).json({ error: err.message || "Server error" });
 });
 
-const server = app.listen(PORT, HOST, () => {
-  const address = server.address();
-  const actualPort = typeof address === "object" && address ? address.port : PORT;
-  console.log(`\n  CampaignLane Local running at http://${HOST}:${actualPort}`);
-  const ai = providerInfo();
-  console.log(
-    `  ${AGENTS.length} specialists · OpenRouter ${ai.url} · ${ai.defaultModel}${
-      ai.apiKeySet ? "" : " (OPENROUTER_API_KEY is not set)"
-    }`
-  );
-  console.log(`  n8n: ${process.env.N8N_WEBHOOK_URL || "not configured (local engine will be used)"}\n`);
-});
+export { app };
+
+/** Starts CampaignLane on its own port. Used when it runs as a separate app. */
+export function listen(port = PORT, host = HOST) {
+  const server = app.listen(port, host, () => {
+    const address = server.address();
+    const actualPort = typeof address === "object" && address ? address.port : port;
+    console.log(`\n  CampaignLane Local running at http://${host}:${actualPort}`);
+    const ai = providerInfo();
+    console.log(
+      `  ${AGENTS.length} specialists · OpenRouter ${ai.url} · ${ai.defaultModel}${
+        ai.apiKeySet ? "" : " (OPENROUTER_API_KEY is not set)"
+      }`
+    );
+    console.log(`  n8n: ${process.env.N8N_WEBHOOK_URL || "not configured (local engine will be used)"}\n`);
+  });
+  return server;
+}
+
+/* Inside the TryTools server, CampaignLane is mounted, so it never listens alone. */
+if (!process.env.CAMPAIGNLANE_EMBEDDED) listen();

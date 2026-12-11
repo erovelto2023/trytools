@@ -296,7 +296,7 @@ export default async function render(view, ctx) {
 
   function connect() {
     source?.close();
-    source = new EventSource(`/api/campaigns/${campaign.id}/stream`);
+    source = new EventSource(`/campaignlane/api/campaigns/${campaign.id}/stream`);
     source.addEventListener("update", (message) => {
       try {
         const event = JSON.parse(message.data);

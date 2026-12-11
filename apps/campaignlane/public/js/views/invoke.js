@@ -141,7 +141,7 @@ export default async function render(view, ctx) {
           <h3 style="margin:0;font-size:15px">Library</h3>
           <div class="hint" id="inv-count">Loading…</div>
         </div>
-        <a class="btn btn-ghost btn-sm" href="/media/invoke/" id="inv-media-root" hidden>Media folder</a>
+        <a class="btn btn-ghost btn-sm" href="/campaignlane/media/invoke/" id="inv-media-root" hidden>Media folder</a>
       </div>
       <div class="inv-grid" id="inv-assets"></div>
     </section>

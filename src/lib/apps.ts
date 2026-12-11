@@ -1,8 +1,8 @@
 /**
- * Apps that live in their own project folders and are only connected to by this
- * site. Each one keeps its own source, dependencies and server; this file holds
- * the address the site connects to, so hosting an app on the web later is a
- * single env var (see .env.example) rather than a code change.
+ * Apps that keep their own project folder but run inside this site. Quest Forge
+ * is built into the site and served at /studio; CampaignLane runs inside the
+ * site's server and is served at /campaignlane. Neither one needs a second
+ * server, a second port or a second deploy.
  */
 export type ConnectedApp = {
   id: string;
@@ -27,19 +27,6 @@ export type ConnectedApp = {
   urlEnvVar: string;
 };
 
-/** True for a loopback address, which only the same computer can reach. */
-function isLocalOrigin(origin: string): boolean {
-  if (origin.startsWith("/")) return false;
-  try {
-    const host = new URL(origin).hostname;
-    return host === "localhost" || host === "127.0.0.1" || host === "[::1]";
-  } catch {
-    return false;
-  }
-}
-
-const campaignLaneUrl = (process.env.NEXT_PUBLIC_CAMPAIGNLANE_URL || "").trim();
-
 export const adventureStudio: ConnectedApp = {
   id: "adventure-game-studio",
   name: "Quest Forge",
@@ -60,16 +47,17 @@ export const adventureStudio: ConnectedApp = {
 export const campaignLane: ConnectedApp = {
   id: "campaignlane",
   name: "CampaignLane",
-  origin: campaignLaneUrl,
+  // Served by this site's own server, so it needs no address and no second app.
+  origin: "/campaignlane",
   healthPath: "/api/health",
   framePath: "/#/dashboard",
   sourcePath: "apps/campaignlane",
-  startCommand: "npm start",
+  startCommand: "npm run dev",
   summary:
-    "CampaignLane is its own Express server, kept as a full copy in apps/campaignlane, with generation going through OpenRouter so it runs on a hosted server with no local models. This page connects to the server it runs; the site itself has no second copy.",
-  configured: campaignLaneUrl.length > 0,
-  local: isLocalOrigin(campaignLaneUrl),
-  urlEnvVar: "NEXT_PUBLIC_CAMPAIGNLANE_URL",
+    "CampaignLane is a marketing studio kept in apps/campaignlane. Its server is part of this site's server, so it is served at /campaignlane and starts with the site. Generation goes through OpenRouter, so it needs no local models.",
+  configured: true,
+  local: false,
+  urlEnvVar: "",
 };
 
 export const connectedApps = [adventureStudio, campaignLane];
