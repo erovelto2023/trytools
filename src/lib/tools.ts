@@ -674,6 +674,28 @@ export const tools: Tool[] = [
     ],
   },
   {
+    slug: "daily-word-guess",
+    name: "Daily Word Guess",
+    description:
+      "Guess a hidden five-letter word in six tries, or play private rounds from your own word list.",
+    about:
+      "A daily word game and a private custom-list game in one place. The daily answer is the same for every player on a UTC date, and the server reveals it only after the round ends. Daily guesses are checked against the public-domain ENABLE five-letter dictionary. You can start at once without an account. Create, paste, import, edit, export, archive and delete your own word lists; choose a word length from 3 to 12 letters and 4 to 10 tries. Lists stay in your browser and are never uploaded. Repeat letters use real occurrence counting, and every colour also has a symbol and a text label for colour-vision and screen-reader use. The app has its own pages at /word-guess.",
+    category: "Games",
+    icon: "Grid3x3",
+    keywords: [
+      "daily word guess",
+      "wordle",
+      "word game",
+      "daily puzzle",
+      "guess the word",
+      "word list game",
+      "custom wordle",
+      "five letter word",
+      "classroom word game",
+    ],
+    status: "new",
+  },
+  {
     slug: "campaignlane",
     appUrl: "/campaignlane",
     name: "CampaignLane AI Studio",

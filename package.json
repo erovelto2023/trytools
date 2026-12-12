@@ -12,6 +12,7 @@
     "studio:site": "node scripts/studio-site.mjs",
     "start": "node server.mjs",
     "typecheck": "tsc --noEmit",
+    "test:word-guess": "node --experimental-strip-types --test tests/word-guess.test.mjs",
     "db": "node scripts/dev-db.mjs",
     "seed": "node --env-file=.env.local scripts/seed.mjs",
     "studio": "npm --prefix apps/adventure-game-studio run dev",

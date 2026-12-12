@@ -9,6 +9,7 @@ export const TOOL_REDIRECTS: Record<string, string> = {
   "clickcampaigns": "campaignlane",
   "tube-atlas": "/reel-signal",
   "reel-signal": "/reel-signal",
+  "daily-word-guess": "/word-guess",
 };
 
 /** The new destination for an old tool slug, or null. */
