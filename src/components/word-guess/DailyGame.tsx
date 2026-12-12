@@ -8,6 +8,7 @@ import { copyText, shareGrid } from "@/lib/word-guess/share";
 import { formatUtcDate, isRecentUtcDate, utcDateKey } from "@/lib/word-guess/date";
 import { normalizeWord, removeLetter, toggleLetter } from "@/lib/word-guess/engine";
 import { clearDailyState, readDailyState, writeDailyState } from "@/lib/word-guess/storage";
+import { recordDailyFinished } from "@/lib/word-guess/streak";
 import type { DailyResponse, GameStatus, GuessRow } from "@/lib/word-guess/types";
 
 const MAX_ATTEMPTS = 6;
@@ -44,6 +45,7 @@ export default function DailyGame() {
         ...(saved.answer ? { answer: saved.answer } : {}),
       };
       setRound(restored);
+      if (restored.status !== "playing") recordDailyFinished(restored.date);
       setMessage(
         restored.status === "playing"
           ? "Your round was restored."
@@ -131,6 +133,7 @@ export default function DailyGame() {
             : `Not quite — ${correct} correct, ${present} present.`
       );
       persist(next);
+      if (next.status !== "playing") recordDailyFinished(next.date);
     } catch {
       setError("The puzzle service did not answer. Check your connection and try again.");
       setMessage("The guess was not sent.");

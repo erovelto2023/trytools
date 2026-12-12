@@ -1,6 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Check, Lock, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, Check, Lock, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import HeroSearch from "@/components/HeroSearch";
+import DailyStreakBadge from "@/components/word-guess/DailyStreakBadge";
 import ToolCard from "@/components/ToolCard";
 import ToolLetterNav from "@/components/ToolLetterNav";
 import PostCard from "@/components/PostCard";
@@ -24,11 +26,30 @@ export default async function HomePage() {
         <div className="grid-bg pointer-events-none absolute inset-0 opacity-50" />
         <div className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[820px] -translate-x-1/2 rounded-full bg-brand-200/40 blur-[120px]" />
 
-        <div className="relative mx-auto max-w-6xl px-5 pt-16 pb-16 text-center sm:px-6 sm:pt-24">
-          <span className="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-white/80 px-3.5 py-1.5 text-[12px] font-medium text-brand-700 shadow-xs">
-            <Sparkles className="h-3.5 w-3.5" />
-            {tools.length} tools · free and paid
-          </span>
+        <div className="relative mx-auto max-w-6xl px-5 pt-10 pb-16 text-center sm:px-6 sm:pt-14">
+          <Image
+            src="/trytools-header.webp"
+            alt="TryTools cloud mascot in a glowing blue ring, with icons for images, documents, video, PDF and tools"
+            width={1600}
+            height={686}
+            priority
+            sizes="(max-width: 1152px) 100vw, 1104px"
+            className="mx-auto mb-8 h-auto w-full max-w-4xl rounded-2xl shadow-xl shadow-slate-900/10"
+          />
+
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Link
+              href="/word-guess/play/daily"
+              className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-3.5 py-1.5 text-[12px] font-medium text-white shadow-xs transition hover:bg-slate-800"
+            >
+              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+              New: play today&apos;s word puzzle
+            </Link>
+            <span className="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-white/80 px-3.5 py-1.5 text-[12px] font-medium text-brand-700 shadow-xs">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              {tools.length} tools · free and paid
+            </span>
+          </div>
 
           <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-[56px] sm:leading-[1.05]">
             Every little tool you need,
@@ -63,6 +84,117 @@ export default async function HomePage() {
               Browse by letter
             </span>
             <ToolLetterNav counts={counts} hrefFor={(letter) => (letter ? `/tools?letter=${letter}` : "/tools")} />
+          </div>
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="daily-heading"
+        className="relative overflow-hidden border-b border-slate-100 bg-slate-950"
+      >
+        <div className="pointer-events-none absolute -top-32 left-1/4 h-80 w-80 rounded-full bg-sky-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-orange-500/20 blur-3xl" />
+
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14 lg:py-20">
+          <Image
+            src="/daily-word-guess.webp"
+            alt="Daily Word Guess: six tries, one word and a fresh puzzle every day"
+            width={1600}
+            height={1600}
+            sizes="(max-width: 1024px) 90vw, 420px"
+            className="mx-auto w-full max-w-md rounded-3xl shadow-2xl shadow-black/50 ring-1 ring-white/15"
+          />
+
+          <div>
+            <p className="inline-flex items-center gap-2 rounded-full border border-sky-300/30 bg-sky-400/10 px-3 py-1 text-[11px] font-semibold tracking-wider text-sky-200 uppercase">
+              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" /> Play every day
+            </p>
+            <h2
+              id="daily-heading"
+              className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-4xl"
+            >
+              One word. Six tries.
+              <span className="block bg-linear-to-r from-sky-300 to-amber-300 bg-clip-text text-transparent">
+                A fresh puzzle every day.
+              </span>
+            </h2>
+            <p className="mt-4 max-w-xl text-[15px] leading-7 text-slate-300">
+              Guess today&apos;s hidden five-letter word. Every player gets the same word on the UTC
+              date, and the answer stays hidden until your round ends. Come back tomorrow for a new
+              one.
+            </p>
+
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                href="/word-guess/play/daily"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#f8fafc] px-5 py-3 text-sm font-semibold text-[#0b1324] transition hover:bg-[#e2e8f0]"
+              >
+                Play today&apos;s puzzle <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/word-guess"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#ffffff33] px-5 py-3 text-sm font-semibold text-[#ffffff] transition hover:bg-[#ffffff1a]"
+              >
+                How the daily works
+              </Link>
+            </div>
+
+            <DailyStreakBadge />
+
+            <dl className="mt-7 grid gap-5 sm:grid-cols-3">
+              {[
+                { term: "New every day", detail: "A new answer at UTC midnight." },
+                { term: "Same for everyone", detail: "Every player gets the same word." },
+                { term: "No account", detail: "Start playing in one click." },
+              ].map((fact) => (
+                <div key={fact.term}>
+                  <dt className="text-[13px] font-semibold text-white">{fact.term}</dt>
+                  <dd className="mt-1 text-[12px] leading-5 text-slate-400">{fact.detail}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="mt-9 border-t border-white/10 pt-6">
+              <p className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+                More to play
+              </p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                {[
+                  {
+                    href: "/word-guess/play/custom",
+                    title: "Your own word lists",
+                    note: "Play private rounds as often as you like.",
+                  },
+                  {
+                    href: "/tools/adventure-game-studio",
+                    title: "Adventure games",
+                    note: "Build a point-and-click game or play a template.",
+                  },
+                  {
+                    href: "/categories/puzzles",
+                    title: "Puzzles to print",
+                    note: "Word, number and logic puzzles for any day.",
+                  },
+                ].map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="group rounded-xl border border-[#ffffff1f] bg-[#ffffff0d] p-4 transition hover:border-[#ffffff40] hover:bg-[#ffffff1a]"
+                  >
+                    <span className="flex items-start justify-between gap-2">
+                      <span className="text-[13px] font-semibold text-white">{item.title}</span>
+                      <ArrowUpRight
+                        className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:text-white"
+                        aria-hidden="true"
+                      />
+                    </span>
+                    <span className="mt-1 block text-[11.5px] leading-5 text-slate-400">
+                      {item.note}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </section>

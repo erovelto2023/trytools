@@ -5,7 +5,7 @@ import type { DailyResponse, Mark, WordList } from "./types";
 const DB_NAME = "trytools-word-guess";
 const DB_VERSION = 1;
 const STORE = "lists";
-const DAILY_KEY = "tt-word-guess-daily-v1";
+export const DAILY_KEY = "tt-word-guess-daily-v1";
 
 export class StorageUnavailableError extends Error {
   constructor(message: string) {
