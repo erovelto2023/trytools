@@ -136,6 +136,14 @@ export default function Header({ user, toolCount }: { user: SessionUser | null; 
             <Link href="/advertise" className="btn-ghost">
               Advertise
             </Link>
+            <a
+              href="https://courses.gg/community/trytools-business-community"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-ghost"
+            >
+              Community
+            </a>
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
@@ -292,6 +300,15 @@ export default function Header({ user, toolCount }: { user: SessionUser | null; 
               <Link href="/advertise" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 Advertise
               </Link>
+              <a
+                href="https://courses.gg/community/trytools-business-community"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Community
+              </a>
               {user ? (
                 <>
                   <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">

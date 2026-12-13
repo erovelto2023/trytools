@@ -43,6 +43,10 @@ export default async function ProfilePage() {
     0,
     (battleship?.played ?? 0) - battleshipWon - (battleship?.drawn ?? 0)
   );
+  const connect4 = snapshot.games.connect4;
+  const connect4Played = connect4?.played ?? 0;
+  const connect4Won = connect4?.won ?? 0;
+  const connect4Drawn = connect4?.drawn ?? 0;
   const cardWins = CARD_GAME_KEYS.reduce(
     (sum, key) => sum + (snapshot.games[key]?.won ?? 0),
     0
@@ -91,7 +95,7 @@ export default async function ProfilePage() {
           <div>
             <h2 className="text-base font-semibold text-slate-900">Your games</h2>
             <p className="mt-1 max-w-xl text-xs leading-5 text-slate-500">
-              Every finished chess, checkers or battleship game and card deal joins this record
+              Every finished chess, checkers, battleship or Connect Four game and card deal joins this record
               while you are signed in. Wins, losses and draws stay with your account.
             </p>
           </div>
@@ -104,6 +108,9 @@ export default async function ProfilePage() {
             </Link>
             <Link href="/play?game=battleship" className="btn-secondary h-9 px-3 text-xs">
               Play battleship
+            </Link>
+            <Link href="/play?game=connect4" className="btn-secondary h-9 px-3 text-xs">
+              Play Connect Four
             </Link>
           </div>
         </div>
@@ -144,6 +151,24 @@ export default async function ProfilePage() {
               {battleshipWon}
               <span className="ml-1 text-[11px] font-medium text-slate-400">lost {battleshipLost}</span>
             </dd>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+            <dt className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+              Connect Four played
+            </dt>
+            <dd className="mt-0.5 text-lg font-semibold text-slate-900">{connect4Played}</dd>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+            <dt className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+              Connect Four won
+            </dt>
+            <dd className="mt-0.5 text-lg font-semibold text-slate-900">{connect4Won}</dd>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+            <dt className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+              Connect Four drawn
+            </dt>
+            <dd className="mt-0.5 text-lg font-semibold text-slate-900">{connect4Drawn}</dd>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
             <dt className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">

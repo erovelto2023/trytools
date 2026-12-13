@@ -1241,16 +1241,16 @@ const PlayerStatsSchema = new Schema<PlayerStatsDoc>(
   { timestamps: true }
 );
 
-export type RoomGameName = "chess" | "checkers" | "battleship";
+export type RoomGameName = "chess" | "checkers" | "battleship" | "connect4";
 
 export type PlayGameDoc = {
   /** Short code in the room address, such as "k7m2pq". */
   code: string;
-  /** The game name: chess, checkers or battleship. */
+  /** The game name: chess, checkers, battleship or Connect Four. */
   game: RoomGameName;
   /** The battleship variant, or "" for the other games. */
   variant: string;
-  /** Game data for checkers and battleship. Chess keeps its position in fen. */
+  /** Game data for checkers, battleship and Connect Four. Chess keeps its position in fen. */
   state: unknown;
   hostId: string;
   hostName: string;
@@ -1288,7 +1288,11 @@ export type PlayGameDoc = {
 const PlayGameSchema = new Schema<PlayGameDoc>(
   {
     code: { type: String, required: true, unique: true, index: true, maxlength: 12 },
-    game: { type: String, enum: ["chess", "checkers", "battleship"], default: "chess" },
+    game: {
+      type: String,
+      enum: ["chess", "checkers", "battleship", "connect4"],
+      default: "chess",
+    },
     variant: { type: String, default: "", maxlength: 20 },
     state: { type: Schema.Types.Mixed, default: null },
     hostId: { type: String, required: true, index: true },

@@ -6,9 +6,11 @@ import { Check, Copy, Loader2, Send } from "lucide-react";
 import PlayBoard from "./PlayBoard";
 import CheckersBoard from "./CheckersBoard";
 import BattleshipBoard, { type BattleAction } from "./BattleshipBoard";
+import ConnectBoard from "./ConnectBoard";
 import { gameName, levelName, statusLine, type PlayMove } from "@/lib/play";
 import type { CheckersState } from "@/lib/checkers/engine";
 import type { BattleView } from "@/lib/battleship/engine";
+import type { ConnectState } from "@/lib/connect4/engine";
 
 type Room = {
   code: string;
@@ -213,6 +215,7 @@ export default function PlayRoom({ code }: { code: string }) {
     : null;
   const checkers = room.game === "checkers" ? (room.state as CheckersState | null) : null;
   const battle = room.game === "battleship" ? (room.state as BattleView | null) : null;
+  const connect = room.game === "connect4" ? (room.state as ConnectState | null) : null;
   const yourTurn =
     room.game === "battleship" ? Boolean(battle?.yourTurn) : Boolean(room.you && room.turn === room.you);
   const line =
@@ -332,6 +335,16 @@ export default function PlayRoom({ code }: { code: string }) {
           {room.game === "checkers" && checkers && (
             <CheckersBoard
               state={checkers}
+              yourColour={room.you}
+              canMove={room.status === "playing" && !busy}
+              lastMove={lastMove}
+              onMove={(next) => void move(next)}
+            />
+          )}
+
+          {room.game === "connect4" && connect && (
+            <ConnectBoard
+              state={connect}
               yourColour={room.you}
               canMove={room.status === "playing" && !busy}
               lastMove={lastMove}

@@ -10,6 +10,7 @@ import {
   botBattleAction,
   botCheckersMove,
   botChessMove,
+  botConnectMove,
   randomFleet,
 } from "../node_modules/.cache/play-bot/play-bot.js";
 import {
@@ -30,6 +31,13 @@ import {
   toFen,
   applyMove,
 } from "../node_modules/.cache/play-bot/chess/engine.js";
+import {
+  CONNECT_CELLS,
+  connectDrop,
+  connectLegalColumns,
+  connectOutcome,
+  newConnect,
+} from "../node_modules/.cache/play-bot/connect4/engine.js";
 
 /** A repeatable random source, so a test always sees the same game. */
 function seeded(seed = 1) {
@@ -190,3 +198,66 @@ for (const id of ["starship", "arcane", "coldwar", "ghost", "alien", "kraken"]) 
     assert.ok(battleOutcome(state).finished, "the game ends");
   });
 }
+
+/** A Connect Four board with only the discs we name, and a chosen turn. */
+function connectBoard(discs, turn = "w") {
+  const board = Array(CONNECT_CELLS).fill(null);
+  for (const [index, disc] of Object.entries(discs)) board[Number(index)] = disc;
+  return { board, turn, plies: Object.keys(discs).length };
+}
+
+for (const level of ["easy", "normal", "hard"]) {
+  test(`the ${level} computer picks an open Connect Four column`, () => {
+    const game = newConnect();
+    const col = botConnectMove(game, seeded(5), level);
+    assert.notEqual(col, null);
+    assert.ok(connectLegalColumns(game).includes(col));
+  });
+}
+
+test("normal Connect Four takes a win when one is open", () => {
+  /* White has the bottom of A, B and C. Column D wins. */
+  const game = connectBoard({ 35: "w", 36: "w", 37: "w", 0: "b" });
+  assert.equal(botConnectMove(game, seeded(9), "normal"), 3);
+  assert.equal(botConnectMove(game, seeded(9), "hard"), 3);
+});
+
+test("normal Connect Four blocks the other side's win", () => {
+  /* Black has the bottom of A, B and C. Column D is the only place to stop it. */
+  const game = connectBoard({ 35: "b", 36: "b", 37: "b" });
+  assert.equal(botConnectMove(game, seeded(9), "normal"), 3);
+  assert.equal(botConnectMove(game, seeded(9), "hard"), 3);
+});
+
+test("the Connect Four computer never picks a full column", () => {
+  let state = newConnect();
+  /* Fill column A with six discs. */
+  for (let step = 0; step < 6; step += 1) {
+    const drop = connectDrop(state, state.turn, 0);
+    assert.ok(drop.ok);
+    state = drop.state;
+  }
+
+  for (const level of ["easy", "normal", "hard"]) {
+    const col = botConnectMove(state, seeded(13), level);
+    assert.notEqual(col, 0);
+    assert.ok(connectLegalColumns(state).includes(col));
+  }
+});
+
+test("two computers play a Connect Four game to the end", () => {
+  let state = newConnect();
+  const random = seeded(17);
+
+  for (let step = 0; step < 60 && !connectOutcome(state).finished; step += 1) {
+    const col = botConnectMove(state, random, step % 2 === 0 ? "normal" : "hard");
+    assert.notEqual(col, null, "the computer always has a column");
+    const applied = connectDrop(state, state.turn, col);
+    assert.ok(applied.ok, applied.error);
+    state = applied.state;
+  }
+
+  const outcome = connectOutcome(state);
+  assert.ok(outcome.finished, "the game ends");
+  assert.ok(outcome.winner === "w" || outcome.winner === "b" || outcome.winner === null);
+});

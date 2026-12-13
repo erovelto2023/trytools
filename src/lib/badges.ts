@@ -201,7 +201,13 @@ export const BADGES: Badge[] = [
 export const CARD_GAME_KEYS = ["solitaire", "spider", "freecell", "pyramid"] as const;
 
 /** Every game that keeps a record. Card game rules read the card keys only. */
-export const GAME_KEYS = [...CARD_GAME_KEYS, "chess", "checkers", "battleship"] as const;
+export const GAME_KEYS = [
+  ...CARD_GAME_KEYS,
+  "chess",
+  "checkers",
+  "battleship",
+  "connect4",
+] as const;
 
 export type GameKey = (typeof GAME_KEYS)[number];
 

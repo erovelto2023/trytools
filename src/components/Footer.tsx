@@ -128,6 +128,16 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <a
+                  href="https://courses.gg/community/trytools-business-community"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-slate-600 transition hover:text-brand-600"
+                >
+                  Join our Community
+                </a>
+              </li>
+              <li>
                 <Link href="/dashboard" className="text-sm text-slate-600 transition hover:text-brand-600">
                   Dashboard
                 </Link>

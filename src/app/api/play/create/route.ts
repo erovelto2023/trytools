@@ -22,7 +22,10 @@ export async function POST(request: Request) {
   const colour = body?.colour === "b" ? "b" : "w";
   const rawGame = String(body?.game ?? "chess");
   if (!isRoomGame(rawGame)) {
-    return NextResponse.json({ error: "Pick chess, checkers or battleship." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Pick chess, checkers, battleship or Connect Four." },
+      { status: 400 }
+    );
   }
   const game: RoomGame = rawGame;
   const variant = String(body?.variant ?? "");

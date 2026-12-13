@@ -50,7 +50,15 @@ import {
   newBattle,
   type BattleState,
 } from "./battleship/engine";
-import { botBattleAction, botCheckersMove, botChessMove } from "./play-bot";
+import {
+  connectDrop,
+  connectFromSave,
+  connectLastMoveLabel,
+  connectOutcome,
+  connectToSave,
+  newConnect,
+} from "./connect4/engine";
+import { botBattleAction, botCheckersMove, botChessMove, botConnectMove } from "./play-bot";
 
 export type PlayUser = { id: string; name: string };
 
@@ -125,6 +133,10 @@ function roomState(
   if (game.game === "checkers") {
     const state = checkersFromSave(game.state);
     return state ? checkersToSave(state) : null;
+  }
+  if (game.game === "connect4") {
+    const state = connectFromSave(game.state);
+    return state ? connectToSave(state) : null;
   }
   if (game.game === "battleship") {
     if (!you) return null;
@@ -221,6 +233,8 @@ export async function createGame(
 
   if (game === "checkers") {
     state = checkersToSave(newCheckers());
+  } else if (game === "connect4") {
+    state = connectToSave(newConnect());
   } else if (fleet) {
     let battle = newBattle(fleet.id);
     if (bot) {
@@ -467,7 +481,7 @@ async function recordFinished(code: string): Promise<void> {
   for (const player of players) {
     try {
       await recordGame(player, {
-        game: (claimed.game ?? "chess") as "chess" | "checkers" | "battleship",
+        game: (claimed.game ?? "chess") as "chess" | "checkers" | "battleship" | "connect4",
         ...recordForPlayer(shape, player.id),
         seed: 0,
         person: !claimed.bot,
@@ -582,6 +596,37 @@ async function botReplies(code: string): Promise<void> {
       continue;
     }
 
+    if (game.game === "connect4") {
+      const current = connectFromSave(state);
+      if (!current || current.turn !== botColour) break;
+      const col = botConnectMove(current, Math.random, level);
+      if (col === null) break;
+      const applied = connectDrop(current, botColour, col);
+      if (!applied.ok) break;
+
+      const next = applied.state;
+      const outcome = connectOutcome(next);
+      moves = [
+        ...moves,
+        {
+          from: col,
+          to: 0,
+          promotion: "",
+          label: connectLastMoveLabel(applied.index),
+          by: BOT_ID,
+        },
+      ];
+      state = connectToSave(next);
+      turn = next.turn;
+      touched = true;
+      if (outcome.finished) {
+        roomStatus = "finished";
+        result = outcome.result;
+        winnerId = winnerFor(outcome.winner);
+      }
+      continue;
+    }
+
     const current = battleFromSave(state);
     if (!current) break;
     const action = botBattleAction(current, botColour, Math.random, level);
@@ -649,6 +694,23 @@ export async function moveInRoom(
 
   if (game.game === "checkers") {
     const played = await checkersMoveInRoom(
+      {
+        code: game.code,
+        state: game.state,
+        moves: (game.moves ?? []) as PlayMove[],
+        hostId: game.hostId,
+        guestId: game.guestId,
+        hostColour: game.hostColour,
+      },
+      user,
+      colour,
+      move
+    );
+    if ("ok" in played) await botReplies(code);
+    return played;
+  }
+  if (game.game === "connect4") {
+    const played = await connect4MoveInRoom(
       {
         code: game.code,
         state: game.state,
@@ -756,6 +818,63 @@ async function checkersMoveInRoom(
     {
       $set: {
         state: checkersToSave(next),
+        turn: next.turn,
+        moves,
+        status: outcome.finished ? "finished" : "playing",
+        result: outcome.result,
+        winnerId,
+        drawOfferBy: "",
+        notice: "",
+        endedAt: outcome.finished ? new Date() : null,
+      },
+    }
+  );
+
+  if (!written.modifiedCount) return { error: "The board changed. Look again." };
+  if (outcome.finished) await recordFinished(game.code);
+  return { ok: true };
+}
+
+/** One Connect Four drop. The engine checks the turn and the column. */
+async function connect4MoveInRoom(
+  game: {
+    code: string;
+    state: unknown;
+    moves: PlayMove[];
+    hostId: string;
+    guestId: string;
+    hostColour: PlayColour;
+  },
+  user: PlayUser,
+  colour: PlayColour,
+  move: { from: unknown; to: unknown }
+): Promise<{ ok: true } | { error: string }> {
+  const state = connectFromSave(game.state);
+  if (!state) return { error: "This game has no board." };
+
+  const col = typeof move.from === "number" ? move.from : -1;
+  const applied = connectDrop(state, colour, col);
+  if (!applied.ok) return { error: applied.error };
+
+  const next = applied.state;
+  const outcome = connectOutcome(next);
+  const moves: PlayMove[] = [
+    ...game.moves,
+    { from: col, to: 0, promotion: "", label: connectLastMoveLabel(applied.index), by: user.id },
+  ];
+
+  const winnerId =
+    outcome.winner === null
+      ? ""
+      : outcome.winner === game.hostColour
+        ? game.hostId
+        : game.guestId;
+
+  const written = await PlayGame.updateOne(
+    { code: game.code, status: "playing" },
+    {
+      $set: {
+        state: connectToSave(next),
         turn: next.turn,
         moves,
         status: outcome.finished ? "finished" : "playing",
@@ -977,6 +1096,8 @@ export async function rematchGame(
 
   if (game.game === "checkers") {
     state = checkersToSave(newCheckers());
+  } else if (game.game === "connect4") {
+    state = connectToSave(newConnect());
   } else if (game.game === "battleship") {
     state = battleToSave(newBattle(game.variant ?? "classic"));
   } else {

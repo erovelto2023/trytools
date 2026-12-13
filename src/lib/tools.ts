@@ -809,6 +809,30 @@ export const tools: Tool[] = [
     status: "new",
   },
   {
+    slug: "connect-four",
+    name: "Connect Four",
+    description:
+      "Play Connect Four against another person in a room with chat, or against the computer at easy, normal and hard.",
+    about:
+      "A two-player Connect Four room. Pick a column and your disc falls to the lowest free space. Four discs in a row win, across, down or on a slant. A full column takes no more discs, and a full board with no line of four is a draw. The server checks every drop and keeps the board, so both screens always match. Share the room link or code, chat beside the board, offer a draw, or ask for a rematch when the game ends. A private game against the computer starts at once: easy drops anywhere, normal takes a win or blocks yours, and hard looks a few moves ahead. The game goes on both player records.",
+    category: "Games",
+    icon: "Grid3x3",
+    gameGroup: "Play now",
+    difficulty: "Easy to learn",
+    gameLength: "5–15 min",
+    keywords: [
+      "connect four",
+      "connect 4",
+      "play connect four",
+      "connect four online",
+      "two player connect four",
+      "four in a row",
+      "board game",
+      "strategy game",
+    ],
+    status: "new",
+  },
+  {
     slug: "battleship",
     name: "Battleship",
     description:

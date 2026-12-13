@@ -23,6 +23,14 @@ import {
   type BattleState,
   type Variant,
 } from "./battleship/engine";
+import {
+  CONNECT_WINDOWS,
+  connectLandingRow,
+  connectOpenColumns,
+  connectWinner,
+  type ConnectColour,
+  type ConnectState,
+} from "./connect4/engine";
 import type { PlayLevel } from "./play";
 
 /** A chess move for the computer, or null when it has no move. */
@@ -375,4 +383,148 @@ export function botBattleAction(
       : open;
   const square = pick(hunt.length ? hunt : open, random) ?? open[0];
   return { type: "fire", square };
+}
+
+/* ── Connect Four ──────────────────────────────────────────────────────── */
+
+/** Columns from the middle out, because the middle joins more lines. */
+const CONNECT_CENTRE_FIRST = [3, 2, 4, 1, 5, 0, 6];
+const CONNECT_WEIGHT = [0, 1, 10, 60, 100_000];
+
+function connectOther(colour: ConnectColour): ConnectColour {
+  return colour === "w" ? "b" : "w";
+}
+
+/** Drops a disc on a plain board, or returns null when the column is full. */
+function connectDropOn(
+  board: (ConnectColour | null)[],
+  col: number,
+  colour: ConnectColour
+): (ConnectColour | null)[] | null {
+  const row = connectLandingRow(board, col);
+  if (row === null) return null;
+  const next = board.slice();
+  next[row * 7 + col] = colour;
+  return next;
+}
+
+/** How good a board looks for one side: open lines, and the middle. */
+function connectValue(board: (ConnectColour | null)[], colour: ConnectColour): number {
+  let score = 0;
+
+  for (const window of CONNECT_WINDOWS) {
+    let mine = 0;
+    let theirs = 0;
+    for (const cell of window) {
+      const disc = board[cell];
+      if (!disc) continue;
+      if (disc === colour) mine += 1;
+      else theirs += 1;
+    }
+    if (mine && !theirs) score += CONNECT_WEIGHT[mine];
+    else if (theirs && !mine) score -= CONNECT_WEIGHT[theirs] * 1.2;
+  }
+
+  for (let row = 0; row < 6; row += 1) {
+    const disc = board[row * 7 + 3];
+    if (disc === colour) score += 3;
+    else if (disc) score -= 3;
+  }
+
+  return score;
+}
+
+/** Looks ahead for the hard computer. The score is always for `bot`. */
+function connectSearch(
+  board: (ConnectColour | null)[],
+  turn: ConnectColour,
+  bot: ConnectColour,
+  depth: number,
+  alpha: number,
+  beta: number
+): number {
+  const win = connectWinner(board);
+  if (win) return win.colour === bot ? 1_000_000 + depth : -1_000_000 - depth;
+  if (board.every(Boolean)) return 0;
+  if (depth <= 0) return connectValue(board, bot);
+
+  const open = connectOpenColumns(board);
+  const me = turn === bot;
+  let best = me ? -Infinity : Infinity;
+
+  for (const col of CONNECT_CENTRE_FIRST) {
+    if (!open.includes(col)) continue;
+    const next = connectDropOn(board, col, turn);
+    if (!next) continue;
+
+    const value = connectSearch(next, connectOther(turn), bot, depth - 1, alpha, beta);
+    if (me) {
+      best = Math.max(best, value);
+      alpha = Math.max(alpha, best);
+    } else {
+      best = Math.min(best, value);
+      beta = Math.min(beta, best);
+    }
+    if (beta <= alpha) break;
+  }
+
+  return best;
+}
+
+/**
+ * A Connect Four column for the computer. Easy drops anywhere, normal takes a
+ * win or blocks one, and hard looks four moves ahead.
+ */
+export function botConnectMove(
+  state: ConnectState,
+  random: () => number = Math.random,
+  level: PlayLevel = "normal"
+): number | null {
+  const open = connectOpenColumns(state.board);
+  if (!open.length) return null;
+
+  if (level === "easy") return pick(open, random) ?? open[0];
+
+  const me = state.turn;
+  const them = connectOther(me);
+
+  /** The first column that wins at once for one side, if there is one. */
+  const winning = (colour: ConnectColour): number | null => {
+    for (const col of open) {
+      const next = connectDropOn(state.board, col, colour);
+      if (next && connectWinner(next)?.colour === colour) return col;
+    }
+    return null;
+  };
+
+  const now = winning(me);
+  if (now !== null) return now;
+
+  if (level === "normal") {
+    const block = winning(them);
+    if (block !== null) return block;
+    const pickFrom = CONNECT_CENTRE_FIRST.filter((col) => open.includes(col));
+    return pick(pickFrom, random) ?? open[0];
+  }
+
+  let best: number[] = [];
+  let bestValue = -Infinity;
+
+  for (const col of CONNECT_CENTRE_FIRST) {
+    if (!open.includes(col)) continue;
+    const next = connectDropOn(state.board, col, me);
+    if (!next) continue;
+
+    /* Three more plies after this one, so a reply and a counter are seen. */
+    const value = connectSearch(next, them, me, 3, -Infinity, Infinity);
+    if (value > bestValue) {
+      bestValue = value;
+      best = [col];
+    } else if (value === bestValue) {
+      best.push(col);
+    }
+  }
+
+  if (!best.length) return open[0];
+  return pick(best, random) ?? best[0];
 }

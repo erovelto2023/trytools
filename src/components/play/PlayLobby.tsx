@@ -278,7 +278,7 @@ export default function PlayLobby({ name, initialGame, initialVariant }: Props) 
         <p className="mt-4 text-[10px] font-semibold tracking-wide text-slate-400 uppercase">
           The game
         </p>
-        <div className="mt-2 grid gap-2 sm:grid-cols-3">
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {PLAY_GAMES.map((item) => (
             <button
               key={item.id}
