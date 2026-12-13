@@ -103,6 +103,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/daily" className="text-sm text-slate-600 transition hover:text-brand-600">
+                  Daily challenge
+                </Link>
+              </li>
+              <li>
                 <Link href="/reel-signal" className="text-sm text-slate-600 transition hover:text-brand-600">
                   ReelSignal
                 </Link>

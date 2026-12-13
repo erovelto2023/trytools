@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import PuzzleGroupSections from "@/components/PuzzleGroupSections";
 import CardGroupSections from "@/components/CardGroupSections";
 import BoardGroupSections from "@/components/BoardGroupSections";
+import GameGroupSections from "@/components/GameGroupSections";
 import ToolCard from "@/components/ToolCard";
 import Pagination from "@/components/Pagination";
 import { pageCountFor, pageFromParam } from "@/lib/pagination";
@@ -36,7 +37,7 @@ export async function generateMetadata({
 }
 
 const PAGE_SIZE = 24;
-const GROUPED_CATEGORIES = ["Puzzles", "Cards", "Boards"];
+const GROUPED_CATEGORIES = ["Puzzles", "Cards", "Boards", "Games"];
 
 export default async function CategoryPage({
   params,
@@ -91,6 +92,8 @@ export default async function CategoryPage({
         <CardGroupSections tools={categoryTools} accessMap={accessMap} />
       ) : category.name === "Boards" ? (
         <BoardGroupSections tools={categoryTools} accessMap={accessMap} />
+      ) : category.name === "Games" ? (
+        <GameGroupSections tools={categoryTools} accessMap={accessMap} />
       ) : (
         <>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

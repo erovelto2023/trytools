@@ -4,10 +4,12 @@ import { BOARD_TOOLS } from "./boards/catalog";
 import { puzzleGroupFor, type PuzzleGroup } from "./puzzleGroups";
 import type { CardGroup } from "./cardGroups";
 import type { BoardGroup } from "./boardGroups";
+import type { GameGroup } from "./gameGroups";
 
 export type { PuzzleGroup } from "./puzzleGroups";
 export type { CardGroup } from "./cardGroups";
 export type { BoardGroup } from "./boardGroups";
+export type { GameGroup } from "./gameGroups";
 
 export type ToolCategory =
   | "Text"
@@ -44,6 +46,12 @@ export type Tool = {
   cardGroup?: CardGroup;
   /** The four-collection grouping used by the Boards category page. */
   boardGroup?: BoardGroup;
+  /** The grouping used by the Games category page. */
+  gameGroup?: GameGroup;
+  /** Small label on a game card, such as "Easy". */
+  difficulty?: string;
+  /** Small label on a game card, such as "5–15 min". */
+  gameLength?: string;
   popular?: boolean;
 };
 
@@ -93,7 +101,7 @@ export const categories: { name: ToolCategory; slug: string; description: string
   {
     name: "Games",
     slug: "games",
-    description: "Build and play point-and-click adventures in the browser.",
+    description: "Card games and a daily word round, plus a studio for building your own adventure.",
     icon: "Gamepad2",
   },
   {
@@ -656,6 +664,175 @@ export const tools: Tool[] = [
     ],
   },
   {
+    slug: "solitaire",
+    name: "Solitaire",
+    description:
+      "Play classic Klondike solitaire in your browser. Draw one or three cards, undo a move and keep your deal after a reload.",
+    about:
+      "Classic Klondike solitaire with one 52-card deck and seven columns. Build four foundations from ace to king, move cards between columns in descending order with alternating colours, and turn over the cards underneath. Draw one or three cards from the deck, undo any move, and double-tap a top card to send it to its foundation. Moves and time are counted, and the deal saves in this browser so a reload does not lose your game. The draw-one and draw-three settings are saved too. Everything runs in your browser and nothing is uploaded.",
+    category: "Games",
+    icon: "Spade",
+    gameGroup: "Play now",
+    difficulty: "Easy",
+    gameLength: "5–15 min",
+    keywords: [
+      "solitaire",
+      "klondike",
+      "card game",
+      "patience",
+      "play solitaire",
+      "classic card game",
+      "free solitaire",
+      "solitaire online",
+    ],
+    status: "new",
+  },
+  {
+    slug: "spider-solitaire",
+    name: "Spider Solitaire",
+    description:
+      "Play Spider solitaire with one, two or four suits. Build runs from king to ace, deal ten cards at a time and undo any move.",
+    about:
+      "Spider solitaire uses two decks, ten columns and eight sets. Build a full run from king down to ace in one suit to send it home; eight sets win the deal. A group of cards moves only when it is one suit and in order, and any card can rest on a card one rank higher. Choose one suit for an easy game, two for a medium game or four for the full game. Deal ten cards at a time onto every column, undo any move, and keep your deal after a reload. Everything runs in your browser and nothing is uploaded.",
+    category: "Games",
+    icon: "Rows3",
+    gameGroup: "Play now",
+    difficulty: "Easy to hard",
+    gameLength: "10–30 min",
+    keywords: [
+      "spider solitaire",
+      "spider",
+      "two deck solitaire",
+      "card game",
+      "play spider solitaire",
+      "free solitaire",
+      "solitaire online",
+      "one suit spider",
+      "hard solitaire",
+    ],
+    status: "new",
+  },
+  {
+    slug: "freecell",
+    name: "FreeCell",
+    description:
+      "Play FreeCell with four free cells and eight columns. Every card is face up, so you can plan the whole deal.",
+    about:
+      "FreeCell puts all 52 cards face up in eight columns. Move cards in descending order with alternating colours, and use the four free cells above the board to hold single cards. Build each foundation from ace to king. A run moves as a group when you have enough free cells and empty columns for it, and double-tapping a top card sends it to its foundation. Undo any move and keep your deal after a reload. Everything runs in your browser and nothing is uploaded.",
+    category: "Games",
+    icon: "LayoutGrid",
+    gameGroup: "Play now",
+    difficulty: "Medium",
+    gameLength: "10–25 min",
+    keywords: [
+      "freecell",
+      "free cell",
+      "freecell solitaire",
+      "card game",
+      "play freecell",
+      "free solitaire",
+      "solitaire online",
+      "eight columns",
+    ],
+    status: "new",
+  },
+  {
+    slug: "pyramid-solitaire",
+    name: "Pyramid Solitaire",
+    description:
+      "Clear a pyramid of cards by pairing exposed cards that add to 13. A king goes alone.",
+    about:
+      "Pyramid solitaire deals 28 cards into seven rows. Only cards with nothing below them can be removed. Pair two exposed cards that add to 13 — ace counts as one, jack eleven, queen twelve — and a king goes on its own. Draw from the deck one card at a time and use the top waste card with a pyramid card, or turn the waste back over when the deck runs out. Undo any move, and keep your deal after a reload. Everything runs in your browser and nothing is uploaded.",
+    category: "Games",
+    icon: "Shapes",
+    gameGroup: "Play now",
+    difficulty: "Easy",
+    gameLength: "5–10 min",
+    keywords: [
+      "pyramid solitaire",
+      "pyramid",
+      "pyramid card game",
+      "pairs add to 13",
+      "card game",
+      "play pyramid solitaire",
+      "free solitaire",
+      "solitaire online",
+    ],
+    status: "new",
+  },
+  {
+    slug: "chess",
+    name: "Chess",
+    description:
+      "Play chess against the computer or another person. Every rule works, including castling and en passant, and the game saves after a reload.",
+    about:
+      "A full chess game in your browser. Play White or Black against a computer with three levels, from a quick game to one that looks three moves ahead. Every rule works: castling, en passant, pawn promotion with a choice of piece, check, checkmate, stalemate and the draw rules for fifty moves and too few pieces. Legal moves show as dots when you pick a piece, the last move and a check stand out, and you can undo a move, flip the board or start again. Your record covers the game in this browser, and the whole game saves after a reload. Everything runs on your device and nothing is uploaded. Signed-in members can also play another person at the Play page, with a chat beside the board.",
+    category: "Games",
+    icon: "Grid3x3",
+    gameGroup: "Play now",
+    difficulty: "Medium to hard",
+    gameLength: "5–60 min",
+    keywords: [
+      "chess",
+      "play chess",
+      "chess against computer",
+      "free chess game",
+      "chess online",
+      "board game",
+      "strategy game",
+      "two player game",
+    ],
+    status: "new",
+  },
+  {
+    slug: "checkers",
+    name: "Checkers",
+    description:
+      "Play checkers against another person in a room with chat. Jumps are forced, and a man that reaches the far row becomes a king.",
+    about:
+      "A two-player checkers room. English draughts rules: men move one diagonal step forward, kings move and jump in any diagonal direction, and a capture is forced when one is open. A jump that can go on must go on, so chains keep the turn. A man that reaches the far row is crowned at once. The game ends when one side has no pieces or no move, and a long run without a capture or a man move is a draw. The server checks every move and keeps the position. Share the room link or code, chat beside the board, offer a draw or ask for a rematch when the game ends. The game goes on both player records.",
+    category: "Games",
+    icon: "Shapes",
+    gameGroup: "Play now",
+    difficulty: "Easy to learn",
+    gameLength: "10–30 min",
+    keywords: [
+      "checkers",
+      "play checkers",
+      "draughts",
+      "checkers online",
+      "two player checkers",
+      "board game",
+      "strategy game",
+      "two player game",
+    ],
+    status: "new",
+  },
+  {
+    slug: "battleship",
+    name: "Battleship",
+    description:
+      "Play battleship against another person. Pick a classic fleet, a Star Trek style star fleet, a pirate fleet or a fast battle.",
+    about:
+      "A two-player battleship room with four fleets. Place your ships on your own sea, then take turns to fire at the other sea. A hit is a hit, a miss is a miss, and a ship sinks when every one of its squares is hit. The classic fleet is the game from the box. The star fleet has Star Trek ships and one scan that counts ship squares in a small area. The pirate fleet has one broadside that fires a whole row or column. The fast battle is smaller and gives you another shot when you sink a ship. The server holds both fleets and shows each player only what they may see: sunk ships appear, afloat ships stay hidden. Share the room link or code, chat beside the boards, and ask for a rematch when the game ends. The game goes on both player records.",
+    category: "Games",
+    icon: "Grid3x3",
+    gameGroup: "Play now",
+    difficulty: "Easy to learn",
+    gameLength: "10–40 min",
+    keywords: [
+      "battleship",
+      "play battleship",
+      "battleship online",
+      "star trek battleship",
+      "pirate battleship",
+      "sea battle",
+      "board game",
+      "two player game",
+    ],
+    status: "new",
+  },
+  {
     slug: "adventure-game-studio",
     appUrl: "/studio",
     name: "Adventure Game Studio",
@@ -664,6 +841,7 @@ export const tools: Tool[] = [
       "Quest Forge is a full point-and-click adventure studio in your browser, inspired by Adventure Game Studio. Paint rooms, draw walkable areas and walk-behind masks, place characters and hotspots, and wire up Look, Interact, Talk and Use-item responses with a visual action builder. Add inventory, dialogue, quests, journals, card games and minigames, then play your game instantly. Three complete adventures ship as templates, and projects autosave locally and export to a single playable HTML file you can share anywhere. Quest Forge remains its own app — this page connects to the studio running from its own project, so changes there appear here without a rebuild or a copy inside this site.",
     category: "Games",
     icon: "Gamepad2",
+    gameGroup: "Build a game",
     keywords: [
       "adventure game",
       "game maker",
@@ -682,6 +860,9 @@ export const tools: Tool[] = [
       "A daily word game and a private custom-list game in one place. The daily answer is the same for every player on a UTC date, and the server reveals it only after the round ends. Daily guesses are checked against the public-domain ENABLE five-letter dictionary. You can start at once without an account. Create, paste, import, edit, export, archive and delete your own word lists; choose a word length from 3 to 12 letters and 4 to 10 tries. Lists stay in your browser and are never uploaded. Repeat letters use real occurrence counting, and every colour also has a symbol and a text label for colour-vision and screen-reader use. The app has its own pages at /word-guess.",
     category: "Games",
     icon: "Grid3x3",
+    gameGroup: "Play now",
+    difficulty: "Easy",
+    gameLength: "2–5 min",
     keywords: [
       "daily word guess",
       "wordle",
@@ -995,6 +1176,13 @@ export function cardToolsByGroup(group: CardGroup, source: Tool[] = tools): Tool
 export function boardToolsByGroup(group: BoardGroup, source: Tool[] = tools): Tool[] {
   return source
     .filter((tool) => tool.boardGroup === group)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Games in one collection, sorted alphabetically by display name. */
+export function gameToolsByGroup(group: GameGroup, source: Tool[] = tools): Tool[] {
+  return source
+    .filter((tool) => tool.gameGroup === group)
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

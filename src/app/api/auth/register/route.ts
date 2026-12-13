@@ -3,6 +3,7 @@ import { dbConnect } from "@/lib/mongodb";
 import { User } from "@/lib/models";
 import { createSession, hashPassword, isValidEmail } from "@/lib/auth";
 import { applyPendingPurchases } from "@/lib/subscriptions";
+import { applyReferral } from "@/lib/referrals-db";
 
 export async function POST(request: Request) {
   try {
@@ -53,6 +54,17 @@ export async function POST(request: Request) {
       }
     } catch (error) {
       console.error("[register] pending purchases", error);
+    }
+
+    /* An invite link gives both accounts their days. It must never block a join. */
+    try {
+      const invited = await applyReferral(String(user._id), body.ref);
+      if (invited.rewarded) {
+        const fresh = await User.findById(user._id).select("plan").lean();
+        if (fresh?.plan) plan = fresh.plan;
+      }
+    } catch (error) {
+      console.error("[register] referral", error);
     }
 
     await createSession({

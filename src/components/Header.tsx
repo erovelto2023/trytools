@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
+  CalendarDays,
   ChevronDown,
   Command,
   LayoutDashboard,
@@ -211,6 +212,13 @@ export default function Header({ user, toolCount }: { user: SessionUser | null; 
                         <LayoutDashboard className="h-4 w-4 text-slate-400" /> Dashboard
                       </Link>
                       <Link
+                        href="/daily"
+                        onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                      >
+                        <CalendarDays className="h-4 w-4 text-slate-400" /> Daily challenge
+                      </Link>
+                      <Link
                         href="/profile"
                         onClick={() => setAccountOpen(false)}
                         className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
@@ -288,6 +296,9 @@ export default function Header({ user, toolCount }: { user: SessionUser | null; 
                 <>
                   <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                     Dashboard
+                  </Link>
+                  <Link href="/daily" onClick={() => setMobileOpen(false)} className="inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                    <CalendarDays className="h-4 w-4 text-slate-400" /> Daily challenge
                   </Link>
                   <Link href="/profile" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                     Profile

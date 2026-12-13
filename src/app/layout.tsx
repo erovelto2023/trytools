@@ -3,6 +3,8 @@ import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SiteChrome from "@/components/SiteChrome";
+import ActivityBeacon from "@/components/ActivityBeacon";
+import BadgeToast from "@/components/BadgeToast";
 import { getCurrentUser } from "@/lib/auth";
 import { tools } from "@/lib/tools";
 
@@ -61,6 +63,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="flex min-h-screen flex-col bg-white" suppressHydrationWarning>
         <SiteChrome header={<Header user={user} toolCount={tools.length} />} footer={<Footer />}>
           {children}
+          <ActivityBeacon signedIn={Boolean(user)} />
+          <BadgeToast />
         </SiteChrome>
       </body>
     </html>

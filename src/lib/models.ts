@@ -20,11 +20,24 @@ export type UserDoc = {
   favorites: string[];
   /** Profile photo as a small data URL, or an https address. */
   avatar: string;
+  /** Custom playing-card back as a small data URL, or empty. */
+  cardBack: string;
   bio: string;
   location: string;
   website: string;
   company: string;
   phone: string;
+  /** Public profile address, such as "alex-blue". Absent until published. */
+  handle?: string;
+  /** True when the profile can be shown at /u/<handle>. */
+  publicProfile: boolean;
+  /** True when the daily boards show "Anonymous" instead of a short name. */
+  anonymousBoards: boolean;
+  /** Short code for an invite link, such as "k7m2pq". */
+  referralCode?: string;
+  /** The account that invited this one. Set once. */
+  referredBy?: string;
+  referredAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -49,14 +62,26 @@ const UserSchema = new Schema<UserDoc>(
     notes: { type: String, default: "", maxlength: 1000 },
     favorites: { type: [String], default: [] },
     avatar: { type: String, default: "", maxlength: 300000 },
+    cardBack: { type: String, default: "", maxlength: 400000 },
     bio: { type: String, default: "", maxlength: 500 },
     location: { type: String, default: "", maxlength: 80 },
     website: { type: String, default: "", maxlength: 200 },
     company: { type: String, default: "", maxlength: 80 },
     phone: { type: String, default: "", maxlength: 40 },
+    handle: { type: String, lowercase: true, trim: true, maxlength: 30 },
+    publicProfile: { type: Boolean, default: false },
+    anonymousBoards: { type: Boolean, default: false },
+    referralCode: { type: String, lowercase: true, trim: true, maxlength: 16 },
+    referredBy: { type: String, default: undefined },
+    referredAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
+
+/* An address is optional, and only one account can hold each one. */
+UserSchema.index({ handle: 1 }, { unique: true, sparse: true });
+UserSchema.index({ referralCode: 1 }, { unique: true, sparse: true });
+UserSchema.index({ referredBy: 1 });
 
 export type PostDoc = {
   title: string;
@@ -1152,3 +1177,223 @@ export const ToolSave: Model<ToolSaveDoc> =
 export const ReelSignalProject: Model<ReelSignalProjectDoc> =
   (models.ReelSignalProject as Model<ReelSignalProjectDoc>) ||
   model<ReelSignalProjectDoc>("ReelSignalProject", ReelSignalProjectSchema);
+
+export type PlayerGameRecord = {
+  played: number;
+  won: number;
+  /** Drawn games. They are played, but they are neither wins nor losses. */
+  drawn: number;
+  bestTimeMs: number | null;
+  bestMoves: number | null;
+  /** Wins in a row in this game. */
+  streak: number;
+  bestStreak: number;
+};
+
+export type PlayerStreak = {
+  current: number;
+  best: number;
+  /** The last UTC date that counted, or "". */
+  lastDay: string;
+};
+
+export type PlayerStatsDoc = {
+  userId: string;
+  /** The display name from the last action, so a league can show it. */
+  name: string;
+  /** UTC dates with at least one action, oldest first. */
+  days: string[];
+  /** Tool addresses used on this account. */
+  tools: string[];
+  /** One record per game, keyed by the game name. */
+  games: Record<string, PlayerGameRecord>;
+  /** Chess wins against the Hard computer, kept apart from the win count. */
+  chessHardWins: number;
+  /** Chess wins against another person. */
+  chessPeopleWins: number;
+  streak: PlayerStreak;
+  nightOwl: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const PlayerStreakSchema = new Schema<PlayerStreak>(
+  {
+    current: { type: Number, default: 0, min: 0 },
+    best: { type: Number, default: 0, min: 0 },
+    lastDay: { type: String, default: "", maxlength: 10 },
+  },
+  { _id: false }
+);
+
+const PlayerStatsSchema = new Schema<PlayerStatsDoc>(
+  {
+    userId: { type: String, required: true, unique: true, index: true },
+    name: { type: String, default: "", maxlength: 80 },
+    days: { type: [String], default: [] },
+    tools: { type: [String], default: [] },
+    games: { type: Schema.Types.Mixed, default: {} },
+    chessHardWins: { type: Number, default: 0, min: 0 },
+    chessPeopleWins: { type: Number, default: 0, min: 0 },
+    streak: { type: PlayerStreakSchema, default: () => ({ current: 0, best: 0, lastDay: "" }) },
+    nightOwl: { type: Boolean, default: false },
+  },
+  { timestamps: true }
+);
+
+export type RoomGameName = "chess" | "checkers" | "battleship";
+
+export type PlayGameDoc = {
+  /** Short code in the room address, such as "k7m2pq". */
+  code: string;
+  /** The game name: chess, checkers or battleship. */
+  game: RoomGameName;
+  /** The battleship variant, or "" for the other games. */
+  variant: string;
+  /** Game data for checkers and battleship. Chess keeps its position in fen. */
+  state: unknown;
+  hostId: string;
+  hostName: string;
+  guestId: string;
+  guestName: string;
+  /** The host picks a side, and the guest gets the other one. */
+  hostColour: "w" | "b";
+  status: "waiting" | "playing" | "finished";
+  /** The current position. The server is the only writer. */
+  fen: string;
+  moves: { from: number; to: number; promotion: string; label: string; by: string }[];
+  turn: "w" | "b";
+  /** Empty until the game ends. */
+  winnerId: string;
+  /** "You win", "Draw by agreement" and other plain lines. */
+  result: string;
+  /** The player who offered a draw, or "". */
+  drawOfferBy: string;
+  /** The player who asked for a rematch, or "". */
+  rematchBy: string;
+  /** One short line for the room, such as "Draw declined." */
+  notice: string;
+  startedAt: Date | null;
+  endedAt: Date | null;
+  /** True once both players' records have the result. */
+  recorded: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const PlayGameSchema = new Schema<PlayGameDoc>(
+  {
+    code: { type: String, required: true, unique: true, index: true, maxlength: 12 },
+    game: { type: String, enum: ["chess", "checkers", "battleship"], default: "chess" },
+    variant: { type: String, default: "", maxlength: 20 },
+    state: { type: Schema.Types.Mixed, default: null },
+    hostId: { type: String, required: true, index: true },
+    hostName: { type: String, default: "", maxlength: 80 },
+    guestId: { type: String, default: "", index: true },
+    guestName: { type: String, default: "", maxlength: 80 },
+    hostColour: { type: String, enum: ["w", "b"], default: "w" },
+    status: { type: String, enum: ["waiting", "playing", "finished"], default: "waiting", index: true },
+    fen: { type: String, default: "", maxlength: 120 },
+    moves: { type: Schema.Types.Mixed, default: [] },
+    turn: { type: String, enum: ["w", "b"], default: "w" },
+    winnerId: { type: String, default: "" },
+    result: { type: String, default: "", maxlength: 80 },
+    drawOfferBy: { type: String, default: "" },
+    rematchBy: { type: String, default: "" },
+    notice: { type: String, default: "", maxlength: 120 },
+    startedAt: { type: Date, default: null },
+    endedAt: { type: Date, default: null },
+    recorded: { type: Boolean, default: false },
+  },
+  { timestamps: true }
+);
+
+PlayGameSchema.index({ status: 1, createdAt: -1 });
+
+export const PlayGame: Model<PlayGameDoc> =
+  (models.PlayGame as Model<PlayGameDoc>) || model<PlayGameDoc>("PlayGame", PlayGameSchema);
+
+export type PlayMessageDoc = {
+  gameId: string;
+  userId: string;
+  name: string;
+  text: string;
+  createdAt: Date;
+};
+
+const PlayMessageSchema = new Schema<PlayMessageDoc>(
+  {
+    gameId: { type: String, required: true, index: true },
+    userId: { type: String, required: true },
+    name: { type: String, default: "", maxlength: 80 },
+    text: { type: String, required: true, maxlength: 300 },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } }
+);
+
+PlayMessageSchema.index({ gameId: 1, createdAt: -1 });
+
+export const PlayMessage: Model<PlayMessageDoc> =
+  (models.PlayMessage as Model<PlayMessageDoc>) ||
+  model<PlayMessageDoc>("PlayMessage", PlayMessageSchema);
+
+export const PlayerStats: Model<PlayerStatsDoc> =
+  (models.PlayerStats as Model<PlayerStatsDoc>) ||
+  model<PlayerStatsDoc>("PlayerStats", PlayerStatsSchema);
+
+export type BadgeAwardDoc = {
+  userId: string;
+  badgeId: string;
+  createdAt: Date;
+};
+
+const BadgeAwardSchema = new Schema<BadgeAwardDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    badgeId: { type: String, required: true, maxlength: 40 },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } }
+);
+
+BadgeAwardSchema.index({ userId: 1, badgeId: 1 }, { unique: true });
+
+export const BadgeAward: Model<BadgeAwardDoc> =
+  (models.BadgeAward as Model<BadgeAwardDoc>) ||
+  model<BadgeAwardDoc>("BadgeAward", BadgeAwardSchema);
+
+export type DailyResultDoc = {
+  userId: string;
+  /** The name to show on the board. */
+  name: string;
+  /** UTC date, YYYY-MM-DD. */
+  day: string;
+  /** "word-guess" or a card game name. */
+  game: string;
+  won: boolean;
+  moves: number;
+  timeMs: number;
+  /** Guesses used, for the word game. */
+  attempts: number;
+  createdAt: Date;
+};
+
+const DailyResultSchema = new Schema<DailyResultDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    name: { type: String, default: "", maxlength: 80 },
+    day: { type: String, required: true, maxlength: 10, index: true },
+    game: { type: String, required: true, maxlength: 30, index: true },
+    won: { type: Boolean, default: false },
+    moves: { type: Number, default: 0, min: 0 },
+    timeMs: { type: Number, default: 0, min: 0 },
+    attempts: { type: Number, default: 0, min: 0 },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } }
+);
+
+DailyResultSchema.index({ userId: 1, day: 1, game: 1 }, { unique: true });
+DailyResultSchema.index({ day: 1, game: 1, won: -1, attempts: 1, timeMs: 1 });
+
+export const DailyResult: Model<DailyResultDoc> =
+  (models.DailyResult as Model<DailyResultDoc>) ||
+  model<DailyResultDoc>("DailyResult", DailyResultSchema);

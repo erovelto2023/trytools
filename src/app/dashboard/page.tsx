@@ -1,11 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ArrowRight, Heart, KeyRound, LayoutGrid, Sparkles } from "lucide-react";
+import { ArrowRight, Award, Gift, Heart, KeyRound, LayoutGrid, Sparkles } from "lucide-react";
 import { getCurrentUserRecord } from "@/lib/auth";
+import { BADGES } from "@/lib/badges";
+import { getPlayerSnapshot } from "@/lib/player-stats";
 import { getTool, popularTools, tools, type Tool } from "@/lib/tools";
 import ToolCard from "@/components/ToolCard";
 import ApiKeysCard from "@/components/dashboard/ApiKeysCard";
+import ReferralCard from "@/components/dashboard/ReferralCard";
+import { REFERRAL_DAYS, REFERRAL_MAX } from "@/lib/referrals";
+import { originFromHeaders } from "@/lib/site-url";
+import { referralSummary } from "@/lib/referrals-db";
 import RecentlyUsedTools from "@/components/RecentlyUsedTools";
 import { plans } from "@/lib/plans";
 import { accessFor, getToolAccessMap } from "@/lib/tool-access";
@@ -19,6 +26,23 @@ export default async function DashboardPage() {
 
   const accessMap = await getToolAccessMap();
   const keys = await listUserKeys(user.email);
+
+  /* A failed read must not break the dashboard, so the card gets a fallback. */
+  const referral = await referralSummary(user.id).catch(() => ({
+    code: "",
+    count: 0,
+    days: REFERRAL_DAYS,
+    max: REFERRAL_MAX,
+  }));
+  /* The link follows the address in the browser, so it works on any domain. */
+  const siteUrl = originFromHeaders(
+    await headers(),
+    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
+  );
+  const referralLink = referral.code ? `${siteUrl}/register?ref=${referral.code}` : "";
+  const snapshot = await getPlayerSnapshot({ id: user.id, name: user.name });
+  const earned = new Set(snapshot.badgeIds);
+  const nextBadge = BADGES.find((badge) => !earned.has(badge.id)) ?? null;
 
   const favorites = user.favorites
     .map((slug) => getTool(slug))
@@ -67,6 +91,110 @@ export default async function DashboardPage() {
           </p>
         </div>
       </div>
+
+      <section className="mt-9">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Award className="h-4 w-4 text-brand-500" />
+              <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase">
+                Your record
+              </h2>
+            </div>
+            <p className="mt-1 text-sm text-slate-500">
+              Your streak and badges follow this account on every device.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/daily" className="btn-secondary h-9 px-3 text-xs">
+              Daily boards
+            </Link>
+            <Link href="/profile#badges" className="btn-secondary h-9 px-3 text-xs">
+              All badges
+            </Link>
+          </div>
+        </div>
+
+        <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="card p-5">
+            <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+              Streak
+            </p>
+            <p className="mt-1 text-2xl font-semibold text-slate-900">
+              {snapshot.currentStreak}
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              Best {snapshot.bestStreak} · days in a row
+            </p>
+          </div>
+          <div className="card p-5">
+            <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+              Active days
+            </p>
+            <p className="mt-1 text-2xl font-semibold text-slate-900">{snapshot.daysUsed}</p>
+            <p className="mt-0.5 text-[11px] text-slate-400">all time</p>
+          </div>
+          <div className="card p-5">
+            <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+              Tools used
+            </p>
+            <p className="mt-1 text-2xl font-semibold text-slate-900">{snapshot.toolsUsed}</p>
+            <p className="mt-0.5 text-[11px] text-slate-400">different tools</p>
+          </div>
+          <div className="card p-5">
+            <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+              Badges
+            </p>
+            <p className="mt-1 text-2xl font-semibold text-slate-900">
+              {earned.size}
+              <span className="text-sm font-normal text-slate-400"> / {BADGES.length}</span>
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-400">earned so far</p>
+          </div>
+        </div>
+
+        {nextBadge ? (
+          <div className="card mt-3 flex flex-wrap items-center gap-3 p-4">
+            <span aria-hidden="true" className="text-2xl">
+              {nextBadge.icon}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                Next badge
+              </p>
+              <p className="text-sm font-medium text-slate-900">{nextBadge.name}</p>
+              <p className="text-xs text-slate-500">{nextBadge.how}</p>
+            </div>
+            <Link href="/profile#badges" className="text-xs font-semibold text-brand-600">
+              See all badges
+            </Link>
+          </div>
+        ) : (
+          <p className="mt-3 text-xs text-slate-500">
+            You have earned every badge. A new one will arrive with the next feature.
+          </p>
+        )}
+      </section>
+
+      <section className="mt-9">
+        <div className="flex items-center gap-2">
+          <Gift className="h-4 w-4 text-brand-500" />
+          <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase">
+            Invite friends
+          </h2>
+        </div>
+        <p className="mt-1 text-sm text-slate-500">
+          You and a friend both get {REFERRAL_DAYS} days of Pro when they join with your link.
+        </p>
+        <div className="mt-3">
+          <ReferralCard
+            link={referralLink}
+            count={referral.count}
+            days={referral.days}
+            max={referral.max}
+          />
+        </div>
+      </section>
 
       <section className="mt-9">
         <div className="flex items-center gap-2">

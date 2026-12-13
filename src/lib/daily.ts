@@ -1,0 +1,25 @@
+/**
+ * The shared daily game. Every player gets the same card deal for a UTC date,
+ * so the deal can be compared and put on a board. The word game already picks
+ * one answer per date; this file gives the card game the same rule.
+ */
+
+import { utcDateKey } from "./word-guess/date";
+
+export const DAILY_WORD_GAME = "word-guess";
+export const DAILY_CARD_GAME = "freecell";
+
+/** A stable deal number for a day, from 0 to 999999. */
+export function dailyDealNumber(day: string = utcDateKey()): number {
+  let hash = 2166136261;
+  for (const character of `freecell:${day}`) {
+    hash ^= character.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return Math.abs(hash) % 1_000_000;
+}
+
+/** True when a saved game seed is today's daily deal. */
+export function isDailyDeal(seed: number, day: string = utcDateKey()): boolean {
+  return Number.isFinite(seed) && Math.abs(Math.floor(seed)) % 1_000_000 === dailyDealNumber(day);
+}

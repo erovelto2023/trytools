@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Loader2 } from "lucide-react";
 import WordGame from "./WordGame";
@@ -27,8 +27,11 @@ export default function DailyGame() {
   const [shareNote, setShareNote] = useState("");
   const [shareFallback, setShareFallback] = useState("");
   const [error, setError] = useState("");
+  /* The finish time goes to the account record when the round ends. */
+  const startedAt = useRef(Date.now());
 
   useEffect(() => {
+    startedAt.current = Date.now();
     const today = utcDateKey();
     const saved = readDailyState();
     const usable =
@@ -93,7 +96,11 @@ export default function DailyGame() {
       const response = await fetch("/api/word-guess/daily", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ date: round.date, guesses: nextGuesses }),
+        body: JSON.stringify({
+          date: round.date,
+          guesses: nextGuesses,
+          elapsedMs: Date.now() - startedAt.current,
+        }),
       });
       const data = (await response.json()) as
         | (DailyResponse & { message?: string; error?: string; today?: string })

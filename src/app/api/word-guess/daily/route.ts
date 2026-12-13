@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth";
+import { recordWordRound } from "@/lib/player-stats";
 import { answerForDate, ANSWER_SCHEDULE_VERSION } from "@/lib/word-guess/daily";
 import { isRecentUtcDate, utcDateKey } from "@/lib/word-guess/date";
 import { normalizeWord, scoreGuess } from "@/lib/word-guess/engine";
@@ -48,7 +50,7 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: { date?: unknown; guesses?: unknown };
+  let body: { date?: unknown; guesses?: unknown; elapsedMs?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -116,6 +118,28 @@ export async function POST(request: Request) {
   }));
   const solved = guesses[guesses.length - 1] === answer;
   const status: GameStatus = solved ? "won" : guesses.length >= MAX_ATTEMPTS ? "lost" : "playing";
+
+  /* A finished round joins the player's record and today's board. A database
+     problem must never fail the guess, so the save stays in its own try. */
+  if (status !== "playing") {
+    const session = await getCurrentUser().catch(() => null);
+    if (session) {
+      const raw = Number(body.elapsedMs);
+      const elapsedMs = Number.isFinite(raw)
+        ? Math.max(0, Math.min(86_400_000, Math.floor(raw)))
+        : 0;
+      try {
+        await recordWordRound(session, {
+          day: date,
+          won: status === "won",
+          attempts: guesses.length,
+          timeMs: elapsedMs,
+        });
+      } catch (cause) {
+        console.error("[word-guess] result not saved", cause);
+      }
+    }
+  }
 
   return noStore({
     date,

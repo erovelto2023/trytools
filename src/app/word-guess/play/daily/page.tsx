@@ -39,6 +39,13 @@ export default function DailyPage() {
         </Link>
         . Lists stay on your device.
       </p>
+      <p className="mx-auto mt-3 max-w-2xl text-center text-[11.5px] text-slate-400">
+        See today&apos;s card deal and the boards on the{" "}
+        <Link href="/daily" className="font-medium text-brand-600 hover:underline">
+          daily challenge page
+        </Link>
+        .
+      </p>
     </>
   );
 }

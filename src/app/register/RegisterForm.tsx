@@ -5,15 +5,18 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2, UserPlus } from "lucide-react";
 import { ErrorNote } from "@/components/tools/ui";
 import { plans, type PlanId } from "@/lib/plans";
+import { REFERRAL_DAYS } from "@/lib/referrals";
 
 export default function RegisterForm({
   plan = null,
   checkoutUrl = null,
   next = null,
+  referralCode = "",
 }: {
   plan?: PlanId | null;
   checkoutUrl?: string | null;
   next?: string | null;
+  referralCode?: string;
 }) {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -38,7 +41,12 @@ export default function RegisterForm({
       const response = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({
+          name,
+          email,
+          password,
+          ...(referralCode ? { ref: referralCode } : {}),
+        }),
       });
       const data = await response.json();
 
@@ -64,6 +72,18 @@ export default function RegisterForm({
   return (
     <form onSubmit={submit} className="space-y-4">
       {error && <ErrorNote message={error} />}
+
+      {referralCode && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-3">
+          <p className="text-[10px] font-semibold tracking-wider text-emerald-700 uppercase">
+            Invite
+          </p>
+          <p className="mt-0.5 text-[13px] font-semibold text-slate-900">A friend invited you</p>
+          <p className="mt-1 text-[11px] leading-5 text-slate-600">
+            Join with this link and you both get {REFERRAL_DAYS} days of Pro. No card needed.
+          </p>
+        </div>
+      )}
 
       {plan && (
         <div className="rounded-xl border border-brand-200 bg-brand-50/60 px-3.5 py-3">

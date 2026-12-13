@@ -44,6 +44,12 @@ export default async function ToolCard({
 
       <h3 className="relative mt-4 text-[15px] font-semibold tracking-tight text-slate-900">{tool.name}</h3>
       <p className="relative mt-1.5 line-clamp-2 text-[13px] leading-5 text-slate-500">{tool.description}</p>
+      {tool.difficulty && (
+        <p className="relative mt-1 text-[11px] font-medium text-slate-400">
+          {tool.difficulty}
+          {tool.gameLength ? ` · ${tool.gameLength}` : ""}
+        </p>
+      )}
 
       <div className="relative mt-4 flex flex-wrap items-center gap-1.5">
         <span className={`inline-flex w-fit rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset ${style.pill}`}>

@@ -132,6 +132,9 @@ export const getCurrentUserRecord = cache(async () => {
       website: record.website ?? "",
       company: record.company ?? "",
       phone: record.phone ?? "",
+      handle: record.handle ?? "",
+      publicProfile: Boolean(record.publicProfile),
+      anonymousBoards: Boolean(record.anonymousBoards),
       createdAt: record.createdAt,
     };
   } catch {
