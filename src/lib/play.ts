@@ -33,13 +33,38 @@ export const PLAY_ROOM_HOURS = 6;
 export type PlayColour = "w" | "b";
 export type PlayTurn = PlayColour;
 
+/** Who plays the other side of a private room: a person, or the computer. */
+export type PlayMode = "friend" | "computer";
+
+/** How hard the computer plays. It is the same choice for all three games. */
+export type PlayLevel = "easy" | "normal" | "hard";
+
+export const PLAY_LEVELS: { id: PlayLevel; name: string; note: string }[] = [
+  { id: "easy", name: "Easy", note: "It misses things. Good for a first game." },
+  { id: "normal", name: "Normal", note: "It watches one move ahead." },
+  { id: "hard", name: "Hard", note: "It looks further ahead and hits harder." },
+];
+
+export function isPlayLevel(value: unknown): value is PlayLevel {
+  return PLAY_LEVELS.some((level) => level.id === value);
+}
+
+/** The name of a level, or the normal level for an unknown one. */
+export function levelName(level: string): string {
+  return PLAY_LEVELS.find((item) => item.id === level)?.name ?? "Normal";
+}
+
+/** The computer sits in the guest seat of a private game. */
+export const BOT_ID = "computer";
+export const BOT_NAME = "Computer";
+
 /** The games a room can hold. */
 export type RoomGame = "chess" | "checkers" | "battleship";
 
 export const PLAY_GAMES: { id: RoomGame; name: string; note: string }[] = [
   { id: "chess", name: "Chess", note: "White and Black, every rule." },
   { id: "checkers", name: "Checkers", note: "Jump, crown a king, win." },
-  { id: "battleship", name: "Battleship", note: "Four fleets, one sea each." },
+  { id: "battleship", name: "Battleship", note: "Ten seas, one fleet each." },
 ];
 
 export function isRoomGame(value: string): value is RoomGame {

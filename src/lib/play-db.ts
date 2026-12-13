@@ -8,6 +8,8 @@ import { PlayGame, PlayMessage } from "./models";
 import { boardName } from "./board-name";
 import { recordGame } from "./player-stats";
 import {
+  BOT_ID,
+  BOT_NAME,
   canJoin,
   checkDrawAction,
   checkMove,
@@ -21,7 +23,10 @@ import {
   recordForPlayer,
   PLAY_CHAT_TAIL,
   PLAY_ROOM_HOURS,
+  isPlayLevel,
   type PlayColour,
+  type PlayLevel,
+  type PlayMode,
   type PlayMove,
   type RoomGame,
 } from "./play";
@@ -45,12 +50,17 @@ import {
   newBattle,
   type BattleState,
 } from "./battleship/engine";
+import { botBattleAction, botCheckersMove, botChessMove } from "./play-bot";
 
 export type PlayUser = { id: string; name: string };
 
 export type RoomView = {
   code: string;
   game: string;
+  /** True when the other side is the computer. */
+  bot: boolean;
+  /** How hard the computer plays: easy, normal or hard. */
+  level: string;
   /** The battleship variant, or "". */
   variant: string;
   /** Checkers or battleship data, already filtered for the viewer. */
@@ -138,6 +148,8 @@ export async function loadRoom(code: string, userId: string): Promise<RoomView |
   return {
     code: game.code,
     game: game.game,
+    bot: Boolean(game.bot),
+    level: game.level ?? "normal",
     variant: game.variant ?? "",
     state: roomState(game, you),
     status: game.status,
@@ -174,12 +186,34 @@ export async function createGame(
   user: PlayUser,
   hostColour: PlayColour,
   game: RoomGame = "chess",
-  variant = ""
+  variant = "",
+  mode: PlayMode = "friend",
+  level: PlayLevel = "normal"
 ): Promise<{ code: string } | { error: string }> {
   await dbConnect();
 
   const fleet = game === "battleship" ? getVariant(variant) : null;
   if (game === "battleship" && !fleet) return { error: "Pick a battleship fleet." };
+
+  const bot = mode === "computer";
+
+  /* One game at a time. A game against a person has to end first; your own
+     old open room is closed, so the lobby never lists you twice. */
+  if (!bot) {
+    const running = await PlayGame.findOne({
+      $or: [{ hostId: user.id }, { guestId: user.id }],
+      status: "playing",
+      bot: { $ne: true },
+    })
+      .select("code")
+      .lean();
+    if (running) {
+      return {
+        error: `You are already in a game (${running.code}). Finish it or leave it first.`,
+      };
+    }
+  }
+  await closeOpenRooms(user.id, bot);
 
   let fen = "";
   let turn: PlayColour = "w";
@@ -188,7 +222,14 @@ export async function createGame(
   if (game === "checkers") {
     state = checkersToSave(newCheckers());
   } else if (fleet) {
-    state = battleToSave(newBattle(fleet.id));
+    let battle = newBattle(fleet.id);
+    if (bot) {
+      /* The computer lays its ships before the board opens. */
+      const action = botBattleAction(battle, guestColour(hostColour), Math.random, level);
+      const placed = action ? battleAction(battle, guestColour(hostColour), action) : null;
+      if (placed && placed.ok) battle = placed.state;
+    }
+    state = battleToSave(battle);
   } else {
     const start = newRoomPosition();
     fen = start.fen;
@@ -205,12 +246,19 @@ export async function createGame(
         state,
         hostId: user.id,
         hostName: shortName(user.name),
+        guestId: bot ? BOT_ID : "",
+        guestName: bot ? BOT_NAME : "",
+        bot,
+        level: bot ? level : "normal",
         hostColour,
-        status: "waiting",
+        status: bot ? "playing" : "waiting",
+        startedAt: bot ? new Date() : null,
         fen,
         turn,
         moves: [],
       });
+      /* A private game starts at once. The computer may move first. */
+      if (bot) await botReplies(code);
       return { code };
     } catch (error) {
       /* A taken code is the only error worth retrying. */
@@ -230,6 +278,7 @@ export async function joinGame(
   const game = await PlayGame.findOne({ code }).lean();
   if (!game) return { error: "No game has that code." };
 
+  if (game.bot) return { error: "This is a private game against the computer." };
   if (game.hostId === user.id) return { error: "This is your own game. Share the link instead." };
   if (!canJoin(game, user.id)) {
     return {
@@ -269,6 +318,7 @@ export async function openGames(): Promise<OpenRoom[]> {
   const rows = await PlayGame.find({
     status: "waiting",
     guestId: "",
+    bot: { $ne: true },
     createdAt: { $gt: new Date(Date.now() - PLAY_ROOM_HOURS * 3600_000) },
   })
     .sort({ createdAt: -1 })
@@ -283,6 +333,104 @@ export async function openGames(): Promise<OpenRoom[]> {
     hostColour: game.hostColour,
     createdAt: new Date(game.createdAt).toISOString(),
   }));
+}
+
+export type MyRoom = {
+  code: string;
+  game: string;
+  variant: string;
+  bot: boolean;
+  /** How hard the computer plays: easy, normal or hard. */
+  level: string;
+  status: "waiting" | "playing" | "finished";
+  /** The other side, or "Open seat", or the computer. */
+  opponent: string;
+  yourColour: PlayColour;
+  yourTurn: boolean;
+  result: string;
+  updatedAt: string;
+};
+
+/**
+ * The rooms this player is in, newest first. It is the way back into a game
+ * after leaving the page: a game that two people started is not in the open
+ * list, so the lobby shows it here instead.
+ */
+export async function myGames(userId: string): Promise<MyRoom[]> {
+  await dbConnect();
+  const dayAgo = new Date(Date.now() - 24 * 3600_000);
+  const openCut = new Date(Date.now() - PLAY_ROOM_HOURS * 3600_000);
+
+  const rows = await PlayGame.find({
+    $or: [{ hostId: userId }, { guestId: userId }],
+    $and: [
+      {
+        $or: [
+          { status: "playing" },
+          { status: "waiting", createdAt: { $gt: openCut } },
+          { status: "finished", endedAt: { $gt: dayAgo } },
+        ],
+      },
+    ],
+  })
+    .sort({ updatedAt: -1 })
+    .limit(12)
+    .lean();
+
+  return rows.map((game) => {
+    const you = colourFor(game, userId) ?? game.hostColour;
+    const other =
+      game.hostId === userId
+        ? game.guestId
+          ? game.guestName
+          : "Open seat"
+        : game.hostName;
+
+    return {
+      code: game.code,
+      game: game.game ?? "chess",
+      variant: game.variant ?? "",
+      bot: Boolean(game.bot),
+      level: game.level ?? "normal",
+      status: game.status,
+      opponent: game.bot ? BOT_NAME : other,
+      yourColour: you,
+      yourTurn: game.status === "playing" && game.turn === you,
+      result: game.result ?? "",
+      updatedAt: new Date(game.updatedAt ?? game.createdAt).toISOString(),
+    };
+  });
+}
+
+/**
+ * Leaves a room. An open seat or a private game is closed; a game against a
+ * person counts as a resignation, so the other player is not left waiting.
+ */
+export async function closeRoom(
+  user: PlayUser,
+  code: string
+): Promise<{ ok: true; deleted: boolean } | { error: string }> {
+  await dbConnect();
+  const game = await PlayGame.findOne({ code }).lean();
+  if (!game) return { error: "No game has that code." };
+
+  const you = colourFor(game, user.id);
+  if (!you) return { error: "You are not in this game." };
+
+  /* A private game is yours alone, so leaving closes it for good. */
+  const mineOnly = Boolean(game.bot) || (game.status === "waiting" && game.hostId === user.id);
+  if (mineOnly) {
+    await PlayMessage.deleteMany({ gameId: String(game._id) });
+    await PlayGame.deleteOne({ code });
+    return { ok: true, deleted: true };
+  }
+
+  if (game.status === "playing") {
+    const ended = await resignGame(user, code);
+    if ("error" in ended) return ended;
+  }
+
+  return { ok: true, deleted: false };
 }
 
 /**
@@ -308,9 +456,12 @@ async function recordFinished(code: string): Promise<void> {
     endedAt,
   };
 
+  /* The computer has no record. A private game still counts for the person. */
   const players = [
     { id: claimed.hostId, name: claimed.hostName },
-    ...(claimed.guestId ? [{ id: claimed.guestId, name: claimed.guestName }] : []),
+    ...(claimed.guestId && claimed.guestId !== BOT_ID
+      ? [{ id: claimed.guestId, name: claimed.guestName }]
+      : []),
   ];
 
   for (const player of players) {
@@ -319,13 +470,167 @@ async function recordFinished(code: string): Promise<void> {
         game: (claimed.game ?? "chess") as "chess" | "checkers" | "battleship",
         ...recordForPlayer(shape, player.id),
         seed: 0,
-        person: true,
+        person: !claimed.bot,
       });
     } catch (error) {
       /* A failed record must not turn a finished game into an error. */
       console.error("[play] record failed", error);
     }
   }
+}
+
+/**
+ * Closes the rooms a player left behind: an open seat with no guest, or a
+ * private game against the computer. It runs before a new game starts, so a
+ * player is never in two games of the same kind.
+ */
+async function closeOpenRooms(userId: string, bot: boolean): Promise<void> {
+  const rooms = await PlayGame.find({
+    hostId: userId,
+    bot,
+    status: { $in: ["waiting", "playing"] },
+  })
+    .select("_id")
+    .lean();
+  if (!rooms.length) return;
+
+  await PlayMessage.deleteMany({ gameId: { $in: rooms.map((room) => String(room._id)) } });
+  await PlayGame.deleteMany({ _id: { $in: rooms.map((room) => room._id) } });
+}
+
+const BOT_STEPS = 24;
+
+/**
+ * The computer takes its turns in a private room. A computer move goes through
+ * the same rules as a person's move, and a chain of jumps or a bonus shot can
+ * run a few steps before the turn comes back to the player.
+ */
+async function botReplies(code: string): Promise<void> {
+  await dbConnect();
+  const game = await PlayGame.findOne({ code }).lean();
+  if (!game || !game.bot || game.status !== "playing") return;
+
+  const botColour = guestColour(game.hostColour);
+  const level: PlayLevel = isPlayLevel(game.level) ? game.level : "normal";
+  let fen = game.fen;
+  let turn = game.turn;
+  let state: unknown = game.state;
+  let moves = (game.moves ?? []) as PlayMove[];
+  let roomStatus: "playing" | "finished" = "playing";
+  let result = "";
+  let winnerId = "";
+  let touched = false;
+
+  const winnerFor = (wonBy: PlayColour | null): string =>
+    wonBy === null ? "" : wonBy === game.hostColour ? game.hostId : game.guestId;
+
+  for (let step = 0; step < BOT_STEPS && roomStatus === "playing"; step += 1) {
+    if (game.game === "chess") {
+      if (turn !== botColour) break;
+      const move = botChessMove(fen, level);
+      if (!move) break;
+      const checked = checkMove({
+        fen,
+        playerColour: botColour,
+        turn,
+        moves,
+        userId: BOT_ID,
+        move: { from: move.from, to: move.to, promotion: move.promotion },
+      });
+      if (!checked.ok) break;
+
+      fen = checked.fen;
+      turn = checked.turn;
+      moves = checked.moves;
+      touched = true;
+      if (checked.status === "finished") {
+        roomStatus = "finished";
+        result = checked.result;
+        winnerId = winnerFor(checked.wonBy);
+      }
+      continue;
+    }
+
+    if (game.game === "checkers") {
+      const current = checkersFromSave(state);
+      if (!current || current.turn !== botColour) break;
+      const move = botCheckersMove(current, Math.random, level);
+      if (!move) break;
+      const applied = checkersApply(current, botColour, move);
+      if (!applied.ok) break;
+
+      const next = applied.state;
+      const outcome = checkersOutcome(next);
+      moves = [
+        ...moves,
+        {
+          from: move.from,
+          to: move.to,
+          promotion: "",
+          label: checkersLastMoveLabel(current, move),
+          by: BOT_ID,
+        },
+      ];
+      state = checkersToSave(next);
+      turn = next.turn;
+      touched = true;
+      if (outcome.finished) {
+        roomStatus = "finished";
+        result = outcome.result;
+        winnerId = winnerFor(outcome.winner);
+      }
+      continue;
+    }
+
+    const current = battleFromSave(state);
+    if (!current) break;
+    const action = botBattleAction(current, botColour, Math.random, level);
+    if (!action) break;
+    const applied = battleAction(current, botColour, action);
+    if (!applied.ok) break;
+
+    const next = applied.state;
+    const outcome = battleOutcome(next);
+    moves = [
+      ...moves,
+      {
+        from: 0,
+        to: 0,
+        promotion: "",
+        label: battleLabel(next.size, action),
+        by: BOT_ID,
+      },
+    ];
+    state = battleToSave(next);
+    turn = next.turn;
+    touched = true;
+    if (outcome.finished) {
+      roomStatus = "finished";
+      result = outcome.result;
+      winnerId = winnerFor(outcome.winner);
+    }
+  }
+
+  if (!touched) return;
+
+  await PlayGame.updateOne(
+    { code, status: "playing" },
+    {
+      $set: {
+        state,
+        fen,
+        turn,
+        moves,
+        status: roomStatus,
+        result,
+        winnerId,
+        notice: "",
+        endedAt: roomStatus === "finished" ? new Date() : null,
+      },
+    }
+  );
+
+  if (roomStatus === "finished") await recordFinished(code);
 }
 
 /** One move, checked against the stored position. */
@@ -343,7 +648,7 @@ export async function moveInRoom(
   if (!colour) return { error: "You are not in this game." };
 
   if (game.game === "checkers") {
-    return checkersMoveInRoom(
+    const played = await checkersMoveInRoom(
       {
         code: game.code,
         state: game.state,
@@ -356,6 +661,8 @@ export async function moveInRoom(
       colour,
       move
     );
+    if ("ok" in played) await botReplies(code);
+    return played;
   }
   if (game.game === "battleship") {
     return { error: "This game fires from the fleet board." };
@@ -400,6 +707,7 @@ export async function moveInRoom(
   if (!written.modifiedCount) return { error: "The board changed. Look again." };
 
   if (checked.status === "finished") await recordFinished(code);
+  await botReplies(code);
   return { ok: true };
 }
 
@@ -477,6 +785,14 @@ function battleLabel(size: number, action: unknown): string {
   const data = (action ?? {}) as { type?: unknown; square?: unknown; index?: unknown; axis?: unknown };
   if (data.type === "place") return "Fleet placed";
   if (data.type === "scan") return "Scan";
+  if (data.type === "repair") {
+    const square = typeof data.square === "number" ? data.square : 0;
+    return `Repair at ${battleSquareName(size, square)}`;
+  }
+  if (data.type === "fireball") {
+    const square = typeof data.square === "number" ? data.square : 0;
+    return `Fireball at ${battleSquareName(size, square)}`;
+  }
   if (data.type === "broadside") {
     const index = typeof data.index === "number" ? data.index : 0;
     return `Broadside ${data.axis === "col" ? `column ${index + 1}` : `row ${String.fromCharCode(65 + index)}`}`;
@@ -545,6 +861,7 @@ export async function battleInRoom(
 
   if (!written.modifiedCount) return { error: "The board changed. Look again." };
   if (outcome.finished) await recordFinished(code);
+  await botReplies(code);
   return { ok: true };
 }
 
@@ -645,7 +962,8 @@ export async function rematchGame(
   });
   if (!check.ok) return { error: check.error };
 
-  if (!check.start) {
+  /* A private game has no second person to ask, so one request starts it. */
+  if (!check.start && !game.bot) {
     await PlayGame.updateOne(
       { code, status: "finished" },
       { $set: { rematchBy: user.id, notice: "" } }
@@ -691,6 +1009,7 @@ export async function rematchGame(
     }
   );
 
+  if (game.bot) await botReplies(code);
   return { ok: true };
 }
 

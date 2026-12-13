@@ -40,16 +40,30 @@ function fire(state, colour, square) {
 }
 
 test("every variant has the right sea and fleet", () => {
-  assert.deepEqual(
-    VARIANTS.map((variant) => variant.id),
-    ["classic", "starfleet", "pirate", "blitz"]
-  );
+  assert.deepEqual(VARIANTS.map((variant) => variant.id), [
+    "classic",
+    "starship",
+    "pirate",
+    "blitz",
+    "arcane",
+    "coldwar",
+    "viking",
+    "ghost",
+    "alien",
+    "kraken",
+  ]);
 
   const expected = {
     classic: { size: 10, lengths: [5, 4, 3, 3, 2] },
-    starfleet: { size: 10, lengths: [5, 4, 3, 3, 2] },
+    starship: { size: 10, lengths: [5, 4, 3, 3, 2] },
     pirate: { size: 9, lengths: [5, 4, 3, 3, 2] },
     blitz: { size: 8, lengths: [4, 3, 3, 2] },
+    arcane: { size: 10, lengths: [5, 4, 3, 3, 2] },
+    coldwar: { size: 10, lengths: [5, 4, 3, 3, 2] },
+    viking: { size: 9, lengths: [5, 4, 3, 3, 2] },
+    ghost: { size: 9, lengths: [5, 4, 3, 3, 2] },
+    alien: { size: 8, lengths: [4, 3, 2, 2] },
+    kraken: { size: 8, lengths: [4, 3, 3, 2] },
   };
 
   for (const [id, shape] of Object.entries(expected)) {
@@ -63,13 +77,25 @@ test("every variant has the right sea and fleet", () => {
   }
 
   assert.equal(getVariant("classic").name, "Classic fleet");
-  assert.equal(getVariant("starfleet").name, "Star fleet");
+  assert.equal(getVariant("starship").name, "Star Battle");
   assert.equal(getVariant("pirate").name, "Pirate fleet");
   assert.equal(getVariant("blitz").name, "Fast battle");
+  assert.equal(getVariant("arcane").name, "Wizards and warlocks");
+  assert.equal(getVariant("coldwar").name, "Cold War fleets");
+  assert.equal(getVariant("viking").name, "Viking raid");
+  assert.equal(getVariant("ghost").name, "Ghost fleet");
+  assert.equal(getVariant("alien").name, "Alien swarm");
+  assert.equal(getVariant("kraken").name, "Kraken hunt");
   assert.equal(getVariant("blitz").sinkBonus, true);
-  assert.equal(getVariant("starfleet").special, "scan");
+  assert.equal(getVariant("starship").special, "scan");
   assert.equal(getVariant("pirate").special, "broadside");
   assert.equal(getVariant("nope"), null);
+  /* An old room keeps its old id and still opens as Star Battle. */
+  assert.equal(getVariant("starfleet").id, "starship");
+  for (const variant of VARIANTS) {
+    assert.match(variant.accent, /^#[0-9a-f]{6}$/);
+    assert.ok(variant.specialName.length > 0 || variant.special === null);
+  }
 });
 
 test("a fleet has to fit the rules", () => {
@@ -208,8 +234,8 @@ test("blitz gives another shot after a sink, but classic does not", () => {
 });
 
 test("a scan reports the count once and does not use the shot", () => {
-  const variant = getVariant("starfleet");
-  let state = readyGame("starfleet");
+  const variant = getVariant("starship");
+  let state = readyGame("starship");
 
   const scan = battleAction(state, "w", { type: "scan", square: 11 });
   assert.equal(scan.ok, true, scan.error);
@@ -354,4 +380,101 @@ test("a saved game reads back the same, and bad data is refused", () => {
     battleFromSave({ ...saved, w: { ...saved.w, ships: saved.w.ships.slice(1) } }),
     null
   );
+});
+
+test("an old Star fleet room still opens as Star Battle", () => {
+  const saved = battleToSave(readyGame("starship"));
+  const oldIds = ["enterprise", "bird-of-prey", "warbird", "runabout", "shuttle"];
+  const ships = saved.w.ships.map((ship, index) => ({ ...ship, id: oldIds[index] }));
+
+  const back = battleFromSave({ ...saved, variant: "starfleet", w: { ...saved.w, ships } });
+  assert.ok(back);
+  assert.equal(back.variant, "starship");
+  assert.deepEqual(
+    back.w.ships.map((ship) => ship.id),
+    ["dreadnought", "battlecruiser", "corvette", "frigate", "interceptor"]
+  );
+});
+
+test("the Star Battle shield blocks the first hit and then is spent", () => {
+  let state = readyGame("starship", 0, 5);
+  assert.equal(battleView(state, "w", NAMES).opponentShield, true);
+
+  state = fire(state, "w", 50).state;
+  assert.equal(state.b.shots[50], undefined, "the blocked square stays open");
+  assert.equal(state.b.shield, false);
+  assert.equal(state.turn, "b");
+
+  state = fire(state, "b", 99).state;
+  const again = fire(state, "w", 50);
+  assert.equal(again.ok, true, again.error);
+  state = again.state;
+  assert.equal(state.b.shots[50], "hit", "the next hit lands");
+  assert.equal(battleView(state, "w", NAMES).opponentShield, false);
+  assert.equal(battleView(state, "b", NAMES).shield, false);
+});
+
+test("a fireball hits a centre and its four neighbours, once", () => {
+  let state = readyGame("arcane", 0, 5);
+
+  const ball = battleAction(state, "w", { type: "fireball", square: 61 });
+  assert.equal(ball.ok, true, ball.error);
+  state = ball.state;
+  for (const square of [61, 51, 71, 60, 62]) {
+    assert.equal(state.b.shots[square], "hit", `square ${square}`);
+  }
+  assert.equal(state.turn, "b");
+  assert.equal(state.w.ruleUsed, true);
+  assert.equal(battleView(state, "w", NAMES).ruleUsed, true);
+
+  state = fire(state, "b", 99).state;
+  const again = battleAction(state, "w", { type: "fireball", square: 20 });
+  assert.equal(again.ok, false);
+  assert.match(again.error, /already used/);
+
+  const wrongSea = battleAction(readyGame("classic"), "w", { type: "fireball", square: 20 });
+  assert.equal(wrongSea.ok, false, "only the wizard sea has a fireball");
+});
+
+test("a repair clears one hit on your own fleet, once", () => {
+  let state = readyGame("coldwar", 0, 5);
+  state = fire(state, "w", 50).state;
+  state = fire(state, "b", 0).state;
+  assert.equal(state.w.shots[0], "hit");
+
+  const repair = battleAction(state, "w", { type: "repair", square: 0 });
+  assert.equal(repair.ok, true, repair.error);
+  state = repair.state;
+  assert.equal(state.w.shots[0], undefined, "the hit is gone");
+  assert.equal(state.w.ruleUsed, true);
+  assert.equal(state.turn, "b");
+
+  state = fire(state, "b", 1).state;
+  const again = battleAction(state, "w", { type: "repair", square: 1 });
+  assert.equal(again.ok, false);
+  assert.match(again.error, /already used/);
+
+  const wrongSea = battleAction(readyGame("classic"), "w", { type: "repair", square: 0 });
+  assert.equal(wrongSea.ok, false, "only the cold war sea has a repair");
+});
+
+test("the ghost fleet raises its first lost ship once", () => {
+  /* A 9 by 9 sea puts the destroyer at 72 and 73. */
+  let state = readyGame("ghost", 0, 4);
+  state = fire(state, "w", 72).state;
+  state = fire(state, "b", 0).state;
+  state = fire(state, "w", 73).state;
+
+  assert.equal(state.b.shots[72], undefined, "the lost ship comes back");
+  assert.equal(state.b.revived, true);
+  assert.equal(battleView(state, "w", NAMES).enemySunk.length, 0);
+
+  state = fire(state, "b", 1).state;
+  state = fire(state, "w", 72).state;
+  state = fire(state, "b", 2).state;
+  const sink = fire(state, "w", 73);
+  assert.equal(sink.ok, true, sink.error);
+  state = sink.state;
+  assert.equal(state.b.shots[73], "hit", "the second loss sticks");
+  assert.equal(battleView(state, "w", NAMES).enemySunk.length, 1);
 });

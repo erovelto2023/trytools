@@ -6,13 +6,17 @@ import { Check, Copy, Loader2, Send } from "lucide-react";
 import PlayBoard from "./PlayBoard";
 import CheckersBoard from "./CheckersBoard";
 import BattleshipBoard, { type BattleAction } from "./BattleshipBoard";
-import { gameName, statusLine, type PlayMove } from "@/lib/play";
+import { gameName, levelName, statusLine, type PlayMove } from "@/lib/play";
 import type { CheckersState } from "@/lib/checkers/engine";
 import type { BattleView } from "@/lib/battleship/engine";
 
 type Room = {
   code: string;
   game: string;
+  /** True when the other side is the computer. */
+  bot: boolean;
+  /** How hard the computer plays. */
+  level: string;
   variant: string;
   state: unknown;
   status: "waiting" | "playing" | "finished";
@@ -244,28 +248,37 @@ export default function PlayRoom({ code }: { code: string }) {
     "The other player";
 
   return (
-    <div className={`grid gap-4 ${room.you ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
+    <div className={`grid gap-4 ${room.you && !room.bot ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
       <div className="card overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-3">
-          <span className="rounded-lg bg-slate-100 px-2 py-1 font-mono text-[12px] tracking-wider text-slate-600 uppercase">
-            {room.code}
-          </span>
+          {room.bot ? (
+            <span className="rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600">
+              Computer game
+              {room.level ? ` \u00b7 ${levelName(room.level)}` : ""}
+            </span>
+          ) : (
+            <>
+              <span className="rounded-lg bg-slate-100 px-2 py-1 font-mono text-[12px] tracking-wider text-slate-600 uppercase">
+                {room.code}
+              </span>
+              <button type="button" onClick={() => void copy("code")} className="btn-secondary h-9 px-2.5 text-xs">
+                {copied === "code" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied === "code" ? "Copied" : "Code"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void copy("link")}
+                className="btn-secondary h-9 px-2.5 text-xs"
+              >
+                {copied === "link" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied === "link" ? "Copied" : "Copy link"}
+              </button>
+            </>
+          )}
           <span className="text-[11px] font-medium text-slate-500">
             {gameName(room.game)}
             {battle ? ` · ${battle.variant.name}` : ""}
           </span>
-          <button type="button" onClick={() => void copy("code")} className="btn-secondary h-9 px-2.5 text-xs">
-            {copied === "code" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied === "code" ? "Copied" : "Code"}
-          </button>
-          <button
-            type="button"
-            onClick={() => void copy("link")}
-            className="btn-secondary h-9 px-2.5 text-xs"
-          >
-            {copied === "link" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied === "link" ? "Copied" : "Copy link"}
-          </button>
           <Link href="/play" className="ml-auto text-xs font-medium text-slate-500 hover:text-slate-800">
             Leave
           </Link>
@@ -357,7 +370,7 @@ export default function PlayRoom({ code }: { code: string }) {
             </p>
           </div>
 
-          {room.status === "waiting" && (
+          {room.status === "waiting" && !room.bot && (
             <div className="mx-auto mt-3 max-w-[460px] rounded-xl bg-brand-50/70 p-3 text-[12px] text-brand-800">
               <p className="font-semibold">This seat is open.</p>
               <p className="mt-1">
@@ -366,7 +379,7 @@ export default function PlayRoom({ code }: { code: string }) {
             </div>
           )}
 
-          {room.game !== "battleship" && room.status === "playing" && room.drawOffer === "them" && (
+          {!room.bot && room.game !== "battleship" && room.status === "playing" && room.drawOffer === "them" && (
             <div className="mx-auto mt-3 max-w-[460px] rounded-xl bg-amber-50 p-3">
               <p className="text-[12px] font-medium text-amber-900">
                 {opponentName} offers a draw.
@@ -395,7 +408,7 @@ export default function PlayRoom({ code }: { code: string }) {
             </div>
           )}
 
-          {room.game !== "battleship" && room.status === "playing" && room.drawOffer === "you" && (
+          {!room.bot && room.game !== "battleship" && room.status === "playing" && room.drawOffer === "you" && (
             <div className="mx-auto mt-3 flex max-w-[460px] flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3">
               <p className="mr-auto text-[11px] text-slate-600">
                 Draw offered. Waiting for the other player.
@@ -428,7 +441,7 @@ export default function PlayRoom({ code }: { code: string }) {
                   Resign
                 </button>
               )}
-              {!room.drawOffer && room.you && room.game !== "battleship" && (
+              {!room.bot && !room.drawOffer && room.you && room.game !== "battleship" && (
                 <button
                   type="button"
                   onClick={() => void post("draw", { action: "offer" })}
@@ -445,9 +458,11 @@ export default function PlayRoom({ code }: { code: string }) {
           {room.status === "finished" && (
             <div className="mx-auto mt-3 max-w-[460px] rounded-xl bg-slate-50 p-3">
               <p className="text-[11px] leading-4 text-slate-600">
-                {room.you
-                  ? "This game is on both records, with the win, loss or draw."
-                  : "This game is on both players' records."}
+                {room.bot
+                  ? "This game is on your record."
+                  : room.you
+                    ? "This game is on both records, with the win, loss or draw."
+                    : "This game is on both players' records."}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {room.you && room.rematch !== "you" && (
@@ -480,7 +495,7 @@ export default function PlayRoom({ code }: { code: string }) {
         </div>
       </div>
 
-      {room.you && (
+      {room.you && !room.bot && (
       <div className="card flex min-h-[420px] flex-col overflow-hidden">
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
           <h2 className="text-sm font-semibold text-slate-800">Chat</h2>

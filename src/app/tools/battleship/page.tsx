@@ -6,7 +6,7 @@ import { VARIANTS } from "@/lib/battleship/engine";
 export const metadata: Metadata = {
   title: "Battleship against a friend",
   description:
-    "Play battleship against another person. Classic, Star Trek style, pirate and fast fleets, with chat and a record on both accounts.",
+    "Play battleship against another person. Ten seas, from classic ships and Star Battle to pirates, wizards, a cold war, vikings, ghosts, aliens and the kraken, with chat and a record on both accounts.",
 };
 
 export default function BattleshipPage() {
@@ -15,7 +15,7 @@ export default function BattleshipPage() {
       <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">Games</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">Battleship</h1>
       <p className="mt-1.5 max-w-2xl text-sm text-slate-500">
-        Place your fleet, then take turns to fire. Pick a sea from the four below. Each game is a
+        Place your fleet, then take turns to fire. Pick one of the ten seas below. Each game is a
         room with a short link, a chat, and a record on both accounts when the last ship sinks.
       </p>
 
@@ -33,7 +33,14 @@ export default function BattleshipPage() {
           <li key={variant.id} className="card flex flex-col p-5">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">{variant.name}</h2>
+                <h2 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-2 w-2 rounded-full"
+                    style={{ backgroundColor: variant.accent }}
+                  />
+                  {variant.name}
+                </h2>
                 <p className="text-[10px] font-semibold tracking-wide text-brand-600 uppercase">
                   {variant.tagline}
                 </p>

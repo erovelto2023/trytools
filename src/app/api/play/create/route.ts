@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { createGame } from "@/lib/play-db";
-import { isRoomGame, type RoomGame } from "@/lib/play";
+import { isPlayLevel, isRoomGame, type RoomGame } from "@/lib/play";
 import { overLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-/** Starts a waiting chess room for a signed-in member. */
+/** Starts a room for a signed-in member, against a person or the computer. */
 export async function POST(request: Request) {
   const session = await getCurrentUser();
   if (!session) {
@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   }
 
   const body = (await request.json().catch(() => null)) as
-    | { colour?: unknown; game?: unknown; variant?: unknown }
+    | { colour?: unknown; game?: unknown; variant?: unknown; mode?: unknown; level?: unknown }
     | null;
   const colour = body?.colour === "b" ? "b" : "w";
   const rawGame = String(body?.game ?? "chess");
@@ -26,9 +26,18 @@ export async function POST(request: Request) {
   }
   const game: RoomGame = rawGame;
   const variant = String(body?.variant ?? "");
+  const mode = body?.mode === "computer" ? "computer" : "friend";
+  const level = isPlayLevel(body?.level) ? body.level : "normal";
 
   try {
-    const result = await createGame({ id: session.id, name: session.name }, colour, game, variant);
+    const result = await createGame(
+      { id: session.id, name: session.name },
+      colour,
+      game,
+      variant,
+      mode,
+      level
+    );
     if ("error" in result) return NextResponse.json(result, { status: 400 });
     return NextResponse.json(result, { status: 201 });
   } catch (cause) {

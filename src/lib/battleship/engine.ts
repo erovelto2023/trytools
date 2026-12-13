@@ -1,12 +1,22 @@
 /**
- * Rules for two-player battleship. Four fleets share one set of rules, each
+ * Rules for two-player battleship. Ten fleets share one set of rules, each
  * with a small change: a scan, a broadside, or an extra shot after a sink.
  *
  * The server keeps the full state. battleView() builds what one player may
  * see, and it never shows an enemy ship that is still afloat.
  */
 
-export type VariantId = "classic" | "starfleet" | "pirate" | "blitz";
+export type VariantId =
+  | "classic"
+  | "starship"
+  | "pirate"
+  | "blitz"
+  | "arcane"
+  | "coldwar"
+  | "viking"
+  | "ghost"
+  | "alien"
+  | "kraken";
 
 export type Variant = {
   id: VariantId;
@@ -18,7 +28,20 @@ export type Variant = {
   /** True when sinking a ship gives the same player another shot. */
   sinkBonus: boolean;
   special: "scan" | "broadside" | null;
+  /** The board colour for this sea, as a hex value. */
+  accent: string;
+  /** What the special action is called here, such as "Scry" or "Salvo". */
+  specialName: string;
+  /** The one extra rule of this sea, or null for none. */
+  rule: BattleRule;
+  /** The name of that rule, such as "Shield". */
+  ruleName: string;
+  /** One plain line on what the rule does. */
+  ruleNote: string;
 };
+
+/** The extra rules a sea can have on top of the special action. */
+export type BattleRule = "shield" | "fireball" | "repair" | "revive" | null;
 
 export type BattleColour = "w" | "b";
 
@@ -32,6 +55,12 @@ export type BattleSide = {
   specialUsed: boolean;
   /** Scan reports the player made: centre square and ship cells found. */
   scans: { centre: number; count: number }[];
+  /** True while the shield still blocks the first hit. */
+  shield: boolean;
+  /** True once a fireball or a repair is spent. */
+  ruleUsed: boolean;
+  /** True once the ghost has raised the first lost ship. */
+  revived: boolean;
 };
 
 export type BattleState = {
@@ -58,6 +87,16 @@ export type BattleView = {
   enemyRemaining: number;
   special: { kind: "scan" | "broadside" | null; used: boolean };
   scans: { centre: number; count: number }[];
+  /** The extra rule of this sea, if any. */
+  rule: BattleRule;
+  ruleName: string;
+  ruleNote: string;
+  /** True when your fireball or repair is spent. */
+  ruleUsed: boolean;
+  /** True while your shield still blocks the first hit. */
+  shield: boolean;
+  /** True while the other side still has a shield. */
+  opponentShield: boolean;
   line: string;
 };
 
@@ -70,11 +109,11 @@ const CLASSIC_FLEET = [
 ];
 
 const STAR_FLEET = [
-  { id: "enterprise", name: "U.S.S. Enterprise", length: 5 },
-  { id: "bird-of-prey", name: "Klingon Bird of Prey", length: 4 },
-  { id: "warbird", name: "Warbird", length: 3 },
-  { id: "runabout", name: "Runabout", length: 3 },
-  { id: "shuttle", name: "Shuttle", length: 2 },
+  { id: "dreadnought", name: "Star Dreadnought", length: 5 },
+  { id: "battlecruiser", name: "Battlecruiser", length: 4 },
+  { id: "corvette", name: "Corvette", length: 3 },
+  { id: "frigate", name: "Frigate", length: 3 },
+  { id: "interceptor", name: "Interceptor", length: 2 },
 ];
 
 const PIRATE_FLEET = [
@@ -92,6 +131,52 @@ const BLITZ_FLEET = [
   { id: "scout", name: "Scout", length: 2 },
 ];
 
+const ARCANE_FLEET = [
+  { id: "dragon", name: "Dragon", length: 5 },
+  { id: "troll", name: "Troll", length: 4 },
+  { id: "warlock", name: "Warlock", length: 3 },
+  { id: "imps", name: "Imp swarm", length: 3 },
+  { id: "golem", name: "Golem", length: 2 },
+];
+
+const COLD_WAR_FLEET = [
+  { id: "supercarrier", name: "Supercarrier", length: 5 },
+  { id: "missile-cruiser", name: "Missile cruiser", length: 4 },
+  { id: "hunter-sub", name: "Hunter submarine", length: 3 },
+  { id: "destroyer", name: "Destroyer", length: 3 },
+  { id: "patrol-boat", name: "Patrol boat", length: 2 },
+];
+
+const VIKING_FLEET = [
+  { id: "longship", name: "Longship", length: 5 },
+  { id: "drakkar", name: "Drakkar", length: 4 },
+  { id: "knarr", name: "Knarr", length: 3 },
+  { id: "snekkja", name: "Snekkja", length: 3 },
+  { id: "faering", name: "Faering", length: 2 },
+];
+
+const GHOST_FLEET = [
+  { id: "ghost-galleon", name: "Ghost galleon", length: 5 },
+  { id: "phantom-frigate", name: "Phantom frigate", length: 4 },
+  { id: "wraith-sloop", name: "Wraith sloop", length: 3 },
+  { id: "bone-cutter", name: "Bone cutter", length: 3 },
+  { id: "spectre-skiff", name: "Spectre skiff", length: 2 },
+];
+
+const ALIEN_FLEET = [
+  { id: "mothership", name: "Mothership", length: 4 },
+  { id: "pod-cruiser", name: "Pod cruiser", length: 3 },
+  { id: "drone", name: "Drone", length: 2 },
+  { id: "spore", name: "Spore", length: 2 },
+];
+
+const KRAKEN_FLEET = [
+  { id: "kraken", name: "Kraken", length: 4 },
+  { id: "leviathan", name: "Leviathan", length: 3 },
+  { id: "sea-serpent", name: "Sea serpent", length: 3 },
+  { id: "shoal", name: "Shoal", length: 2 },
+];
+
 export const VARIANTS: Variant[] = [
   {
     id: "classic",
@@ -103,17 +188,27 @@ export const VARIANTS: Variant[] = [
     fleet: CLASSIC_FLEET,
     sinkBonus: false,
     special: null,
+    accent: "#2563eb",
+    specialName: "",
+    rule: null,
+    ruleName: "",
+    ruleNote: "",
   },
   {
-    id: "starfleet",
-    name: "Star fleet",
+    id: "starship",
+    name: "Star Battle",
     tagline: "Sensors and shields",
     description:
-      "A 10 by 10 sector with Star Trek ships. Each captain has one scan: pick a centre and learn how many enemy ship squares sit in the 3 by 3 area around it. The scan does not use your shot.",
+      "A 10 by 10 sector with five starships of our own design. Each captain has one scan: pick a centre and learn how many enemy ship squares sit in the 3 by 3 area around it. The scan does not use your shot. Each fleet also has a shield, which stops the first hit on it, once. The square stays open, so fire at it again.",
     size: 10,
     fleet: STAR_FLEET,
     sinkBonus: false,
     special: "scan",
+    accent: "#7c3aed",
+    specialName: "Scan",
+    rule: "shield",
+    ruleName: "Shield",
+    ruleNote: "Your shield stops the first hit on your fleet, once. The square stays open, so fire there again.",
   },
   {
     id: "pirate",
@@ -125,6 +220,11 @@ export const VARIANTS: Variant[] = [
     fleet: PIRATE_FLEET,
     sinkBonus: false,
     special: "broadside",
+    accent: "#0f766e",
+    specialName: "Broadside",
+    rule: null,
+    ruleName: "",
+    ruleNote: "",
   },
   {
     id: "blitz",
@@ -136,6 +236,107 @@ export const VARIANTS: Variant[] = [
     fleet: BLITZ_FLEET,
     sinkBonus: true,
     special: null,
+    accent: "#ea580c",
+    specialName: "",
+    rule: null,
+    ruleName: "",
+    ruleNote: "",
+  },
+  {
+    id: "arcane",
+    name: "Wizards and warlocks",
+    tagline: "Scry, then strike",
+    description:
+      "A 10 by 10 field of mud and magic. Your host is a dragon, a troll, a warlock, a swarm of imps and a golem. Each side has one scry: pick a square and learn how many enemy squares sit in the 3 by 3 area around it. The scry does not use your shot. Each side also has one fireball: it hits a centre square and the four squares beside it, and it uses your turn.",
+    size: 10,
+    fleet: ARCANE_FLEET,
+    sinkBonus: false,
+    special: "scan",
+    accent: "#a21caf",
+    specialName: "Scry",
+    rule: "fireball",
+    ruleName: "Fireball",
+    ruleNote: "One fireball hits a centre square and the four beside it, and it uses your turn.",
+  },
+  {
+    id: "coldwar",
+    name: "Cold War fleets",
+    tagline: "Two powers, one sea",
+    description:
+      "A 10 by 10 sea in a cold war between two big powers, with no real country on the map. The fleets are a supercarrier, a missile cruiser, a hunter submarine, a destroyer and a patrol boat. Each side has one salvo: fire a whole row or a whole column at once, and it costs your turn. Each side also has one repair, which clears a hit on its own fleet and uses its turn.",
+    size: 10,
+    fleet: COLD_WAR_FLEET,
+    sinkBonus: false,
+    special: "broadside",
+    accent: "#b91c1c",
+    specialName: "Salvo",
+    rule: "repair",
+    ruleName: "Repair",
+    ruleNote: "One repair clears a hit on your own fleet, and it uses your turn.",
+  },
+  {
+    id: "viking",
+    name: "Viking raid",
+    tagline: "Scout the coast",
+    description:
+      "A 9 by 9 cold northern sea. Your fleet is a longship, a drakkar, a knarr, a snekkja and a faering. Each side has one scout: pick a square and learn how many enemy squares sit in the 3 by 3 area around it. The scout does not use your shot.",
+    size: 9,
+    fleet: VIKING_FLEET,
+    sinkBonus: false,
+    special: "scan",
+    accent: "#0369a1",
+    specialName: "Scout",
+    rule: null,
+    ruleName: "",
+    ruleNote: "",
+  },
+  {
+    id: "ghost",
+    name: "Ghost fleet",
+    tagline: "Sink one, sail again",
+    description:
+      "A 9 by 9 sea of fog and old wrecks. Your ships are a ghost galleon, a phantom frigate, a wraith sloop, a bone cutter and a spectre skiff. When you sink a ship you fire again straight away. The first ship a fleet loses also comes back once, with its hits cleared.",
+    size: 9,
+    fleet: GHOST_FLEET,
+    sinkBonus: true,
+    special: null,
+    accent: "#475569",
+    specialName: "",
+    rule: "revive",
+    ruleName: "Ghost raise",
+    ruleNote: "The first ship you lose comes back once, with its hits cleared.",
+  },
+  {
+    id: "alien",
+    name: "Alien swarm",
+    tagline: "Probe the swarm",
+    description:
+      "An 8 by 8 sea under a strange sky. Your side is a mothership, a pod cruiser, a drone and a spore. Each side has one probe: pick a square and learn how many enemy squares sit in the 3 by 3 area around it. The probe does not use your shot.",
+    size: 8,
+    fleet: ALIEN_FLEET,
+    sinkBonus: false,
+    special: "scan",
+    accent: "#65a30d",
+    specialName: "Probe",
+    rule: null,
+    ruleName: "",
+    ruleNote: "",
+  },
+  {
+    id: "kraken",
+    name: "Kraken hunt",
+    tagline: "Hunt the deep",
+    description:
+      "An 8 by 8 deep sea full of big animals. Your side is a kraken, a leviathan, a sea serpent and a shoal of small beasts. Each side has one depth charge: fire a whole row or a whole column at once, and it costs your turn.",
+    size: 8,
+    fleet: KRAKEN_FLEET,
+    sinkBonus: false,
+    special: "broadside",
+    accent: "#0891b2",
+    specialName: "Depth charge",
+    rule: null,
+    ruleName: "",
+    ruleNote: "",
   },
 ];
 
@@ -144,17 +345,28 @@ export function getVariant(id: string): Variant | null {
   const key = String(id ?? "")
     .trim()
     .toLowerCase();
-  return VARIANTS.find((variant) => variant.id === key) ?? null;
+  /* "starfleet" was the old id, so an old room still opens as Star Battle. */
+  const wanted = key === "starfleet" ? "starship" : key;
+  return VARIANTS.find((variant) => variant.id === wanted) ?? null;
 }
 
-function emptySide(): BattleSide {
-  return { ships: [], shots: {}, ready: false, specialUsed: false, scans: [] };
+function emptySide(variant: Variant): BattleSide {
+  return {
+    ships: [],
+    shots: {},
+    ready: false,
+    specialUsed: false,
+    scans: [],
+    shield: variant.rule === "shield",
+    ruleUsed: false,
+    revived: false,
+  };
 }
 
 /** A fresh game. An unknown variant falls back to the classic fleet. */
 export function newBattle(variant: string): BattleState {
   const found = getVariant(variant) ?? VARIANTS[0];
-  return { variant: found.id, size: found.size, turn: "w", w: emptySide(), b: emptySide() };
+  return { variant: found.id, size: found.size, turn: "w", w: emptySide(found), b: emptySide(found) };
 }
 
 /** The variant a saved game was made with. */
@@ -173,6 +385,9 @@ function cloneState(state: BattleState): BattleState {
     ready: from.ready,
     specialUsed: from.specialUsed,
     scans: from.scans.map((scan) => ({ ...scan })),
+    shield: from.shield,
+    ruleUsed: from.ruleUsed,
+    revived: from.revived,
   });
   return { variant: state.variant, size: state.size, turn: state.turn, w: side(state.w), b: side(state.b) };
 }
@@ -187,6 +402,39 @@ function fleetSunk(side: BattleSide): boolean {
 
 function bothReady(state: BattleState): boolean {
   return state.w.ready && state.b.ready;
+}
+
+/**
+ * Marks one shot on a fleet and applies the shield and the ghost raise. It
+ * returns what the shot did, so a sink bonus can follow.
+ */
+function takeShot(
+  side: BattleSide,
+  square: number,
+  variant: Variant
+): { hit: boolean; sunk: boolean } {
+  const ship = side.ships.find((item) => item.cells.includes(square)) ?? null;
+
+  /* The shield stops the first hit and is spent. The square stays open, so a
+     ship can always be sunk later. */
+  if (ship && side.shield) {
+    side.shield = false;
+    return { hit: false, sunk: false };
+  }
+
+  side.shots[square] = ship ? "hit" : "miss";
+  if (!ship) return { hit: false, sunk: false };
+
+  if (!isSunk(ship, side.shots)) return { hit: true, sunk: false };
+
+  /* The first ship a ghost fleet loses comes back, and its squares open again. */
+  if (variant.rule === "revive" && !side.revived) {
+    for (const cell of ship.cells) delete side.shots[cell];
+    side.revived = true;
+    return { hit: true, sunk: false };
+  }
+
+  return { hit: true, sunk: true };
 }
 
 export function battleOutcome(state: BattleState): {
@@ -294,10 +542,9 @@ export function battleAction(
     }
     if (theirs.shots[square]) return fail("That square was already fired at.");
 
-    const ship = theirs.ships.find((item) => item.cells.includes(square)) ?? null;
-    theirs.shots[square] = ship ? "hit" : "miss";
+    const shot = takeShot(theirs, square, variant);
 
-    const bonus = variant.sinkBonus && ship !== null && isSunk(ship, theirs.shots);
+    const bonus = variant.sinkBonus && shot.sunk;
     if (!bonus) next.turn = other(colour);
     return { ok: true, state: next };
   }
@@ -349,13 +596,67 @@ export function battleAction(
 
     let sankOne = false;
     for (const square of open) {
-      const ship = theirs.ships.find((item) => item.cells.includes(square)) ?? null;
-      theirs.shots[square] = ship ? "hit" : "miss";
-      if (ship && isSunk(ship, theirs.shots)) sankOne = true;
+      if (takeShot(theirs, square, variant).sunk) sankOne = true;
     }
 
     mine.specialUsed = true;
     if (!(variant.sinkBonus && sankOne)) next.turn = other(colour);
+    return { ok: true, state: next };
+  }
+
+  if (data.type === "fireball") {
+    if (variant.rule !== "fireball") return fail("This sea has no fireball.");
+    if (next.turn !== colour) return fail("Wait for your turn.");
+    if (mine.ruleUsed) return fail("The fireball is already used.");
+
+    const centre = whole(data.square);
+    if (centre === null || centre < 0 || centre >= next.size * next.size) {
+      return fail("That square is not on the grid.");
+    }
+
+    const row = Math.floor(centre / next.size);
+    const col = centre % next.size;
+    const squares = [centre];
+    for (const [dr, dc] of [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ] as const) {
+      const nextRow = row + dr;
+      const nextCol = col + dc;
+      if (nextRow < 0 || nextRow >= next.size || nextCol < 0 || nextCol >= next.size) continue;
+      squares.push(nextRow * next.size + nextCol);
+    }
+
+    const open = squares.filter((square) => !theirs.shots[square]);
+    if (open.length === 0) return fail("Every square there was already fired at.");
+
+    let sankOne = false;
+    for (const square of open) {
+      if (takeShot(theirs, square, variant).sunk) sankOne = true;
+    }
+
+    mine.ruleUsed = true;
+    if (!(variant.sinkBonus && sankOne)) next.turn = other(colour);
+    return { ok: true, state: next };
+  }
+
+  if (data.type === "repair") {
+    if (variant.rule !== "repair") return fail("This sea has no repair.");
+    if (next.turn !== colour) return fail("Wait for your turn.");
+    if (mine.ruleUsed) return fail("The repair is already used.");
+
+    const square = whole(data.square);
+    if (square === null || square < 0 || square >= next.size * next.size) {
+      return fail("That square is not on the grid.");
+    }
+    if (mine.shots[square] !== "hit") return fail("Repair works on a hit on your own fleet.");
+
+    /* The square opens again, so the other side can hit it once more. */
+    delete mine.shots[square];
+    mine.ruleUsed = true;
+    next.turn = other(colour);
     return { ok: true, state: next };
   }
 
@@ -425,6 +726,12 @@ export function battleView(
     enemyRemaining,
     special: { kind: variant.special, used: mine.specialUsed },
     scans: mine.scans.map((scan) => ({ ...scan })),
+    rule: variant.rule,
+    ruleName: variant.ruleName,
+    ruleNote: variant.ruleNote,
+    ruleUsed: mine.ruleUsed,
+    shield: mine.shield,
+    opponentShield: theirs.shield,
     line,
   };
 }
@@ -442,6 +749,9 @@ function readSide(value: unknown, variant: Variant): BattleSide | null {
     ready?: unknown;
     specialUsed?: unknown;
     scans?: unknown;
+    shield?: unknown;
+    ruleUsed?: unknown;
+    revived?: unknown;
   };
   if (!Array.isArray(raw.ships)) return null;
   if (typeof raw.ready !== "boolean") return null;
@@ -458,7 +768,10 @@ function readSide(value: unknown, variant: Variant): BattleSide | null {
   for (const item of raw.ships) {
     if (!item || typeof item !== "object") return null;
     const ship = item as { id?: unknown; cells?: unknown };
-    const spec = variant.fleet.find((known) => known.id === ship.id);
+    /* An old room may name a ship that the fleet no longer has, so the
+       position in the list stands in when the length still matches. */
+    const spec =
+      variant.fleet.find((known) => known.id === ship.id) ?? variant.fleet[ships.length];
     if (!spec || seen.has(spec.id)) return null;
     if (!Array.isArray(ship.cells) || ship.cells.length !== spec.length) return null;
     const cells = ship.cells as unknown[];
@@ -494,7 +807,12 @@ function readSide(value: unknown, variant: Variant): BattleSide | null {
     scans.push({ centre, count });
   }
 
-  return { ships, shots, ready: raw.ready, specialUsed: raw.specialUsed, scans };
+  /* An old save has no rule fields, so the variant gives them their start. */
+  const shield = typeof raw.shield === "boolean" ? raw.shield : variant.rule === "shield";
+  const ruleUsed = typeof raw.ruleUsed === "boolean" ? raw.ruleUsed : false;
+  const revived = typeof raw.revived === "boolean" ? raw.revived : false;
+
+  return { ships, shots, ready: raw.ready, specialUsed: raw.specialUsed, scans, shield, ruleUsed, revived };
 }
 
 /** Reads a saved game, or null when the data is not a real game. */

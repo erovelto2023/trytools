@@ -37,7 +37,8 @@ export default async function PlayRoomPage({
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Game room</h1>
           <p className="mt-1 text-xs text-slate-500">
-            Moves are checked on the server. Share the link or the code to invite someone.
+            Moves are checked on the server. Share the link to invite someone, or play a private
+            game against the computer.
           </p>
         </div>
       </div>

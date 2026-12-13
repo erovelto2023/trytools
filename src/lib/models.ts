@@ -1256,6 +1256,10 @@ export type PlayGameDoc = {
   hostName: string;
   guestId: string;
   guestName: string;
+  /** True for a private game: the guest seat is the computer. */
+  bot: boolean;
+  /** How hard the computer plays: easy, normal or hard. */
+  level: string;
   /** The host picks a side, and the guest gets the other one. */
   hostColour: "w" | "b";
   status: "waiting" | "playing" | "finished";
@@ -1291,6 +1295,8 @@ const PlayGameSchema = new Schema<PlayGameDoc>(
     hostName: { type: String, default: "", maxlength: 80 },
     guestId: { type: String, default: "", index: true },
     guestName: { type: String, default: "", maxlength: 80 },
+    bot: { type: Boolean, default: false },
+    level: { type: String, enum: ["easy", "normal", "hard"], default: "normal" },
     hostColour: { type: String, enum: ["w", "b"], default: "w" },
     status: { type: String, enum: ["waiting", "playing", "finished"], default: "waiting", index: true },
     fen: { type: String, default: "", maxlength: 120 },
