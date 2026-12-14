@@ -23,6 +23,7 @@ import {
 } from "@/lib/solitaire/engine";
 import { CardBack, CardFace } from "./PlayingCard";
 import CardTableSettings from "./CardTableSettings";
+import WinCelebration from "./WinCelebration";
 import { formatTime } from "@/lib/solitaire/format";
 import { useCardGame } from "@/lib/solitaire/useCardGame";
 
@@ -57,6 +58,8 @@ export function Solitaire() {
     setMessage,
     now,
     stats,
+    celebrate,
+    dismissCelebration,
     commit,
     startNew: startDeal,
     undo,
@@ -460,6 +463,15 @@ export function Solitaire() {
           it to its foundation. The game saves in this browser.
         </p>
       </div>
+
+      <WinCelebration
+        open={celebrate}
+        title="You won!"
+        detail={`Every card is home in ${game.moves} moves and ${formatTime(elapsed)}.`}
+        streak={stats.streak}
+        onPlayAgain={() => startNew()}
+        onClose={dismissCelebration}
+      />
     </div>
   );
 }

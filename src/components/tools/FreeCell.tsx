@@ -28,6 +28,7 @@ import {
 } from "@/lib/solitaire/freecell";
 import { CardBack, CardFace } from "./PlayingCard";
 import CardTableSettings from "./CardTableSettings";
+import WinCelebration from "./WinCelebration";
 import { useCardGame } from "@/lib/solitaire/useCardGame";
 
 const GAME_KEY = "tt-freecell-v1";
@@ -51,6 +52,8 @@ export function FreeCell() {
     setMessage,
     now,
     stats,
+    celebrate,
+    dismissCelebration,
     commit,
     startNew: startDeal,
     undo,
@@ -423,6 +426,15 @@ export function FreeCell() {
           double-tap a top card to send it to its foundation. The game saves in this browser.
         </p>
       </div>
+
+      <WinCelebration
+        open={celebrate}
+        title="You won!"
+        detail={`All 52 cards are home in ${game.moves} moves and ${formatTime(elapsed)}.`}
+        streak={stats.streak}
+        onPlayAgain={startNew}
+        onClose={dismissCelebration}
+      />
     </div>
   );
 }

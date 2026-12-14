@@ -18,6 +18,7 @@ import {
 } from "@/lib/solitaire/pyramid";
 import { CardBack, CardFace } from "./PlayingCard";
 import CardTableSettings from "./CardTableSettings";
+import WinCelebration from "./WinCelebration";
 import { useCardGame } from "@/lib/solitaire/useCardGame";
 
 const GAME_KEY = "tt-pyramid-v1";
@@ -38,6 +39,8 @@ export function PyramidSolitaire() {
     setMessage,
     now,
     stats,
+    celebrate,
+    dismissCelebration,
     commit,
     startNew: startDeal,
     undo,
@@ -330,6 +333,15 @@ export function PyramidSolitaire() {
           king on its own. The game saves in this browser.
         </p>
       </div>
+
+      <WinCelebration
+        open={celebrate}
+        title="The pyramid is clear!"
+        detail={`All 28 cards are gone in ${game.moves} moves and ${formatTime(elapsed)}.`}
+        streak={stats.streak}
+        onPlayAgain={startNew}
+        onClose={dismissCelebration}
+      />
     </div>
   );
 }

@@ -18,6 +18,7 @@ import {
 } from "@/lib/solitaire/spider";
 import { CardBack, CardFace } from "./PlayingCard";
 import CardTableSettings from "./CardTableSettings";
+import WinCelebration from "./WinCelebration";
 import { useCardGame } from "@/lib/solitaire/useCardGame";
 
 const GAME_KEY = "tt-spider-v1";
@@ -44,6 +45,8 @@ export function SpiderSolitaire() {
     setMessage,
     now,
     stats,
+    celebrate,
+    dismissCelebration,
     commit,
     startNew: startDeal,
     undo,
@@ -317,6 +320,15 @@ export function SpiderSolitaire() {
           {dealsLeft === 1 ? "deal" : "deals"} left in the deck.
         </p>
       </div>
+
+      <WinCelebration
+        open={celebrate}
+        title="All eight sets are home!"
+        detail={`You won in ${game.moves} moves and ${formatTime(elapsed)}.`}
+        streak={stats.streak}
+        onPlayAgain={() => startNew()}
+        onClose={dismissCelebration}
+      />
     </div>
   );
 }

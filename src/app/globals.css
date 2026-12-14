@@ -115,6 +115,11 @@
 [data-theme="dark"] .btn-secondary {
   color: #dbe1e8;
 }
+/* Primary buttons keep white text on the blue fill. The dark palette makes
+   --color-white a surface colour, so the text needs its own value. */
+[data-theme="dark"] .btn-primary {
+  color: #ffffff;
+}
 [data-theme="dark"] .btn-ghost {
   color: #c0c8d2;
 }
@@ -439,6 +444,51 @@
     linear-gradient(to right, rgb(226 232 240 / 0.6) 1px, transparent 1px),
     linear-gradient(to bottom, rgb(226 232 240 / 0.6) 1px, transparent 1px);
   background-size: 44px 44px;
+}
+
+/* Card game win: confetti falls once, and the result panel pops in. */
+@keyframes tt-confetti-fall {
+  from {
+    transform: translate3d(0, -12vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(var(--tt-drift, 0px), 108vh, 0) rotate(720deg);
+    opacity: 0;
+  }
+}
+
+@keyframes tt-win-pop {
+  from {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.tt-confetti {
+  animation-name: tt-confetti-fall;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+.tt-win-panel {
+  animation: tt-win-pop 220ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-confetti {
+    display: none;
+  }
+  .tt-win-panel {
+    animation: none;
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {

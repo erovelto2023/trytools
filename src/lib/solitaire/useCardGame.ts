@@ -41,6 +41,8 @@ export function useCardGame<T extends TimedGame>({
   const [game, setGame] = useState<T | null>(null);
   const [history, setHistory] = useState<T[]>([]);
   const [message, setMessage] = useState("");
+  /** True for the win that just happened, so a saved won deal stays quiet. */
+  const [celebrate, setCelebrate] = useState(false);
   const [now, setNow] = useState(0);
   const [stats, setStats] = useState<GameStats>(() => readStats(statsKey));
   const previous = useRef<T | null>(null);
@@ -79,6 +81,7 @@ export function useCardGame<T extends TimedGame>({
     if (!game) return;
     const before = previous.current;
     if (game.wonAt !== null && before && before.wonAt === null) {
+      setCelebrate(true);
       setStats(recordWin(statsKey, game.moves, game.wonAt - game.startedAt));
 
       /* The account keeps a copy of the win. A guest gets 401 and loses nothing. */
@@ -116,6 +119,7 @@ export function useCardGame<T extends TimedGame>({
 
     setHistory([...history.slice(-59), game]);
     setGame(next);
+    if (next.wonAt === null) setCelebrate(false);
     if (success) setMessage(success);
     onReset?.();
     return true;
@@ -123,6 +127,7 @@ export function useCardGame<T extends TimedGame>({
 
   function startNew(next: T, note = "New deal. Good luck."): void {
     if (game && game.wonAt === null && game.moves > 0) setStats(breakStreak(statsKey));
+    setCelebrate(false);
     setGame(next);
     setHistory([]);
     setNow(Date.now());
@@ -134,6 +139,7 @@ export function useCardGame<T extends TimedGame>({
     const back = history.at(-1);
     if (!back) return;
     setHistory(history.slice(0, -1));
+    setCelebrate(false);
     setGame(back);
     setMessage("Move undone.");
     onReset?.();
@@ -146,6 +152,8 @@ export function useCardGame<T extends TimedGame>({
     setMessage,
     now,
     stats,
+    celebrate,
+    dismissCelebration: () => setCelebrate(false),
     commit,
     startNew,
     undo,
