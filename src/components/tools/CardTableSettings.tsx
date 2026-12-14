@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { Palette, RotateCcw } from "lucide-react";
 import { formatTime } from "@/lib/solitaire/format";
@@ -23,6 +23,9 @@ export default function CardTableSettings({
 }) {
   const prefs = useCardPrefs();
   const [open, setOpen] = useState(false);
+  /* A button near the right edge must not push the panel off a phone screen. */
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [shift, setShift] = useState(0);
   const [deal, setDeal] = useState(String(seed % 1000000));
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -32,12 +35,35 @@ export default function CardTableSettings({
   }, [seed]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setShift(0);
+      return;
+    }
+
+    /* Keep the whole panel on screen, with a small gap at each edge. */
+    const place = () => {
+      const wrap = wrapRef.current;
+      if (!wrap) return;
+      const width = Math.min(320, window.innerWidth - 32);
+      const left = wrap.getBoundingClientRect().left;
+      const gap = 8;
+      let next = 0;
+      if (left + width > window.innerWidth - gap) next = window.innerWidth - gap - (left + width);
+      if (left + next < gap) next = gap - left;
+      setShift(Math.round(next));
+    };
+
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
+
+    place();
+    window.addEventListener("resize", place);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
   async function saveImage(image: string): Promise<boolean> {
@@ -106,7 +132,7 @@ export default function CardTableSettings({
   }
 
   return (
-    <div className="relative">
+    <div className="relative" ref={wrapRef}>
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -131,6 +157,7 @@ export default function CardTableSettings({
             role="dialog"
             aria-label={`Card style and this deal for ${gameName}`}
             className="absolute top-full left-0 z-50 mt-2 w-[320px] max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-xl"
+            style={shift ? { transform: `translateX(${shift}px)` } : undefined}
           >
             <p className="text-[10px] font-semibold tracking-wide text-slate-400 uppercase">
               Card back
@@ -143,12 +170,15 @@ export default function CardTableSettings({
                   onClick={() => setCardPrefs({ back: style.id })}
                   aria-pressed={prefs.back === style.id}
                   aria-label={`${style.name} card back`}
-                  className="h-10 w-8 rounded-[4px]"
+                  className="h-10 w-8 overflow-hidden rounded-[4px]"
                   style={{
-                    backgroundColor: style.base,
-                    backgroundImage:
-                      "repeating-linear-gradient(45deg, rgba(255,255,255,0.16) 0 3px, transparent 3px 6px)",
-                    border: `1px solid ${style.edge}`,
+                    backgroundColor: style.base ?? "rgba(0,0,0,0.08)",
+                    backgroundImage: style.picture
+                      ? `url(${style.picture})`
+                      : "repeating-linear-gradient(45deg, rgba(255,255,255,0.16) 0 3px, transparent 3px 6px)",
+                    backgroundSize: "cover",
+                    backgroundPosition: "center",
+                    border: `1px solid ${style.edge ?? "rgba(0,0,0,0.3)"}`,
                     outline: prefs.back === style.id ? "2px solid #2563eb" : "none",
                     outlineOffset: 2,
                   }}

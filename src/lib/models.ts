@@ -20,6 +20,8 @@ export type UserDoc = {
   favorites: string[];
   /** Profile photo as a small data URL, or an https address. */
   avatar: string;
+  /** The character this member plays as, from the studio cast. */
+  characterId: string;
   /** Custom playing-card back as a small data URL, or empty. */
   cardBack: string;
   bio: string;
@@ -62,6 +64,7 @@ const UserSchema = new Schema<UserDoc>(
     notes: { type: String, default: "", maxlength: 1000 },
     favorites: { type: [String], default: [] },
     avatar: { type: String, default: "", maxlength: 300000 },
+    characterId: { type: String, default: "", maxlength: 40 },
     cardBack: { type: String, default: "", maxlength: 400000 },
     bio: { type: String, default: "", maxlength: 500 },
     location: { type: String, default: "", maxlength: 80 },
@@ -1185,6 +1188,10 @@ export type PlayerGameRecord = {
   drawn: number;
   bestTimeMs: number | null;
   bestMoves: number | null;
+  /** The best 2048 score. Null for the other games. */
+  bestScore: number | null;
+  /** The highest 2048 tile, such as 1024. Null for the other games. */
+  bestTile: number | null;
   /** Wins in a row in this game. */
   streak: number;
   bestStreak: number;
@@ -1241,7 +1248,7 @@ const PlayerStatsSchema = new Schema<PlayerStatsDoc>(
   { timestamps: true }
 );
 
-export type RoomGameName = "chess" | "checkers" | "battleship" | "connect4";
+export type RoomGameName = "chess" | "checkers" | "battleship" | "connect4" | "hustle";
 
 export type PlayGameDoc = {
   /** Short code in the room address, such as "k7m2pq". */
@@ -1256,6 +1263,11 @@ export type PlayGameDoc = {
   hostName: string;
   guestId: string;
   guestName: string;
+  /** The studio-cast character each seat plays as, or empty. */
+  hostCharacter: string;
+  guestCharacter: string;
+  /** The nine character ids on the board, saved when the room opens. */
+  cast: string[];
   /** True for a private game: the guest seat is the computer. */
   bot: boolean;
   /** How hard the computer plays: easy, normal or hard. */
@@ -1290,7 +1302,7 @@ const PlayGameSchema = new Schema<PlayGameDoc>(
     code: { type: String, required: true, unique: true, index: true, maxlength: 12 },
     game: {
       type: String,
-      enum: ["chess", "checkers", "battleship", "connect4"],
+      enum: ["chess", "checkers", "battleship", "connect4", "hustle"],
       default: "chess",
     },
     variant: { type: String, default: "", maxlength: 20 },
@@ -1299,6 +1311,9 @@ const PlayGameSchema = new Schema<PlayGameDoc>(
     hostName: { type: String, default: "", maxlength: 80 },
     guestId: { type: String, default: "", index: true },
     guestName: { type: String, default: "", maxlength: 80 },
+    hostCharacter: { type: String, default: "", maxlength: 40 },
+    guestCharacter: { type: String, default: "", maxlength: 40 },
+    cast: { type: [String], default: [] },
     bot: { type: Boolean, default: false },
     level: { type: String, enum: ["easy", "normal", "hard"], default: "normal" },
     hostColour: { type: String, enum: ["w", "b"], default: "w" },

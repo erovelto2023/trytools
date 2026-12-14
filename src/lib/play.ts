@@ -59,13 +59,14 @@ export const BOT_ID = "computer";
 export const BOT_NAME = "Computer";
 
 /** The games a room can hold. */
-export type RoomGame = "chess" | "checkers" | "battleship" | "connect4";
+export type RoomGame = "chess" | "checkers" | "battleship" | "connect4" | "hustle";
 
 export const PLAY_GAMES: { id: RoomGame; name: string; note: string }[] = [
   { id: "chess", name: "Chess", note: "White and Black, every rule." },
   { id: "checkers", name: "Checkers", note: "Jump, crown a king, win." },
   { id: "battleship", name: "Battleship", note: "Ten seas, one fleet each." },
   { id: "connect4", name: "Connect Four", note: "Drop a disc, line up four." },
+  { id: "hustle", name: "Hustle Squares", note: "Answer to claim three in a row." },
 ];
 
 export function isRoomGame(value: string): value is RoomGame {

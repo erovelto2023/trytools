@@ -6,6 +6,7 @@ import { getCurrentUserRecord } from "@/lib/auth";
 import { getPlayerSnapshot } from "@/lib/player-stats";
 import { BADGES, CARD_GAME_KEYS } from "@/lib/badges";
 import ProfileForm from "@/components/profile/ProfileForm";
+import CharacterPicker from "@/components/profile/CharacterPicker";
 import PublicProfileCard from "@/components/profile/PublicProfileCard";
 import { plans } from "@/lib/plans";
 import { originFromHeaders } from "@/lib/site-url";
@@ -47,6 +48,14 @@ export default async function ProfilePage() {
   const connect4Played = connect4?.played ?? 0;
   const connect4Won = connect4?.won ?? 0;
   const connect4Drawn = connect4?.drawn ?? 0;
+  const hustle = snapshot.games.hustle;
+  const hustleWon = hustle?.won ?? 0;
+  /* A Hustle Squares board always ends with a winner, so every other game is a loss. */
+  const hustleLost = Math.max(0, (hustle?.played ?? 0) - hustleWon);
+  const game2048 = snapshot.games["2048"];
+  const best2048 = game2048?.bestScore ?? 0;
+  const best2048Tile = game2048?.bestTile ?? 0;
+  const played2048 = game2048?.played ?? 0;
   const cardWins = CARD_GAME_KEYS.reduce(
     (sum, key) => sum + (snapshot.games[key]?.won ?? 0),
     0
@@ -81,6 +90,8 @@ export default async function ProfilePage() {
         />
       </div>
 
+      <CharacterPicker initial={user.characterId} />
+
       <div className="mt-6">
         <PublicProfileCard
           handle={user.handle}
@@ -95,8 +106,9 @@ export default async function ProfilePage() {
           <div>
             <h2 className="text-base font-semibold text-slate-900">Your games</h2>
             <p className="mt-1 max-w-xl text-xs leading-5 text-slate-500">
-              Every finished chess, checkers, battleship or Connect Four game and card deal joins this record
-              while you are signed in. Wins, losses and draws stay with your account.
+              Every finished chess, checkers, battleship, Connect Four or Hustle Squares game, 2048
+              board and card deal joins this record while you are signed in. Wins, losses, draws and
+              scores stay with your account.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -111,6 +123,12 @@ export default async function ProfilePage() {
             </Link>
             <Link href="/play?game=connect4" className="btn-secondary h-9 px-3 text-xs">
               Play Connect Four
+            </Link>
+            <Link href="/play?game=hustle" className="btn-secondary h-9 px-3 text-xs">
+              Play Hustle Squares
+            </Link>
+            <Link href="/tools/2048" className="btn-secondary h-9 px-3 text-xs">
+              Play 2048
             </Link>
           </div>
         </div>
@@ -169,6 +187,34 @@ export default async function ProfilePage() {
               Connect Four drawn
             </dt>
             <dd className="mt-0.5 text-lg font-semibold text-slate-900">{connect4Drawn}</dd>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+            <dt className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+              Hustle Squares won
+            </dt>
+            <dd className="mt-0.5 text-lg font-semibold text-slate-900">
+              {hustleWon}
+              <span className="ml-1 text-[11px] font-medium text-slate-400">lost {hustleLost}</span>
+            </dd>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+            <dt className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+              2048 best score
+            </dt>
+            <dd className="mt-0.5 text-lg font-semibold text-slate-900">
+              {best2048}{" "}
+              {best2048Tile >= 2 && (
+                <span className="ml-1 text-[11px] font-medium text-slate-400">
+                  best tile {best2048Tile}
+                </span>
+              )}
+            </dd>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+            <dt className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+              2048 played
+            </dt>
+            <dd className="mt-0.5 text-lg font-semibold text-slate-900">{played2048}</dd>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
             <dt className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">

@@ -127,6 +127,7 @@ export const getCurrentUserRecord = cache(async () => {
       cancelAtPeriodEnd: Boolean(record.cancelAtPeriodEnd),
       favorites: record.favorites ?? [],
       avatar: record.avatar ?? "",
+      characterId: record.characterId ?? "",
       bio: record.bio ?? "",
       location: record.location ?? "",
       website: record.website ?? "",

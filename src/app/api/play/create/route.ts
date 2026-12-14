@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const rawGame = String(body?.game ?? "chess");
   if (!isRoomGame(rawGame)) {
     return NextResponse.json(
-      { error: "Pick chess, checkers, battleship or Connect Four." },
+      { error: "Pick chess, checkers, battleship, Connect Four or Hustle Squares." },
       { status: 400 }
     );
   }

@@ -67,6 +67,7 @@ const registry: Record<string, ComponentType> = {
   freecell: lazyTool(() => import("./FreeCell")),
   "pyramid-solitaire": lazyTool(() => import("./PyramidSolitaire")),
   chess: lazyTool(() => import("./Chess")),
+  "2048": lazyTool(() => import("./Game2048")),
   "adventure-game-studio": lazyTool(() => import("./GameTools").then((m) => ({ default: m.AdventureGameStudio }))),
   campaignlane: lazyTool(() => import("./MarketingTools").then((m) => ({ default: m.CampaignLane }))),
   "moon-ritual-planner": lazyTool(() => import("./MoonRitualPlanner")),

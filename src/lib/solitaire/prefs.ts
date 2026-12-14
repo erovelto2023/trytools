@@ -9,7 +9,28 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
-export type BackStyle = "blue" | "crimson" | "forest" | "slate" | "image";
+export type BackStyle =
+  | "blue"
+  | "crimson"
+  | "forest"
+  | "slate"
+  | "cream"
+  | "midnight"
+  | "leaf"
+  | "rose"
+  | "sky"
+  | "chalk"
+  | "marble"
+  | "botanical"
+  | "parchment"
+  | "gilded"
+  | "navy"
+  | "cloud"
+  | "mountains"
+  | "fern"
+  | "damask"
+  | "onyx"
+  | "image";
 export type AccountState = "unknown" | "guest" | "user";
 
 export type CardPrefs = {
@@ -23,13 +44,32 @@ export type CardPrefs = {
 export const BACK_STYLES: {
   id: BackStyle;
   name: string;
-  base: string;
-  edge: string;
+  /** A plain back: the fill and the edge. */
+  base?: string;
+  edge?: string;
+  /** A printed paper back, drawn from an image. */
+  picture?: string;
 }[] = [
   { id: "blue", name: "Blue", base: "#1d3f8f", edge: "#0b2a63" },
   { id: "crimson", name: "Crimson", base: "#9f1239", edge: "#4c0519" },
   { id: "forest", name: "Forest", base: "#166534", edge: "#052e16" },
   { id: "slate", name: "Slate", base: "#334155", edge: "#0f172a" },
+  { id: "cream", name: "Cream paper", picture: "/cards/backs/cream.webp" },
+  { id: "midnight", name: "Midnight", picture: "/cards/backs/midnight.webp" },
+  { id: "leaf", name: "Leaf", picture: "/cards/backs/leaf.webp" },
+  { id: "rose", name: "Rose", picture: "/cards/backs/rose.webp" },
+  { id: "sky", name: "Sky", picture: "/cards/backs/sky.webp" },
+  { id: "chalk", name: "Chalkboard", picture: "/cards/backs/chalk.webp" },
+  { id: "marble", name: "Marble", picture: "/cards/backs/marble.webp" },
+  { id: "botanical", name: "Botanical", picture: "/cards/backs/botanical.webp" },
+  { id: "parchment", name: "Parchment", picture: "/cards/backs/parchment.webp" },
+  { id: "gilded", name: "Gilded marble", picture: "/cards/backs/gilded.webp" },
+  { id: "navy", name: "Navy gold", picture: "/cards/backs/navy.webp" },
+  { id: "cloud", name: "Cloud", picture: "/cards/backs/cloud.webp" },
+  { id: "mountains", name: "Mountains", picture: "/cards/backs/mountains.webp" },
+  { id: "fern", name: "Fern", picture: "/cards/backs/fern.webp" },
+  { id: "damask", name: "Red damask", picture: "/cards/backs/damask.webp" },
+  { id: "onyx", name: "Onyx", picture: "/cards/backs/onyx.webp" },
 ];
 
 const KEY = "tt-card-prefs-v1";

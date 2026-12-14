@@ -4,7 +4,8 @@
  */
 
 import { dbConnect } from "./mongodb";
-import { PlayGame, PlayMessage } from "./models";
+import { PlayGame, PlayMessage, User } from "./models";
+import { characterById, pickCast, randomCharacter, swapInCast } from "./characters";
 import { boardName } from "./board-name";
 import { recordGame } from "./player-stats";
 import {
@@ -58,7 +59,26 @@ import {
   connectToSave,
   newConnect,
 } from "./connect4/engine";
-import { botBattleAction, botCheckersMove, botChessMove, botConnectMove } from "./play-bot";
+import {
+  hustleAnswer,
+  hustleFromSave,
+  hustleOther,
+  hustleOutcome,
+  hustlePick,
+  hustleSquareName,
+  hustleToSave,
+  newHustle,
+  type HustleState,
+} from "./hustle/engine";
+import { hustleDrawQuestion } from "./hustle/questions";
+import {
+  botBattleAction,
+  botCheckersMove,
+  botChessMove,
+  botConnectMove,
+  botHustleAnswer,
+  botHustlePick,
+} from "./play-bot";
 
 export type PlayUser = { id: string; name: string };
 
@@ -87,6 +107,10 @@ export type RoomView = {
   winnerColour: PlayColour | null;
   /** A standing draw offer, seen from the viewer's side. */
   drawOffer: "you" | "them" | null;
+  /** The studio-cast character each colour plays as, or "". */
+  characters: { w: string; b: string };
+  /** The nine character ids on the board, or [] for a room saved before casts. */
+  cast: string[];
   /** A rematch request, seen from the viewer's side. */
   rematch: "you" | "them" | null;
   notice: string;
@@ -138,6 +162,10 @@ function roomState(
     const state = connectFromSave(game.state);
     return state ? connectToSave(state) : null;
   }
+  if (game.game === "hustle") {
+    const state = hustleFromSave(game.state);
+    return state ? hustleToSave(state) : null;
+  }
   if (game.game === "battleship") {
     if (!you) return null;
     const state = battleFromSave(game.state);
@@ -168,6 +196,11 @@ export async function loadRoom(code: string, userId: string): Promise<RoomView |
     fen: game.fen,
     turn: game.turn,
     moves: (game.moves ?? []) as PlayMove[],
+    characters: {
+      [game.hostColour]: game.hostCharacter ?? "",
+      [guestColour(game.hostColour)]: game.guestCharacter ?? "",
+    } as { w: string; b: string },
+    cast: Array.isArray(game.cast) ? game.cast : [],
     host: { name: game.hostName, colour: game.hostColour },
     guest: game.guestId
       ? { name: game.guestName, colour: guestColour(game.hostColour) }
@@ -209,6 +242,14 @@ export async function createGame(
 
   const bot = mode === "computer";
 
+  /* The host's chosen character, and a random face for the computer seat. */
+  const host = await User.findById(user.id).select("characterId").lean();
+  const hostCharacter = host?.characterId ?? "";
+  const botCharacter = bot ? randomCharacter() : null;
+
+  /* The board cast is fixed now, so later changes never move a running board. */
+  const cast = game === "hustle" ? pickCast([hostCharacter, botCharacter?.id ?? ""]) : [];
+
   /* One game at a time. A game against a person has to end first; your own
      old open room is closed, so the lobby never lists you twice. */
   if (!bot) {
@@ -235,6 +276,8 @@ export async function createGame(
     state = checkersToSave(newCheckers());
   } else if (game === "connect4") {
     state = connectToSave(newConnect());
+  } else if (game === "hustle") {
+    state = hustleToSave(newHustle());
   } else if (fleet) {
     let battle = newBattle(fleet.id);
     if (bot) {
@@ -260,8 +303,12 @@ export async function createGame(
         state,
         hostId: user.id,
         hostName: shortName(user.name),
+        hostCharacter,
         guestId: bot ? BOT_ID : "",
-        guestName: bot ? BOT_NAME : "",
+        /* The computer plays as its character, so every line of the room names it. */
+        guestName: bot ? (botCharacter?.name ?? BOT_NAME) : "",
+        guestCharacter: botCharacter ? botCharacter.id : "",
+        cast,
         bot,
         level: bot ? level : "normal",
         hostColour,
@@ -300,12 +347,21 @@ export async function joinGame(
     };
   }
 
+  const guest = await User.findById(user.id).select("characterId").lean();
+  const guestCharacter = guest?.characterId ?? "";
+  /* A guest who joins with a face already on the board takes that square's place. */
+  const cast = Array.isArray(game.cast)
+    ? swapInCast(game.cast, guestCharacter, [game.hostCharacter ?? "", guestCharacter])
+    : [];
+
   const joined = await PlayGame.findOneAndUpdate(
     { code, status: "waiting", guestId: "" },
     {
       $set: {
         guestId: user.id,
         guestName: shortName(user.name),
+        guestCharacter,
+        ...(cast.length ? { cast } : {}),
         status: "playing",
         startedAt: new Date(),
       },
@@ -323,6 +379,8 @@ export type OpenRoom = {
   variant: string;
   hostName: string;
   hostColour: PlayColour;
+  /** The host's character, or "". */
+  hostCharacter: string;
   createdAt: string;
 };
 
@@ -345,6 +403,7 @@ export async function openGames(): Promise<OpenRoom[]> {
     variant: game.variant ?? "",
     hostName: game.hostName,
     hostColour: game.hostColour,
+    hostCharacter: game.hostCharacter ?? "",
     createdAt: new Date(game.createdAt).toISOString(),
   }));
 }
@@ -359,6 +418,9 @@ export type MyRoom = {
   status: "waiting" | "playing" | "finished";
   /** The other side, or "Open seat", or the computer. */
   opponent: string;
+  /** The character in each seat, or "". */
+  yourCharacter: string;
+  opponentCharacter: string;
   yourColour: PlayColour;
   yourTurn: boolean;
   result: string;
@@ -407,7 +469,11 @@ export async function myGames(userId: string): Promise<MyRoom[]> {
       bot: Boolean(game.bot),
       level: game.level ?? "normal",
       status: game.status,
-      opponent: game.bot ? BOT_NAME : other,
+      opponent: game.bot
+        ? (characterById(game.guestCharacter)?.name ?? game.guestName ?? BOT_NAME)
+        : other,
+      yourCharacter: (game.hostId === userId ? game.hostCharacter : game.guestCharacter) ?? "",
+      opponentCharacter: (game.hostId === userId ? game.guestCharacter : game.hostCharacter) ?? "",
       yourColour: you,
       yourTurn: game.status === "playing" && game.turn === you,
       result: game.result ?? "",
@@ -481,7 +547,12 @@ async function recordFinished(code: string): Promise<void> {
   for (const player of players) {
     try {
       await recordGame(player, {
-        game: (claimed.game ?? "chess") as "chess" | "checkers" | "battleship" | "connect4",
+        game: (claimed.game ?? "chess") as
+          | "chess"
+          | "checkers"
+          | "battleship"
+          | "connect4"
+          | "hustle",
         ...recordForPlayer(shape, player.id),
         seed: 0,
         person: !claimed.bot,
@@ -525,6 +596,8 @@ async function botReplies(code: string): Promise<void> {
   if (!game || !game.bot || game.status !== "playing") return;
 
   const botColour = guestColour(game.hostColour);
+  /* The computer plays as its character, so the move log names it the same way. */
+  const botName = game.guestName || BOT_NAME;
   const level: PlayLevel = isPlayLevel(game.level) ? game.level : "normal";
   let fen = game.fen;
   let turn = game.turn;
@@ -627,6 +700,63 @@ async function botReplies(code: string): Promise<void> {
       continue;
     }
 
+    if (game.game === "hustle") {
+      const current = hustleFromSave(state);
+      if (!current) break;
+      if (turn !== botColour) break;
+
+      /* A pick takes a square; the next step answers the question. */
+      if (!current.pending) {
+        const square = botHustlePick(current.cells, botColour, level, Math.random);
+        const question = hustleDrawQuestion(current.used, Math.random);
+        if (square === null || !question) break;
+        const picked = hustlePick(current, square, question.id);
+        if (!picked.ok) break;
+
+        state = hustleToSave(picked.state);
+        moves = [
+          ...moves,
+          {
+            from: square,
+            to: 0,
+            promotion: "",
+            label: `${botName} picked ${hustleSquareName(square)}`,
+            by: BOT_ID,
+          },
+        ];
+        touched = true;
+        continue;
+      }
+
+      const option = botHustleAnswer(current.pending.questionId, level, Math.random);
+      if (option === null) break;
+      const answered = hustleAnswer(current, botColour, option);
+      if (!answered.ok) break;
+
+      const next = answered.state;
+      const outcome = hustleOutcome(next.cells);
+      const label = answered.correct
+        ? `${botName} answered right`
+        : answered.stage === "steal"
+          ? `${botName} answered wrong. The square stays open`
+          : `${botName} answered wrong`;
+
+      moves = [
+        ...moves,
+        { from: answered.square, to: option, promotion: "", label, by: BOT_ID },
+      ];
+      state = hustleToSave(next);
+      /* The answer always gives the turn to the other side. */
+      turn = hustleOther(botColour);
+      touched = true;
+      if (outcome.finished) {
+        roomStatus = "finished";
+        result = outcome.result;
+        winnerId = winnerFor(outcome.winner);
+      }
+      continue;
+    }
+
     const current = battleFromSave(state);
     if (!current) break;
     const action = botBattleAction(current, botColour, Math.random, level);
@@ -714,6 +844,24 @@ export async function moveInRoom(
       {
         code: game.code,
         state: game.state,
+        moves: (game.moves ?? []) as PlayMove[],
+        hostId: game.hostId,
+        guestId: game.guestId,
+        hostColour: game.hostColour,
+      },
+      user,
+      colour,
+      move
+    );
+    if ("ok" in played) await botReplies(code);
+    return played;
+  }
+  if (game.game === "hustle") {
+    const played = await hustleMoveInRoom(
+      {
+        code: game.code,
+        state: game.state,
+        turn: game.turn,
         moves: (game.moves ?? []) as PlayMove[],
         hostId: game.hostId,
         guestId: game.guestId,
@@ -877,6 +1025,98 @@ async function connect4MoveInRoom(
         state: connectToSave(next),
         turn: next.turn,
         moves,
+        status: outcome.finished ? "finished" : "playing",
+        result: outcome.result,
+        winnerId,
+        drawOfferBy: "",
+        notice: "",
+        endedAt: outcome.finished ? new Date() : null,
+      },
+    }
+  );
+
+  if (!written.modifiedCount) return { error: "The board changed. Look again." };
+  if (outcome.finished) await recordFinished(game.code);
+  return { ok: true };
+}
+
+/**
+ * One Hustle Squares action: pick a square, or answer the question on the
+ * table. The room keeps the turn, so the answering player is the one to move.
+ */
+async function hustleMoveInRoom(
+  game: {
+    code: string;
+    state: unknown;
+    turn: PlayColour;
+    moves: PlayMove[];
+    hostId: string;
+    guestId: string;
+    hostColour: PlayColour;
+  },
+  user: PlayUser,
+  colour: PlayColour,
+  move: { from: unknown; to: unknown }
+): Promise<{ ok: true } | { error: string }> {
+  if (colour !== game.turn) return { error: "Wait for your turn." };
+
+  const current = hustleFromSave(game.state);
+  if (!current) return { error: "This game has no board." };
+
+  const square = typeof move.from === "number" ? move.from : -1;
+  const option = typeof move.to === "number" ? move.to : -1;
+  const side = colour === "w" ? "White" : "Black";
+
+  let next: HustleState;
+  let turn = game.turn;
+  let entry: PlayMove;
+
+  if (current.pending) {
+    const answered = hustleAnswer(current, colour, option);
+    if (!answered.ok) return { error: answered.error };
+
+    next = answered.state;
+    /* A right answer claims the square. Either way the turn changes hands. */
+    turn = hustleOther(colour);
+    const label = answered.correct
+      ? `${side} answered right for ${hustleSquareName(answered.square)}`
+      : answered.stage === "steal"
+        ? `${side} answered wrong. ${hustleSquareName(answered.square)} stays open`
+        : `${side} answered wrong`;
+
+    entry = { from: answered.square, to: option, promotion: "", label, by: user.id };
+  } else {
+    const question = hustleDrawQuestion(current.used, Math.random);
+    if (!question) return { error: "No question is free. Try again." };
+
+    const picked = hustlePick(current, square, question.id);
+    if (!picked.ok) return { error: picked.error };
+
+    next = picked.state;
+    entry = {
+      from: square,
+      to: 0,
+      promotion: "",
+      label: `${side} picked ${hustleSquareName(square)}`,
+      by: user.id,
+    };
+  }
+
+  const outcome = hustleOutcome(next.cells);
+  const winnerId =
+    outcome.winner === null
+      ? ""
+      : outcome.winner === game.hostColour
+        ? game.hostId
+        : game.guestId;
+
+  const written = await PlayGame.updateOne(
+    { code: game.code, status: "playing" },
+    {
+      $set: {
+        state: hustleToSave(next),
+        turn,
+        moves: [...game.moves, entry],
         status: outcome.finished ? "finished" : "playing",
         result: outcome.result,
         winnerId,
@@ -1098,6 +1338,8 @@ export async function rematchGame(
     state = checkersToSave(newCheckers());
   } else if (game.game === "connect4") {
     state = connectToSave(newConnect());
+  } else if (game.game === "hustle") {
+    state = hustleToSave(newHustle());
   } else if (game.game === "battleship") {
     state = battleToSave(newBattle(game.variant ?? "classic"));
   } else {

@@ -833,6 +833,55 @@ export const tools: Tool[] = [
     status: "new",
   },
   {
+    slug: "hustle-squares",
+    name: "Hustle Squares",
+    description:
+      "Answer business, tech, logic and trivia questions to claim squares on a 3 by 3 grid. Three in a row wins.",
+    about:
+      "A two-player trivia room on a 3 by 3 grid. Pick an empty square and a question appears. A right answer claims the square. A wrong answer passes the same question to the other player, who can steal the square; if both are wrong the square stays open, so either side can go back for it. Nine presenters fill the board, and the person in a square asks its question. Three squares in a row wins, across, down or on a slant. A board that fills without a line is won by the side with more squares. Questions cover business and finance, tech and AI, logic and riddles, and general knowledge. The server checks every answer and holds the board, so both screens match. Share the room link, chat beside the grid, and start a rematch when the game ends. A private game against the computer starts at once: easy answers about half the questions, and hard answers nearly all of them. The game goes on both player records.",
+    category: "Games",
+    icon: "Blocks",
+    gameGroup: "Play now",
+    difficulty: "Medium",
+    gameLength: "5–15 min",
+    keywords: [
+      "hustle squares",
+      "trivia game",
+      "business trivia",
+      "knowledge game",
+      "tic tac toe trivia",
+      "two player quiz",
+      "tech trivia",
+      "board game",
+    ],
+    status: "new",
+  },
+  {
+    slug: "2048",
+    name: "2048",
+    description:
+      "Slide numbered tiles, join equal pairs and build the 2048 tile. Your board and best score save in this browser.",
+    about:
+      "A browser game of 2048 on a 4 by 4 board. Move every tile up, down, left or right with the arrow keys, the on-screen arrows or a swipe. Two equal tiles that meet join into one tile worth twice as much, and the joined value adds to your score. Each move that changes the board puts a new 2 or a 4 in an empty cell. Join two 1024 tiles to make 2048 and a short notice appears; you can then keep playing for a bigger score. The game ends when the board is full and no pair can join, and undo takes back a move. The board, the score and the best score save in this browser, so a reload does not lose your game. Everything runs on your device and nothing is uploaded.",
+    category: "Games",
+    icon: "Blocks",
+    gameGroup: "Play now",
+    difficulty: "Easy to learn",
+    gameLength: "5–20 min",
+    keywords: [
+      "2048",
+      "play 2048",
+      "2048 game",
+      "number tiles",
+      "tile puzzle",
+      "merge tiles",
+      "slide tiles",
+      "browser game",
+      "free game",
+    ],
+    status: "new",
+  },
+  {
     slug: "battleship",
     name: "Battleship",
     description:

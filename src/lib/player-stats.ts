@@ -43,6 +43,10 @@ export type GameResult = {
   level?: number;
   /** True for a game against another person, not the computer. */
   person?: boolean;
+  /** 2048 only: the score at the end of the board. */
+  score?: number;
+  /** 2048 only: the highest tile on the board. */
+  tile?: number;
 };
 
 export type PlayerSnapshot = {
@@ -65,6 +69,8 @@ const EMPTY_RECORD: PlayerGameRecord = {
   drawn: 0,
   bestTimeMs: null,
   bestMoves: null,
+  bestScore: null,
+  bestTile: null,
   streak: 0,
   bestStreak: 0,
 };
@@ -228,6 +234,27 @@ export async function recordGame(
   const timeMs = Math.max(1, Math.floor(result.timeMs));
   const drawn = result.drawn === true;
   const won = result.won && !drawn;
+  /* 2048 sends a score. Other games send none, so they keep a null. */
+  const score =
+    typeof result.score === "number" && Number.isFinite(result.score) && result.score >= 0
+      ? Math.floor(result.score)
+      : null;
+  const bestScore =
+    score === null
+      ? (before.bestScore ?? null)
+      : before.bestScore == null
+        ? score
+        : Math.max(before.bestScore, score);
+  const tile =
+    typeof result.tile === "number" && Number.isFinite(result.tile) && result.tile >= 2
+      ? Math.floor(result.tile)
+      : null;
+  const bestTile =
+    tile === null
+      ? (before.bestTile ?? null)
+      : before.bestTile == null
+        ? tile
+        : Math.max(before.bestTile, tile);
 
   const record: PlayerGameRecord = {
     played: before.played + 1,
@@ -243,6 +270,8 @@ export async function recordGame(
         ? moves
         : Math.min(before.bestMoves, moves)
       : before.bestMoves,
+    bestScore,
+    bestTile,
     streak: won ? before.streak + 1 : 0,
     bestStreak: won ? Math.max(before.bestStreak, before.streak + 1) : before.bestStreak,
   };

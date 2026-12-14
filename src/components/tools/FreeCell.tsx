@@ -313,7 +313,19 @@ export function FreeCell() {
                         : "grid place-items-center border-2 border-dashed border-white/35 text-[10px] text-white/50 hover:border-white/60 sm:text-[11px]"
                     }`}
                   >
-                    {card ? <CardFace card={card} /> : <span aria-hidden="true">Free</span>}
+                    {card ? (
+                      <CardFace card={card} />
+                    ) : (
+                      <>
+                        {/* Every card is face up here, so an empty cell shows the back faintly. */}
+                        <span aria-hidden="true" className="absolute inset-0 opacity-35">
+                          <CardBack />
+                        </span>
+                        <span aria-hidden="true" className="relative">
+                          Free
+                        </span>
+                      </>
+                    )}
                   </button>
                 </div>
               );

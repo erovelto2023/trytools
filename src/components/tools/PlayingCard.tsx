@@ -49,10 +49,19 @@ export function CardBack() {
 
   const style = BACK_STYLES.find((entry) => entry.id === back) ?? BACK_STYLES[0];
 
+  /* A printed paper back covers the whole card. */
+  if (style.picture) {
+    return (
+      <span className="absolute inset-0 overflow-hidden rounded-[5px] border border-black/30 shadow-[0_1px_3px_rgba(0,0,0,0.4)]">
+        <img src={style.picture} alt="" className="h-full w-full object-cover" />
+      </span>
+    );
+  }
+
   return (
     <span
       className="absolute inset-0 overflow-hidden rounded-[5px] border shadow-[0_1px_3px_rgba(0,0,0,0.4)]"
-      style={{ borderColor: style.edge, backgroundColor: style.base }}
+      style={{ borderColor: style.edge ?? "rgba(0,0,0,0.3)", backgroundColor: style.base ?? "transparent" }}
     >
       <span
         aria-hidden="true"

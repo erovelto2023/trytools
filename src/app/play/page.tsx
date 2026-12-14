@@ -7,7 +7,7 @@ import PlayLobby from "@/components/play/PlayLobby";
 export const metadata: Metadata = {
   title: "Play a friend or the computer",
   description:
-    "Play chess, checkers, battleship or Connect Four against another person, or against the computer with no wait. Any TryTools account can play, free or paid.",
+    "Play chess, checkers, battleship, Connect Four or Hustle Squares against another person, or against the computer with no wait. Any TryTools account can play, free or paid.",
 };
 
 export const dynamic = "force-dynamic";
@@ -27,9 +27,9 @@ export default async function PlayPage({
         Play a friend or the computer
       </h1>
       <p className="mt-1.5 max-w-2xl text-sm text-slate-500">
-        Chess, checkers, battleship or Connect Four. Play another person with a chat beside the board, or play
-        the computer at once and skip the wait. Any account can play, free or paid. Your friend
-        needs an account too, so the game has two names on it.
+        Chess, checkers, battleship, Connect Four or Hustle Squares. Play another person with a
+        chat beside the board, or play the computer at once and skip the wait. Any account can play,
+        free or paid. Your friend needs an account too, so the game has two names on it.
       </p>
 
       <div className="mt-4 flex flex-wrap gap-4 text-[12px] text-slate-500">

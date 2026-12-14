@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Bot, Loader2, Plus, RefreshCw, Users } from "lucide-react";
 import { PLAY_GAMES, PLAY_LEVELS, gameName, isRoomGame, levelName, type PlayLevel, type RoomGame } from "@/lib/play";
 import { VARIANTS } from "@/lib/battleship/engine";
+import { characterById } from "@/lib/characters";
 
 type OpenRoom = {
   code: string;
@@ -12,6 +13,7 @@ type OpenRoom = {
   variant: string;
   hostName: string;
   hostColour: "w" | "b";
+  hostCharacter: string;
   createdAt: string;
 };
 
@@ -24,6 +26,8 @@ type MyRoom = {
   level: string;
   status: "waiting" | "playing" | "finished";
   opponent: string;
+  yourCharacter: string;
+  opponentCharacter: string;
   yourColour: "w" | "b";
   yourTurn: boolean;
   result: string;
@@ -38,6 +42,30 @@ type Props = {
 
 function variantName(id: string): string {
   return VARIANTS.find((variant) => variant.id === id)?.name ?? "";
+}
+
+/** A small round face for a seat, or nothing when the seat picked no character. */
+function SeatFace({
+  id,
+  label,
+  size = "h-8 w-8",
+}: {
+  id?: string;
+  label: string;
+  size?: string;
+}) {
+  const person = characterById(id);
+  if (!person) return null;
+  return (
+    <img
+      src={person.image}
+      alt=""
+      width={512}
+      height={512}
+      title={`${label}: ${person.name}`}
+      className={`${size} shrink-0 rounded-full object-cover ring-1 ring-slate-300`}
+    />
+  );
 }
 
 /** Start a room, join an open one, or enter a code. */
@@ -143,12 +171,20 @@ export default function PlayLobby({ name, initialGame, initialVariant }: Props) 
   /* A started game is the first thing on the page, so a player who left the
      board finds the way back at once. */
   const resume = mine.find((room) => room.status === "playing");
+  const resumeFaces = [characterById(resume?.yourCharacter), characterById(resume?.opponentCharacter)];
+  const resumeNames = resumeFaces.every(Boolean)
+    ? `${resumeFaces[0]?.name} vs ${resumeFaces[1]?.name}`
+    : "";
 
   return (
     <div className="mt-6 space-y-4">
       {resume && (
         <section className="rounded-2xl bg-brand-50 p-4 ring-1 ring-brand-200">
           <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-1">
+              <SeatFace id={resume.yourCharacter} label="You" size="h-9 w-9" />
+              <SeatFace id={resume.opponentCharacter} label={resume.opponent} size="h-9 w-9" />
+            </div>
             <div className="min-w-0">
               <p className="text-[10px] font-semibold tracking-wide text-brand-700 uppercase">
                 Your game is waiting
@@ -160,6 +196,7 @@ export default function PlayLobby({ name, initialGame, initialVariant }: Props) 
                 {resume.bot ? "against the computer" : `against ${resume.opponent}`}
               </p>
               <p className="mt-0.5 text-[11px] text-slate-600">
+                {resumeNames ? `${resumeNames}. ` : ""}
                 {resume.yourTurn
                   ? "It is your turn."
                   : `Waiting for ${resume.bot ? "the computer" : resume.opponent}.`}
@@ -183,13 +220,24 @@ export default function PlayLobby({ name, initialGame, initialVariant }: Props) 
             Pick up a game you left. Only you see this list.
           </p>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {mine.map((room) => (
+            {mine.map((room) => {
+              const faces = [characterById(room.yourCharacter), characterById(room.opponentCharacter)];
+              const names = faces.every(Boolean)
+                ? `${faces[0]?.name} vs ${faces[1]?.name}`
+                : (faces[0]?.name ?? faces[1]?.name ?? "");
+              return (
               <li key={room.code} className="rounded-xl border border-slate-200 p-3">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <SeatFace id={room.yourCharacter} label="You" />
+                    <SeatFace id={room.opponentCharacter} label={room.opponent} />
+                    <div className="min-w-0">
                     <p className="truncate text-[12.5px] font-semibold text-slate-800">
                       {gameName(room.game)}
                       {room.variant ? ` \u00b7 ${variantName(room.variant)}` : ""}
+                    </p>
+                    <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">
+                      {names}
                     </p>
                     <p className="mt-0.5 text-[11px] text-slate-500">
                       {room.bot ? `Against the computer \u00b7 ${levelName(room.level)}` : `Against ${room.opponent}`}
@@ -203,6 +251,7 @@ export default function PlayLobby({ name, initialGame, initialVariant }: Props) 
                             ? "Your turn"
                             : `Waiting for ${room.bot ? "the computer" : room.opponent}`}
                     </p>
+                    </div>
                   </div>
                   <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
                     {room.code}
@@ -234,7 +283,8 @@ export default function PlayLobby({ name, initialGame, initialVariant }: Props) 
                   )}
                 </div>
               </li>
-            ))}
+              );
+            })}
           </ul>
         </section>
       )}
@@ -441,13 +491,20 @@ export default function PlayLobby({ name, initialGame, initialVariant }: Props) 
                 key={item.code}
                 className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 p-3"
               >
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-3 w-3 rounded-full border border-slate-400"
-                  style={{ backgroundColor: item.hostColour === "w" ? "#fffdf7" : "#17202b" }}
-                />
+                {characterById(item.hostCharacter) ? (
+                  <SeatFace id={item.hostCharacter} label={item.hostName} size="h-9 w-9" />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-3 w-3 shrink-0 rounded-full border border-slate-400"
+                    style={{ backgroundColor: item.hostColour === "w" ? "#fffdf7" : "#17202b" }}
+                  />
+                )}
                 <div className="min-w-0">
-                  <p className="text-[12.5px] font-medium text-slate-800">{item.hostName}</p>
+                  <p className="text-[12.5px] font-medium text-slate-800">
+                    {item.hostName}
+                    {characterById(item.hostCharacter) ? ` \u00b7 ${characterById(item.hostCharacter)?.name}` : ""}
+                  </p>
                   <p className="text-[10.5px] text-slate-400">
                     {gameName(item.game)}
                     {item.variant ? ` · ${variantName(item.variant)}` : ""} · plays{" "}

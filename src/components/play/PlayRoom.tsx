@@ -7,10 +7,13 @@ import PlayBoard from "./PlayBoard";
 import CheckersBoard from "./CheckersBoard";
 import BattleshipBoard, { type BattleAction } from "./BattleshipBoard";
 import ConnectBoard from "./ConnectBoard";
+import HustleBoard from "./HustleBoard";
 import { gameName, levelName, statusLine, type PlayMove } from "@/lib/play";
 import type { CheckersState } from "@/lib/checkers/engine";
 import type { BattleView } from "@/lib/battleship/engine";
 import type { ConnectState } from "@/lib/connect4/engine";
+import type { HustleState } from "@/lib/hustle/engine";
+import { characterById } from "@/lib/characters";
 
 type Room = {
   code: string;
@@ -25,6 +28,10 @@ type Room = {
   fen: string;
   turn: "w" | "b";
   moves: PlayMove[];
+  /** The studio-cast character each colour plays as, or "". */
+  characters: { w: string; b: string };
+  /** The nine character ids on the board, fixed when the room opened. */
+  cast: string[];
   host: { name: string; colour: "w" | "b" };
   guest: { name: string; colour: "w" | "b" } | null;
   you: "w" | "b" | null;
@@ -216,8 +223,19 @@ export default function PlayRoom({ code }: { code: string }) {
   const checkers = room.game === "checkers" ? (room.state as CheckersState | null) : null;
   const battle = room.game === "battleship" ? (room.state as BattleView | null) : null;
   const connect = room.game === "connect4" ? (room.state as ConnectState | null) : null;
+  const hustle = room.game === "hustle" ? (room.state as HustleState | null) : null;
   const yourTurn =
     room.game === "battleship" ? Boolean(battle?.yourTurn) : Boolean(room.you && room.turn === room.you);
+  const outcome: "win" | "loss" | "draw" | "over" =
+    room.status !== "finished"
+      ? "over"
+      : /\bdraw\b/i.test(room.result ?? "")
+        ? "draw"
+        : room.you && room.winnerColour
+          ? room.winnerColour === room.you
+            ? "win"
+            : "loss"
+          : "over";
   const line =
     room.game === "battleship"
       ? room.status === "finished"
@@ -249,6 +267,10 @@ export default function PlayRoom({ code }: { code: string }) {
   const opponentName =
     opponents.find((player) => player.colour && player.colour !== room.you)?.name ??
     "The other player";
+  /* The computer plays as a character, so chat and labels use that name. */
+  const botPerson = room.bot
+    ? characterById(room.characters?.[room.you === "w" ? "b" : "w"])
+    : null;
 
   return (
     <div className={`grid gap-4 ${room.you && !room.bot ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
@@ -288,15 +310,28 @@ export default function PlayRoom({ code }: { code: string }) {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 text-[12px]">
-          {players.map((player) => (
+          {players.map((player) => {
+            const person = player.colour ? characterById(room.characters?.[player.colour]) : null;
+            return (
             <span key={player.tag} className="inline-flex items-center gap-1.5 text-slate-600">
-              <span
-                aria-hidden="true"
-                className="inline-block h-2.5 w-2.5 rounded-full border border-slate-400"
-                style={{ backgroundColor: player.colour === "w" ? "#fffdf7" : "#17202b" }}
-              />
+              {person ? (
+                <img
+                  src={person.image}
+                  alt=""
+                  width={512}
+                  height={512}
+                  title={`${person.name}, ${person.role}`}
+                  className="h-6 w-6 rounded-full object-cover ring-1 ring-slate-300"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-2.5 w-2.5 rounded-full border border-slate-400"
+                  style={{ backgroundColor: player.colour === "w" ? "#fffdf7" : "#17202b" }}
+                />
+              )}
               <span className={player.tag === "you" ? "font-semibold text-slate-900" : ""}>
-                {player.name}
+                {room.bot && player.tag !== "you" && person ? person.name : player.name}
               </span>
               {player.colour && (
                 <span className="text-[10px] text-slate-400 uppercase">
@@ -311,7 +346,8 @@ export default function PlayRoom({ code }: { code: string }) {
                 </span>
               )}
             </span>
-          ))}
+            );
+          })}
         </div>
 
         {!room.you && (
@@ -352,6 +388,22 @@ export default function PlayRoom({ code }: { code: string }) {
             />
           )}
 
+          {room.game === "hustle" && hustle && (
+            <HustleBoard
+              state={hustle}
+              roomCode={room.code}
+              exclude={[room.characters?.w ?? "", room.characters?.b ?? ""]}
+              cast={room.cast ?? []}
+              yourColour={room.you}
+              turn={room.turn}
+              canMove={room.status === "playing" && !busy}
+              finished={room.status === "finished"}
+              busy={busy}
+              onPick={(square) => void move({ from: square, to: 0 })}
+              onAnswer={(option) => void move({ from: 0, to: option })}
+            />
+          )}
+
           {room.game === "battleship" &&
             (battle ? (
               <BattleshipBoard
@@ -366,7 +418,11 @@ export default function PlayRoom({ code }: { code: string }) {
               </p>
             ))}
 
-          <div className="mx-auto mt-3 flex max-w-[460px] flex-wrap items-center justify-between gap-2 text-[12px]">
+          <div
+            className={`mx-auto mt-3 flex flex-wrap items-center justify-between gap-2 text-[12px] ${
+              room.game === "hustle" ? "max-w-[860px]" : "max-w-[460px]"
+            }`}
+          >
             <p className="font-medium text-slate-700" aria-live="polite">
               {line}
             </p>
@@ -392,7 +448,7 @@ export default function PlayRoom({ code }: { code: string }) {
             </div>
           )}
 
-          {!room.bot && room.game !== "battleship" && room.status === "playing" && room.drawOffer === "them" && (
+          {!room.bot && room.game !== "battleship" && room.game !== "hustle" && room.status === "playing" && room.drawOffer === "them" && (
             <div className="mx-auto mt-3 max-w-[460px] rounded-xl bg-amber-50 p-3">
               <p className="text-[12px] font-medium text-amber-900">
                 {opponentName} offers a draw.
@@ -421,7 +477,7 @@ export default function PlayRoom({ code }: { code: string }) {
             </div>
           )}
 
-          {!room.bot && room.game !== "battleship" && room.status === "playing" && room.drawOffer === "you" && (
+          {!room.bot && room.game !== "battleship" && room.game !== "hustle" && room.status === "playing" && room.drawOffer === "you" && (
             <div className="mx-auto mt-3 flex max-w-[460px] flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3">
               <p className="mr-auto text-[11px] text-slate-600">
                 Draw offered. Waiting for the other player.
@@ -454,7 +510,11 @@ export default function PlayRoom({ code }: { code: string }) {
                   Resign
                 </button>
               )}
-              {!room.bot && !room.drawOffer && room.you && room.game !== "battleship" && (
+              {!room.bot &&
+                !room.drawOffer &&
+                room.you &&
+                room.game !== "battleship" &&
+                room.game !== "hustle" && (
                 <button
                   type="button"
                   onClick={() => void post("draw", { action: "offer" })}
@@ -469,8 +529,38 @@ export default function PlayRoom({ code }: { code: string }) {
           )}
 
           {room.status === "finished" && (
-            <div className="mx-auto mt-3 max-w-[460px] rounded-xl bg-slate-50 p-3">
-              <p className="text-[11px] leading-4 text-slate-600">
+            <div
+              className={`mx-auto mt-3 rounded-xl border p-3 ${
+                room.game === "hustle" ? "max-w-[860px]" : "max-w-[460px]"
+              } ${
+                outcome === "win"
+                  ? "border-emerald-300 bg-emerald-50 dark:border-emerald-700 dark:bg-[#06291f]"
+                  : outcome === "loss"
+                    ? "border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-[#2b0e13]"
+                    : "border-slate-200 bg-slate-50 dark:border-[#2b3a52] dark:bg-[#0f172a]"
+              }`}
+            >
+              <p
+                className={`text-[15px] font-semibold ${
+                  outcome === "win"
+                    ? "text-emerald-900 dark:text-emerald-200"
+                    : outcome === "loss"
+                      ? "text-rose-900 dark:text-rose-200"
+                      : "text-slate-800"
+                }`}
+              >
+                {outcome === "win"
+                  ? "You win"
+                  : outcome === "loss"
+                    ? "You lost"
+                    : outcome === "draw"
+                      ? "A draw"
+                      : "Game over"}
+              </p>
+              <p className="mt-0.5 text-[12px] leading-5 text-slate-700">
+                {room.result || "The game has ended."}
+              </p>
+              <p className="mt-1 text-[11px] leading-4 text-slate-600">
                 {room.bot
                   ? "This game is on your record."
                   : room.you
@@ -526,7 +616,11 @@ export default function PlayRoom({ code }: { code: string }) {
             room.chat.map((message) => (
               <div key={message.id} className="text-[12.5px] leading-5">
                 <p className="text-[10px] text-slate-400">
-                  <span className="font-semibold text-slate-600">{message.name}</span>{" "}
+                  <span className="font-semibold text-slate-600">
+                    {room.bot && message.name === "Computer" && botPerson
+                      ? botPerson.name
+                      : message.name}
+                  </span>{" "}
                   {new Date(message.at).toLocaleTimeString([], {
                     hour: "2-digit",
                     minute: "2-digit",

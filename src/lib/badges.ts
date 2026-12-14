@@ -207,6 +207,8 @@ export const GAME_KEYS = [
   "checkers",
   "battleship",
   "connect4",
+  "hustle",
+  "2048",
 ] as const;
 
 export type GameKey = (typeof GAME_KEYS)[number];

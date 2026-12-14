@@ -11,8 +11,11 @@ import {
   botCheckersMove,
   botChessMove,
   botConnectMove,
+  botHustleAnswer,
+  botHustlePick,
   randomFleet,
 } from "../node_modules/.cache/play-bot/play-bot.js";
+import { HUSTLE_QUESTIONS } from "../node_modules/.cache/play-bot/hustle/questions.js";
 import {
   VARIANTS,
   battleAction,
@@ -243,6 +246,37 @@ test("the Connect Four computer never picks a full column", () => {
     assert.notEqual(col, 0);
     assert.ok(connectLegalColumns(state).includes(col));
   }
+});
+
+test("the Hustle Squares computer picks a square on every level", () => {
+  const cells = Array(9).fill("");
+  for (const level of ["easy", "normal", "hard"]) {
+    const square = botHustlePick(cells, "w", level, seeded(3));
+    assert.ok(Number.isInteger(square) && square >= 0 && square < 9);
+  }
+  assert.equal(botHustlePick(Array(9).fill("w"), "w", "hard", seeded(3)), null);
+});
+
+test("normal and hard Hustle Squares take a win, then block one", () => {
+  /* White holds A1 and A2: A3 wins. Black holds B1 and B2: B3 blocks. */
+  const win = ["w", "w", "", "b", "b", "", "", "", ""];
+  assert.equal(botHustlePick(win, "w", "normal", seeded(1)), 2);
+  assert.equal(botHustlePick(win, "w", "hard", seeded(1)), 2);
+
+  const block = ["b", "b", "", "w", "", "", "", "", ""];
+  assert.equal(botHustlePick(block, "w", "normal", seeded(1)), 2);
+  assert.equal(botHustlePick(block, "w", "hard", seeded(1)), 2);
+});
+
+test("the Hustle Squares computer answers more often on a harder level", () => {
+  const question = HUSTLE_QUESTIONS[0];
+  assert.equal(botHustleAnswer(question.id, "normal", () => 0), question.answer, "a low roll is right");
+  assert.equal(botHustleAnswer("missing", "normal", () => 0), null);
+
+  /* A roll of 0.8 is wrong on easy and normal, and right on hard. */
+  assert.notEqual(botHustleAnswer(question.id, "easy", () => 0.8), question.answer);
+  assert.notEqual(botHustleAnswer(question.id, "normal", () => 0.8), question.answer);
+  assert.equal(botHustleAnswer(question.id, "hard", () => 0.8), question.answer);
 });
 
 test("two computers play a Connect Four game to the end", () => {

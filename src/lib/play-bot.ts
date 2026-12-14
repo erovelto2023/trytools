@@ -31,6 +31,15 @@ import {
   type ConnectColour,
   type ConnectState,
 } from "./connect4/engine";
+import {
+  HUSTLE_LINES,
+  hustleOpenSquares,
+  hustleOther,
+  hustleWinningSquare,
+  type HustleCell,
+  type HustleColour,
+} from "./hustle/engine";
+import { hustleQuestion } from "./hustle/questions";
 import type { PlayLevel } from "./play";
 
 /** A chess move for the computer, or null when it has no move. */
@@ -527,4 +536,89 @@ export function botConnectMove(
 
   if (!best.length) return open[0];
   return pick(best, random) ?? best[0];
+}
+
+/** How strong one square is for one side: lines that are still open to it. */
+function hustleSquareValue(cells: HustleCell[], square: number, colour: HustleColour): number {
+  const other = hustleOther(colour);
+  const next = cells.slice();
+  next[square] = colour;
+  let value = 0;
+
+  for (const line of HUSTLE_LINES) {
+    if (!line.includes(square)) continue;
+    if (line.some((index) => next[index] === other)) continue;
+    value += line.filter((index) => next[index] === colour).length;
+  }
+
+  return value;
+}
+
+/**
+ * The square the computer picks. Easy picks anywhere, normal takes a win or
+ * blocks one, and hard also favours squares that build two lines at once.
+ */
+export function botHustlePick(
+  cells: HustleCell[],
+  colour: HustleColour,
+  level: PlayLevel = "normal",
+  random: () => number = Math.random
+): number | null {
+  const open = hustleOpenSquares(cells);
+  if (!open.length) return null;
+  if (level === "easy") return pick(open, random) ?? open[0];
+
+  const win = hustleWinningSquare(cells, colour);
+  if (win !== null) return win;
+
+  /* Every level above easy stops a line that is about to be completed. */
+  const block = hustleWinningSquare(cells, hustleOther(colour));
+  if (block !== null) return block;
+
+  if (level === "normal") {
+    if (open.includes(4)) return 4;
+    const corners = [0, 2, 6, 8].filter((square) => open.includes(square));
+    return pick(corners, random) ?? pick(open, random) ?? open[0];
+  }
+
+  const other = hustleOther(colour);
+  let best: number[] = [];
+  let bestValue = -Infinity;
+
+  for (const square of open) {
+    const mine = hustleSquareValue(cells, square, colour);
+    const theirs = hustleSquareValue(cells, square, other);
+    /* A block is worth more than a quiet build. The centre joins four lines. */
+    const centre = square === 4 ? 1 : 0;
+    const value = mine * 2 - theirs + centre;
+    if (value > bestValue) {
+      bestValue = value;
+      best = [square];
+    } else if (value === bestValue) {
+      best.push(square);
+    }
+  }
+
+  if (!best.length) return open[0];
+  return pick(best, random) ?? best[0];
+}
+
+/**
+ * The answer the computer gives. It knows the right option, but a weaker level
+ * picks it less often than a stronger one. A wrong pick is always a real option.
+ */
+export function botHustleAnswer(
+  questionId: string,
+  level: PlayLevel = "normal",
+  random: () => number = Math.random
+): number | null {
+  const question = hustleQuestion(questionId);
+  if (!question) return null;
+
+  const rate = level === "easy" ? 0.45 : level === "hard" ? 0.9 : 0.7;
+  if (random() < rate) return question.answer;
+
+  const wrong = question.options.map((_, index) => index).filter((index) => index !== question.answer);
+  if (!wrong.length) return question.answer;
+  return pick(wrong, random) ?? wrong[0];
 }

@@ -42,6 +42,9 @@ export async function POST(request: Request) {
 
   const drawn = body.drawn === true;
   const won = body.won === true && !drawn;
+  /* 2048 sends its score and its highest tile. The other games leave them out. */
+  const score = body.score === undefined ? null : Math.floor(Number(body.score));
+  const tile = body.tile === undefined ? null : Math.floor(Number(body.tile));
   const moves = Math.floor(Number(body.moves));
   const timeMs = Math.floor(Number(body.timeMs));
   const seed = Math.floor(Number(body.seed));
@@ -52,6 +55,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "The level is not valid." }, { status: 400 });
   }
 
+  if (score !== null && (!Number.isFinite(score) || score < 0 || score > 10_000_000)) {
+    return NextResponse.json({ error: "The score is not valid." }, { status: 400 });
+  }
+  if (
+    tile !== null &&
+    (!Number.isFinite(tile) || tile < 2 || tile > 1 << 21 || (tile & (tile - 1)) !== 0)
+  ) {
+    return NextResponse.json({ error: "The tile is not valid." }, { status: 400 });
+  }
   if (!Number.isFinite(moves) || moves < 0 || moves > 100_000) {
     return NextResponse.json({ error: "The move count is not valid." }, { status: 400 });
   }
@@ -63,7 +75,17 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await recordGame(session, { game, won, drawn, moves, timeMs, seed, level });
+    const result = await recordGame(session, {
+      game,
+      won,
+      drawn,
+      moves,
+      timeMs,
+      seed,
+      level,
+      score: score ?? undefined,
+      tile: tile ?? undefined,
+    });
     return NextResponse.json({ record: result.record, newBadges: result.newBadges });
   } catch (cause) {
     console.error("[games] result failed", cause);
