@@ -14,6 +14,7 @@ import type { BattleView } from "@/lib/battleship/engine";
 import type { ConnectState } from "@/lib/connect4/engine";
 import type { HustleState } from "@/lib/hustle/engine";
 import { characterById } from "@/lib/characters";
+import WinCelebration from "@/components/tools/WinCelebration";
 
 type Room = {
   code: string;
@@ -59,6 +60,9 @@ export default function PlayRoom({ code }: { code: string }) {
   const [sending, setSending] = useState(false);
   const [copied, setCopied] = useState<"link" | "code" | null>(null);
   const [askResign, setAskResign] = useState(false);
+  const [celebrate, setCelebrate] = useState(false);
+  /** The finished state at the last poll, so the panel shows only on the change. */
+  const wasFinished = useRef<boolean | null>(null);
   const chatEnd = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -89,6 +93,18 @@ export default function PlayRoom({ code }: { code: string }) {
     const end = chatEnd.current;
     if (end) end.scrollTop = end.scrollHeight;
   }, [room?.chat.length]);
+
+  /* A win pops the panel once, when the game ends in front of the player. */
+  useEffect(() => {
+    if (!room) return;
+    const finished = room.status === "finished";
+    const before = wasFinished.current;
+    wasFinished.current = finished;
+    if (before !== false || !finished) return;
+    if (!room.you || room.winnerColour !== room.you) return;
+    if (/\bdraw\b/i.test(room.result ?? "")) return;
+    setCelebrate(true);
+  }, [room]);
 
   async function move(next: { from: number; to: number; promotion?: string }) {
     if (busy) return;
@@ -666,6 +682,19 @@ export default function PlayRoom({ code }: { code: string }) {
         </form>
       </div>
       )}
+
+      <WinCelebration
+        open={celebrate}
+        title="You win!"
+        detail={room.result || "The game is yours."}
+        streak={0}
+        playAgainLabel={room.bot ? "Play again" : "Rematch"}
+        onPlayAgain={() => {
+          setCelebrate(false);
+          void post("rematch");
+        }}
+        onClose={() => setCelebrate(false)}
+      />
     </div>
   );
 }

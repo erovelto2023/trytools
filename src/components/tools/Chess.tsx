@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Clock, Plus, RefreshCw, Undo2, Users } from "lucide-react";
 import { formatTime } from "@/lib/solitaire/format";
 import { announceBadges } from "@/lib/badges-client";
+import WinCelebration from "./WinCelebration";
 import {
   PROMOTION_PIECES,
   applyMove,
@@ -144,12 +145,17 @@ export function Chess() {
   const [draftPlayer, setDraftPlayer] = useState<Colour>("w");
   const [draftLevel, setDraftLevel] = useState<Level>(2);
   const [now, setNow] = useState(() => Date.now());
+  const [celebrate, setCelebrate] = useState(false);
+  /** The endedAt of the game ending whose panel the player has already seen. */
+  const celebrated = useRef<number | null>(null);
 
   useEffect(() => {
     const saved = readSave();
     setGame(saved ?? freshGame("w", 2));
     setDraftPlayer(saved?.player ?? "w");
     setDraftLevel(saved?.level ?? 2);
+    /* A game that was won before a reload does not pop the panel again. */
+    if (saved?.won) celebrated.current = saved.endedAt;
   }, []);
 
   useEffect(() => {
@@ -238,6 +244,14 @@ export function Chess() {
       });
   }, [game]);
 
+  /* A win pops the panel once, when it just happened. */
+  useEffect(() => {
+    if (!game || game.won !== true || game.endedAt === null) return;
+    if (celebrated.current === game.endedAt) return;
+    celebrated.current = game.endedAt;
+    setCelebrate(true);
+  }, [game]);
+
   const targets = useMemo(() => {
     if (!state || selected === null) return [];
     return legalMoves(state).filter((move) => move.from === selected);
@@ -319,6 +333,7 @@ export function Chess() {
     setSelected(null);
     setPending(null);
     setPanel(false);
+    setCelebrate(false);
   }
 
   function undo() {
@@ -612,6 +627,16 @@ export function Chess() {
           </div>
         )}
       </div>
+
+      <WinCelebration
+        open={celebrate}
+        title="You win!"
+        detail={`${game.result ?? "You won."} ${moveCount} ${moveCount === 1 ? "move" : "moves"} in ${formatTime(elapsed)}.`}
+        streak={0}
+        playAgainLabel="New game"
+        onPlayAgain={() => startNew(game.player, game.level)}
+        onClose={() => setCelebrate(false)}
+      />
     </div>
   );
 }

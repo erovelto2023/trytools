@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * The shared win moment for the card games: a short confetti fall and a panel
- * with the result. It shows once, when a deal turns from open to won, and the
- * player can close it to see the board or start the next deal.
+ * The shared win moment for the games: a short confetti fall and a panel with
+ * the result. It shows once, when a game turns from open to won, and the player
+ * can close it to see the board or start the next game.
  */
 
 import { useEffect, useRef, type CSSProperties } from "react";
@@ -33,6 +33,8 @@ export function WinCelebration({
   title,
   detail,
   streak,
+  playAgainLabel = "Play again",
+  closeLabel = "Look at the board",
   onPlayAgain,
   onClose,
 }: {
@@ -44,6 +46,10 @@ export function WinCelebration({
   detail: string;
   /** Wins in a row. Shown when it is more than one. */
   streak: number;
+  /** The first button, such as "Play again" or "Rematch". */
+  playAgainLabel?: string;
+  /** The second button, which closes the panel. */
+  closeLabel?: string;
   onPlayAgain: () => void;
   onClose: () => void;
 }) {
@@ -120,10 +126,10 @@ export function WinCelebration({
 
         <div className="mt-6 flex flex-col gap-2">
           <button type="button" onClick={onPlayAgain} className="btn-primary" autoFocus>
-            Play again
+            {playAgainLabel}
           </button>
           <button type="button" onClick={onClose} className="btn-ghost">
-            Look at the board
+            {closeLabel}
           </button>
         </div>
       </div>

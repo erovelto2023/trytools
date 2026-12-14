@@ -11,6 +11,7 @@ import {
   type GameState,
 } from "@/lib/game2048/engine";
 import { loadGame, storeGame } from "@/lib/solitaire/save";
+import WinCelebration from "./WinCelebration";
 
 const GAME_KEY = "tt-2048-game-v1";
 const BEST_KEY = "tt-2048-best-v1";
@@ -87,11 +88,16 @@ export function Game2048() {
   const touch = useRef<{ x: number; y: number } | null>(null);
   /** The startedAt of the last board sent to the account, so it is sent once. */
   const reported = useRef<number | null>(null);
+  const [celebrate, setCelebrate] = useState(false);
+  /** The startedAt of the board whose 2048 moment the player has already seen. */
+  const celebrated = useRef<number | null>(null);
 
   useEffect(() => {
     const saved = loadGame(GAME_KEY, parseGame);
     setGame(saved ?? newGame());
     setBest(readBest());
+    /* A board that was won before a reload does not pop the panel again. */
+    if (saved?.won) celebrated.current = saved.startedAt;
   }, []);
 
   useEffect(() => {
@@ -112,6 +118,14 @@ export function Game2048() {
     if (reported.current === game.startedAt) return;
     reported.current = game.startedAt;
     postResult(game);
+  }, [game]);
+
+  /* A new 2048 tile pops the win panel once. The game goes on behind it. */
+  useEffect(() => {
+    if (!game || !game.won || game.wonSeen) return;
+    if (celebrated.current === game.startedAt) return;
+    celebrated.current = game.startedAt;
+    setCelebrate(true);
   }, [game]);
 
   const play = useCallback(
@@ -170,6 +184,7 @@ export function Game2048() {
     }
     setGame(newGame());
     setHistory([]);
+    setCelebrate(false);
     setMessage("New game. Two tiles are on the board.");
   }
 
@@ -351,6 +366,16 @@ export function Game2048() {
           {message}
         </p>
       </div>
+
+      <WinCelebration
+        open={celebrate}
+        title="You made 2048!"
+        detail={`Score ${game.score} · ${game.moves} ${game.moves === 1 ? "move" : "moves"} · best tile ${maxTile(game.grid)}`}
+        streak={0}
+        playAgainLabel="New game"
+        onPlayAgain={startNew}
+        onClose={() => setCelebrate(false)}
+      />
     </div>
   );
 }
