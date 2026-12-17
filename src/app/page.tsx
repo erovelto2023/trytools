@@ -7,7 +7,6 @@ import ToolCard from "@/components/ToolCard";
 import ToolLetterNav from "@/components/ToolLetterNav";
 import PostCard from "@/components/PostCard";
 import RecentlyUsedTools from "@/components/RecentlyUsedTools";
-import { ToolIcon } from "@/components/ToolIcon";
 import { categories, popularTools, suggestedTools, tools } from "@/lib/tools";
 import { letterCounts } from "@/lib/tool-letter";
 import { getPublishedPosts } from "@/lib/blog";
@@ -230,6 +229,27 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {posts.length > 0 && (
+        <section className="mx-auto max-w-6xl px-5 pb-14 sm:px-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">From the blog</p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
+                Guides, tips and tool notes
+              </h2>
+            </div>
+            <Link href="/blog" className="btn-secondary">
+              Read the blog <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <div className="mt-7 grid gap-4 md:grid-cols-3">
+            {posts.map((post) => (
+              <PostCard key={post.id} post={post} />
+            ))}
+          </div>
+        </section>
+      )}
+
       <section id="categories" className="border-y border-slate-100 bg-slate-50/60">
         <div className="mx-auto max-w-6xl px-5 py-14 sm:px-6">
           <div className="max-w-xl">
@@ -250,29 +270,37 @@ export default async function HomePage() {
                 <Link
                   key={category.slug}
                   href={`/categories/${category.slug}`}
-                  className="group rounded-2xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lg hover:shadow-brand-900/5"
+                  className="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lg hover:shadow-brand-900/5"
                 >
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-slate-900 text-white transition group-hover:bg-brand-600">
-                    <ToolIcon name={category.icon} />
-                  </span>
-                  <h3 className="mt-4 text-[15px] font-semibold text-slate-900">{category.name}</h3>
-                  <p className="mt-1 text-[12px] leading-5 text-slate-500">{category.description}</p>
-                  <p className="mt-3 text-[11px] font-medium text-brand-600">
-                    {count} {count === 1 ? "tool" : "tools"}
-                  </p>
+                  <div className="relative aspect-[3/2] overflow-hidden bg-slate-100">
+                    <Image
+                      src={category.image}
+                      alt=""
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      className="object-cover transition duration-300 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="p-5">
+                    <h3 className="text-[15px] font-semibold text-slate-900">{category.name}</h3>
+                    <p className="mt-1 text-[12px] leading-5 text-slate-500">{category.description}</p>
+                    <p className="mt-3 text-[11px] font-medium text-brand-600">
+                      {count} {count === 1 ? "tool" : "tools"}
+                    </p>
+                  </div>
                 </Link>
               );
             })}
 
             <Link
               href="/tools"
-              className="group flex flex-col justify-between rounded-2xl border border-dashed border-slate-300 bg-white/60 p-5 transition hover:border-brand-300 hover:bg-white"
+              className="group flex flex-col overflow-hidden rounded-2xl border border-dashed border-slate-300 bg-white/60 transition hover:border-brand-300 hover:bg-white"
             >
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-brand-600">
-                <ArrowRight className="h-5 w-5" />
-              </span>
-              <div>
-                <h3 className="mt-4 text-[15px] font-semibold text-slate-900">See everything</h3>
+              <div className="grid aspect-[3/2] place-items-center bg-linear-to-br from-brand-50 to-violet-100 text-brand-600">
+                <ArrowRight className="h-8 w-8 transition group-hover:translate-x-1" aria-hidden="true" />
+              </div>
+              <div className="p-5">
+                <h3 className="text-[15px] font-semibold text-slate-900">See everything</h3>
                 <p className="mt-1 text-[12px] leading-5 text-slate-500">
                   All {tools.length} tools in one searchable list.
                 </p>
@@ -312,28 +340,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {posts.length > 0 && (
-        <section className="mx-auto max-w-6xl px-5 pb-16 sm:px-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">From the blog</p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
-                Guides, tips and tool notes
-              </h2>
-            </div>
-            <Link href="/blog" className="btn-secondary">
-              Read the blog <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-          <div className="mt-7 grid gap-4 md:grid-cols-3">
-            {posts.map((post) => (
-              <PostCard key={post.id} post={post} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="mx-auto max-w-6xl px-5 pb-8 sm:px-6">
+      <section className="mx-auto max-w-6xl px-5 py-8 pb-16 sm:px-6">
         <div className="relative overflow-hidden rounded-3xl bg-slate-900 px-8 py-12 sm:px-12">
           <div className="pointer-events-none absolute -top-24 -right-16 h-72 w-72 rounded-full bg-brand-500/30 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 -left-10 h-64 w-64 rounded-full bg-violet-500/20 blur-3xl" />

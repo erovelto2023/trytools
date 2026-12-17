@@ -56,54 +56,62 @@ export type Tool = {
   popular?: boolean;
 };
 
-export const categories: { name: ToolCategory; slug: string; description: string; icon: string }[] = [
+export const categories: { name: ToolCategory; slug: string; description: string; icon: string; image: string }[] = [
   {
     name: "Text",
     slug: "text",
     description: "Count, clean, transform, read aloud and generate text in a click.",
     icon: "Type",
+    image: "/categories/text.webp",
   },
   {
     name: "Developer",
     slug: "developer",
     description: "Format, encode, hash and convert the data you work with every day.",
     icon: "Braces",
+    image: "/categories/developer.webp",
   },
   {
     name: "Converters",
     slug: "converters",
     description: "Colors, timestamps, units, images and PDFs, converted instantly.",
     icon: "Repeat",
+    image: "/categories/converters.webp",
   },
   {
     name: "Calculators",
     slug: "calculators",
     description: "Quick answers for everyday numbers, spending and eating-habit checks.",
     icon: "Calculator",
+    image: "/categories/calculators.webp",
   },
   {
     name: "Images",
     slug: "images",
     description: "Compress, resize and convert images without uploading.",
     icon: "Image",
+    image: "/categories/images.webp",
   },
   {
     name: "Security",
     slug: "security",
     description: "Generate strong passwords and check how safe they are.",
     icon: "ShieldCheck",
+    image: "/categories/security.webp",
   },
   {
     name: "Generators",
     slug: "generators",
     description: "QR codes, PDFs, invoices, slides, posters, worksheets and printable eating-habit resources.",
     icon: "Wand2",
+    image: "/categories/generators.webp",
   },
   {
     name: "Games",
     slug: "games",
     description: "Card games, chess, board games, a daily word round and a studio for building your own adventure.",
     icon: "Gamepad2",
+    image: "/categories/games.webp",
   },
   {
     name: "Puzzles",
@@ -111,24 +119,28 @@ export const categories: { name: ToolCategory; slug: string; description: string
     description:
       "Printable word, number, logic, visual, brain-teaser, mystery and adventure puzzle makers, with answer keys and book builders.",
     icon: "Puzzle",
+    image: "/categories/puzzles.webp",
   },
   {
     name: "Cards",
     slug: "cards",
     description: "Printable trading and playing cards, oracle and affirmation cards, study cards, party cards and recipe cards.",
     icon: "Shapes",
+    image: "/categories/cards.webp",
   },
   {
     name: "Boards",
     slug: "boards",
     description: "Printable bingo, classic, race, adventure, strategy, trivia and habit tracker boards.",
     icon: "LayoutGrid",
+    image: "/categories/boards.webp",
   },
   {
     name: "Marketing",
     slug: "marketing",
     description: "Plan AI campaigns and books, and research YouTube with live data.",
     icon: "Megaphone",
+    image: "/categories/marketing.webp",
   },
   {
     name: "Planner",
@@ -136,6 +148,7 @@ export const categories: { name: ToolCategory; slug: string; description: string
     description:
       "Plan eating habits for adults, kids, pregnancy and sport, plus a wedding workspace, moon ritual, sabbat calendar, grimoire, herb and incense notebook, tarot reflection journal, ritual builder and altar supply inventory.",
     icon: "HeartPulse",
+    image: "/categories/planner.webp",
   },
 ];
 

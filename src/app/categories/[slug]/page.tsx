@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -9,7 +10,6 @@ import GameGroupSections from "@/components/GameGroupSections";
 import ToolCard from "@/components/ToolCard";
 import Pagination from "@/components/Pagination";
 import { pageCountFor, pageFromParam } from "@/lib/pagination";
-import { ToolIcon } from "@/components/ToolIcon";
 import { categories, getCategoryBySlug, tools } from "@/lib/tools";
 import { accessFor, getToolAccessMap } from "@/lib/tool-access";
 
@@ -71,10 +71,16 @@ export default async function CategoryPage({
         <ArrowLeft className="h-3.5 w-3.5" /> All tools
       </Link>
 
-      <div className="mt-6 flex items-start gap-4">
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-brand-500 to-violet-600 text-white shadow-lg shadow-brand-500/20">
-          <ToolIcon name={category.icon} className="h-6 w-6" />
-        </span>
+      <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
+        <Image
+          src={category.image}
+          alt=""
+          width={320}
+          height={213}
+          priority
+          sizes="176px"
+          className="h-auto w-full max-w-44 shrink-0 rounded-2xl object-cover shadow-sm ring-1 ring-slate-200"
+        />
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-slate-900">{category.name} tools</h1>
           <p className="mt-1.5 max-w-xl text-[15px] leading-7 text-slate-600">{category.description}</p>
