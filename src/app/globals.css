@@ -386,6 +386,12 @@
     @apply mt-8 text-xl font-semibold tracking-tight text-slate-900;
   }
 
+  /* Anchor links from the table of contents stop below the sticky header. */
+  .article h2,
+  .article h3 {
+    scroll-margin-top: 5.5rem;
+  }
+
   .article p {
     @apply text-slate-700;
   }
@@ -487,6 +493,94 @@
     display: none;
   }
   .tt-win-panel {
+    animation: none;
+  }
+}
+
+/* Print: show only the post, on white, without sidebars or cards. */
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+  }
+  .article {
+    font-size: 11pt;
+    line-height: 1.6;
+    color: #111827 !important;
+  }
+  .article a {
+    color: #111827 !important;
+    text-decoration: underline;
+  }
+  .article a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 9pt;
+    word-break: break-all;
+  }
+  .article h2,
+  .article h3 {
+    break-after: avoid;
+  }
+  .article img,
+  .article pre,
+  .article table,
+  .article blockquote {
+    break-inside: avoid;
+  }
+  .article details {
+    break-inside: avoid;
+  }
+  aside {
+    display: none !important;
+  }
+}
+
+/* Slide transitions in the full screen presenter. */
+@keyframes tt-slide-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tt-slide-push {
+  from {
+    opacity: 0.4;
+    transform: translateX(7%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tt-slide-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.tt-slide-fade {
+  animation: tt-slide-fade 320ms ease-out both;
+}
+
+.tt-slide-push {
+  animation: tt-slide-push 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.tt-slide-wipe {
+  animation: tt-slide-wipe 360ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-slide-fade,
+  .tt-slide-push,
+  .tt-slide-wipe {
     animation: none;
   }
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowUpRight, Clock } from "lucide-react";
+import { ArrowUpRight, Clock, Lock } from "lucide-react";
 import type { PostSummary } from "@/lib/blog";
+import { lockLabel } from "@/lib/blog-query";
 
 const gradients = [
   "from-indigo-500 via-violet-500 to-fuchsia-500",
@@ -45,15 +46,22 @@ export default function PostCard({ post, large = false }: { post: PostSummary; l
             </div>
           </div>
         )}
+        {post.membersOnly && (
+          <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-slate-900/85 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+            <Lock className="h-3 w-3" aria-hidden="true" /> {lockLabel(post)}
+          </span>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-center gap-2 text-[11px] font-medium text-slate-500">
-          {post.tags[0] && (
-            <span className="rounded-full bg-brand-50 px-2 py-0.5 text-brand-700">{post.tags[0]}</span>
-          )}
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-500">
+          {post.tags.slice(0, 2).map((tag) => (
+            <span key={tag} className="rounded-full bg-brand-50 px-2 py-0.5 text-brand-700">
+              {tag}
+            </span>
+          ))}
           <span className="flex items-center gap-1">
-            <Clock className="h-3 w-3" /> {date}
+            <Clock className="h-3 w-3" aria-hidden="true" /> {date}
           </span>
         </div>
 

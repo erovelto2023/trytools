@@ -5,10 +5,13 @@ import { ArrowRight, ChevronRight, Info, Lock, Sparkles, Tag, Zap } from "lucide
 import ToolRunner from "@/components/tools/ToolRunner";
 import ExportGuard from "@/components/tools/ExportGuard";
 import ToolCard from "@/components/ToolCard";
+import PostCard from "@/components/PostCard";
 import FloatingAd from "@/components/FloatingAd";
 import ToolFavorite from "@/components/ToolFavorite";
 import { ToolIcon } from "@/components/ToolIcon";
 import { categorySlug, getTool, relatedTools } from "@/lib/tools";
+import { getPostsForTool } from "@/lib/blog";
+import { isHabitToolSlug } from "@/lib/habits/tool-slugs";
 import { redirectForTool, redirectPath } from "@/lib/tool-redirects";
 import { getFloatingAffiliates } from "@/lib/affiliates";
 import { getFloatingAdvertisements } from "@/lib/ads";
@@ -51,9 +54,10 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
   if (!tool) notFound();
 
   const related = relatedTools(tool);
-  const [affiliates, advertisements] = await Promise.all([
+  const [affiliates, advertisements, guides] = await Promise.all([
     getFloatingAffiliates(),
     getFloatingAdvertisements(),
+    getPostsForTool(tool.slug, 3),
   ]);
 
   const viewer = await getCurrentUserRecord();
@@ -260,6 +264,48 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
             </Link>
           </div>
         </section>
+
+        {isHabitToolSlug(tool.slug) && (
+          <Link
+            href="/habits"
+            className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 px-5 py-4 transition hover:border-brand-200 hover:bg-white"
+          >
+            <span>
+              <span className="block text-[13px] font-semibold text-slate-900">
+                All eating-habit tools
+              </span>
+              <span className="mt-0.5 block text-[12px] text-slate-500">
+                Quizzes, planners, trackers and printables in one place.
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand-600">
+              Open the habit hub <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+          </Link>
+        )}
+
+        {guides.length > 0 && (
+          <section className="mt-12">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className={`text-[11px] font-semibold tracking-wider uppercase ${style.text}`}>
+                  From the blog
+                </p>
+                <h2 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
+                  Guides that use this tool
+                </h2>
+              </div>
+              <Link href="/blog" className="btn-secondary">
+                Read the blog <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="mt-5 grid gap-4 sm:grid-cols-3">
+              {guides.map((post) => (
+                <PostCard key={post.id} post={post} />
+              ))}
+            </div>
+          </section>
+        )}
 
         {related.length > 0 && (
           <section className="mt-12">

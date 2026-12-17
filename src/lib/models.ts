@@ -1,6 +1,8 @@
 import { Schema, model, models, type Model } from "mongoose";
 import { PLAN_IDS, type PlanId, type PlanStatus } from "./plans";
 import type { AdPlacement } from "./ad-constants";
+import type { PostLayout } from "./blog-query";
+import type { PostEngagement } from "./engagement";
 
 export type UserRole = "user" | "admin";
 
@@ -18,6 +20,8 @@ export type UserDoc = {
   lastLoginAt: Date | null;
   notes: string;
   favorites: string[];
+  /** Blog post slugs the member saved for later. */
+  savedPosts: string[];
   /** Profile photo as a small data URL, or an https address. */
   avatar: string;
   /** The character this member plays as, from the studio cast. */
@@ -63,6 +67,7 @@ const UserSchema = new Schema<UserDoc>(
     lastLoginAt: { type: Date, default: null },
     notes: { type: String, default: "", maxlength: 1000 },
     favorites: { type: [String], default: [] },
+    savedPosts: { type: [String], default: [] },
     avatar: { type: String, default: "", maxlength: 300000 },
     characterId: { type: String, default: "", maxlength: 40 },
     cardBack: { type: String, default: "", maxlength: 400000 },
@@ -95,6 +100,38 @@ export type PostDoc = {
   author: string;
   tags: string[];
   published: boolean;
+  membersOnly: boolean;
+  /** Cheapest plan that can read a members-only post: free, pro or premium. */
+  minPlan: "free" | "pro" | "premium";
+  previewParagraphs: number;
+  /** When set, a published post goes live at this time. */
+  scheduledAt: Date | null;
+  /** Secret token for the private draft preview link. */
+  previewToken: string;
+  /** Tools linked to this post. Shown on the post and on the tool pages. */
+  toolSlugs: string[];
+  /** Page design for this post: classic, feature, guide, review, advertorial or brief. */
+  layout: PostLayout;
+  /** Sponsor or partner name for the Advertorial top strip. */
+  sponsor: string;
+  /** YouTube, Vimeo or direct video file link shown in the post. */
+  videoUrl: string;
+  /** Polls, ratings, surveys and quizzes for this post. */
+  engagements: PostEngagement[];
+  /** Short points shown under the post title. */
+  keyPoints: string[];
+  /** Common questions and answers shown near the end of the post. */
+  faqs: { question: string; answer: string }[];
+  /** Series name for posts that belong together. */
+  series: string;
+  /** Part number in the series, starting at 1. */
+  seriesOrder: number;
+  /** Slugs of posts the admin connected to this one. Links work both ways. */
+  connectedSlugs: string[];
+  /** Short author bio shown in the author box. */
+  authorBio: string;
+  /** When the new-post email was last sent to the email list. */
+  lastEmailedAt: Date | null;
   affiliateId: string | null;
   views: number;
   createdAt: Date;
@@ -111,6 +148,27 @@ const PostSchema = new Schema<PostDoc>(
     author: { type: String, default: "TryTools Team" },
     tags: { type: [String], default: [] },
     published: { type: Boolean, default: false, index: true },
+    membersOnly: { type: Boolean, default: false },
+    minPlan: { type: String, enum: PLAN_IDS, default: "free" },
+    previewParagraphs: { type: Number, default: 2, min: 0, max: 12 },
+    scheduledAt: { type: Date, default: null },
+    previewToken: { type: String, default: "", index: true },
+    toolSlugs: { type: [String], default: [] },
+    layout: {
+      type: String,
+      enum: ["classic", "feature", "guide", "review", "advertorial", "brief"],
+      default: "classic",
+    },
+    sponsor: { type: String, default: "", maxlength: 80 },
+    videoUrl: { type: String, default: "", maxlength: 600 },
+    engagements: { type: Schema.Types.Mixed, default: () => [] },
+    keyPoints: { type: [String], default: [] },
+    faqs: { type: Schema.Types.Mixed, default: () => [] },
+    series: { type: String, default: "", maxlength: 120 },
+    seriesOrder: { type: Number, default: 0, min: 0, max: 999 },
+    connectedSlugs: { type: [String], default: [] },
+    authorBio: { type: String, default: "", maxlength: 400 },
+    lastEmailedAt: { type: Date, default: null },
     affiliateId: { type: String, default: null },
     views: { type: Number, default: 0 },
   },
@@ -556,6 +614,142 @@ export const ToolRequest: Model<ToolRequestDoc> =
 
 export const Post: Model<PostDoc> =
   (models.Post as Model<PostDoc>) || model<PostDoc>("Post", PostSchema);
+
+export type PostStatDoc = {
+  slug: string;
+  /** UTC day, YYYY-MM-DD. */
+  day: string;
+  /** Full reads: the reader could see the whole post. */
+  reads: number;
+  signedInReads: number;
+  /** Views of a locked post by a reader who could not open it. */
+  lockedViews: number;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const PostStatSchema = new Schema<PostStatDoc>(
+  {
+    slug: { type: String, required: true, maxlength: 120 },
+    day: { type: String, required: true, maxlength: 10 },
+    reads: { type: Number, default: 0, min: 0 },
+    signedInReads: { type: Number, default: 0, min: 0 },
+    lockedViews: { type: Number, default: 0, min: 0 },
+  },
+  { timestamps: true }
+);
+
+PostStatSchema.index({ slug: 1, day: 1 }, { unique: true });
+PostStatSchema.index({ day: 1 });
+
+export const PostStat: Model<PostStatDoc> =
+  (models.PostStat as Model<PostStatDoc>) || model<PostStatDoc>("PostStat", PostStatSchema);
+
+export type SubscriberDoc = {
+  email: string;
+  status: "subscribed" | "unsubscribed";
+  /** Secret token for the unsubscribe link. */
+  token: string;
+  source: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const SubscriberSchema = new Schema<SubscriberDoc>(
+  {
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true, maxlength: 254 },
+    status: { type: String, enum: ["subscribed", "unsubscribed"], default: "subscribed", index: true },
+    token: { type: String, required: true, maxlength: 80 },
+    source: { type: String, default: "blog", maxlength: 60 },
+  },
+  { timestamps: true }
+);
+
+export const Subscriber: Model<SubscriberDoc> =
+  (models.Subscriber as Model<SubscriberDoc>) ||
+  model<SubscriberDoc>("Subscriber", SubscriberSchema);
+
+export type EngagementResponseDoc = {
+  postSlug: string;
+  engagementId: string;
+  kind: string;
+  /** "user:<id>" for members, or "anon:<token>" for guests. */
+  voter: string;
+  answers: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const EngagementResponseSchema = new Schema<EngagementResponseDoc>(
+  {
+    postSlug: { type: String, required: true, maxlength: 120, index: true },
+    engagementId: { type: String, required: true, maxlength: 64 },
+    kind: { type: String, default: "poll", maxlength: 20 },
+    voter: { type: String, required: true, maxlength: 80 },
+    answers: { type: Schema.Types.Mixed, default: [] },
+  },
+  { timestamps: true }
+);
+
+EngagementResponseSchema.index({ engagementId: 1, voter: 1 }, { unique: true });
+
+export const EngagementResponse: Model<EngagementResponseDoc> =
+  (models.EngagementResponse as Model<EngagementResponseDoc>) ||
+  model<EngagementResponseDoc>("EngagementResponse", EngagementResponseSchema);
+
+export type PostHelpfulDoc = {
+  slug: string;
+  /** "user:<id>" for members, or "anon:<token>" for guests. */
+  voter: string;
+  helpful: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const PostHelpfulSchema = new Schema<PostHelpfulDoc>(
+  {
+    slug: { type: String, required: true, maxlength: 120, index: true },
+    voter: { type: String, required: true, maxlength: 80 },
+    helpful: { type: Boolean, required: true },
+  },
+  { timestamps: true }
+);
+
+PostHelpfulSchema.index({ slug: 1, voter: 1 }, { unique: true });
+
+export const PostHelpful: Model<PostHelpfulDoc> =
+  (models.PostHelpful as Model<PostHelpfulDoc>) ||
+  model<PostHelpfulDoc>("PostHelpful", PostHelpfulSchema);
+
+export type CommentStatus = "pending" | "approved" | "rejected";
+
+export type CommentDoc = {
+  postSlug: string;
+  userId: string;
+  name: string;
+  email: string;
+  body: string;
+  status: CommentStatus;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const CommentSchema = new Schema<CommentDoc>(
+  {
+    postSlug: { type: String, required: true, maxlength: 120, index: true },
+    userId: { type: String, default: "", maxlength: 60 },
+    name: { type: String, required: true, maxlength: 80 },
+    email: { type: String, default: "", lowercase: true, maxlength: 200 },
+    body: { type: String, required: true, maxlength: 2000 },
+    status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending", index: true },
+  },
+  { timestamps: true }
+);
+
+CommentSchema.index({ postSlug: 1, status: 1, createdAt: -1 });
+
+export const Comment: Model<CommentDoc> =
+  (models.Comment as Model<CommentDoc>) || model<CommentDoc>("Comment", CommentSchema);
 
 export const Affiliate: Model<AffiliateDoc> =
   (models.Affiliate as Model<AffiliateDoc>) || model<AffiliateDoc>("Affiliate", AffiliateSchema);

@@ -116,7 +116,7 @@ export default function Header({ user, toolCount }: { user: SessionUser | null; 
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl print:hidden">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-5 sm:px-6">
           <Logo />
 

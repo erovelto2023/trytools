@@ -29,6 +29,12 @@ const exists = async (location) => {
   }
 };
 
+/* The PDF to Images tool loads this worker from the site root. */
+const pdfWorker = path.join(root, "node_modules", "pdfjs-dist", "build", "pdf.worker.min.mjs");
+if (await exists(pdfWorker)) {
+  await cp(pdfWorker, path.join(root, "public", "pdf.worker.min.mjs"), { force: true });
+}
+
 if (!(await exists(path.join(app, "node_modules")))) {
   console.log("[studio] installing Quest Forge dependencies");
   const install = spawnSync(npm, ["ci", "--prefix", prefix], { stdio: "inherit", shell });

@@ -30,9 +30,60 @@ function inline(text: string): string {
   return out;
 }
 
+function plainHeading(text: string): string {
+  return text
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/[*_`~]/g, "")
+    .trim();
+}
+
+/** A stable id for a heading. Repeated headings get -2, -3 and so on. */
+function headingId(text: string, used: Map<string, number>): string {
+  const base =
+    plainHeading(text)
+      .toLowerCase()
+      .replace(/['"]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "section";
+  const count = (used.get(base) ?? 0) + 1;
+  used.set(base, count);
+  return count === 1 ? base : `${base}-${count}`;
+}
+
+export type Heading = { id: string; text: string; level: 2 | 3 };
+
+/**
+ * The level-two and level-three headings of a post, with the same ids that
+ * renderMarkdown gives them. Headings inside code blocks are skipped.
+ */
+export function extractHeadings(markdown: string): Heading[] {
+  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  const used = new Map<string, number>();
+  const headings: Heading[] = [];
+  let inCode = false;
+
+  for (const line of lines) {
+    if (/^```(\w*)\s*$/.test(line)) {
+      inCode = !inCode;
+      continue;
+    }
+    if (inCode) continue;
+    const match = line.match(/^(#{1,6})\s+(.*)$/);
+    if (!match) continue;
+    const text = match[2].replace(/^#+\s*/, "").trim();
+    const id = headingId(text, used);
+    const depth = match[1].length;
+    if (depth === 2 || depth === 3) headings.push({ id, text: plainHeading(text), level: depth });
+  }
+
+  return headings;
+}
+
 export function renderMarkdown(markdown: string): string {
   const lines = escapeHtml(markdown.replace(/\r\n/g, "\n")).split("\n");
   const html: string[] = [];
+  const usedHeadings = new Map<string, number>();
 
   let paragraph: string[] = [];
   let listType: "ul" | "ol" | null = null;
@@ -92,7 +143,8 @@ export function renderMarkdown(markdown: string): string {
       flushParagraph();
       closeList();
       const level = Math.min(heading[1].length + 1, 6);
-      html.push(`<h${level}>${inline(heading[2].replace(/^#+\s*/, ""))}</h${level}>`);
+      const text = heading[2].replace(/^#+\s*/, "");
+      html.push(`<h${level} id="${headingId(text, usedHeadings)}">${inline(text)}</h${level}>`);
       continue;
     }
 

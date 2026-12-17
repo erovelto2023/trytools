@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { WORD_LAB_TOOLS } from "@/lib/wordlab/catalog";
 import { CARD_TOOLS } from "@/lib/cards/catalog";
 import { BOARD_TOOLS } from "@/lib/boards/catalog";
+import AuthorBook, { AUTHOR_BOOK_SLUGS } from "./AuthorBook";
 
 /** Shown while a tool's code downloads. */
 function ToolLoading() {
@@ -38,6 +39,8 @@ const registry: Record<string, ComponentType> = {
     import("./Converters").then((m) => ({ default: m.TimestampConverter }))
   ),
   "unit-converter": lazyTool(() => import("./Converters").then((m) => ({ default: m.UnitConverter }))),
+  "images-to-pdf": lazyTool(() => import("./ImagesToPdf")),
+  "pdf-to-images": lazyTool(() => import("./PdfToImages")),
   "percentage-calculator": lazyTool(() =>
     import("./Calculators").then((m) => ({ default: m.PercentageCalculator }))
   ),
@@ -49,6 +52,24 @@ const registry: Record<string, ComponentType> = {
     import("./SecurityTools").then((m) => ({ default: m.PasswordGenerator }))
   ),
   "qr-code": lazyTool(() => import("./GeneratorTools").then((m) => ({ default: m.QrCodeGenerator }))),
+  "merge-split-pdf": lazyTool(() => import("./PdfMergeSplit")),
+  "invoice-generator": lazyTool(() => import("./InvoiceGenerator")),
+  "habit-quiz": lazyTool(() => import("./HabitQuiz")),
+  "habit-breaker": lazyTool(() => import("./HabitBreaker")),
+  "habit-swaps": lazyTool(() => import("./HabitSwaps")),
+  "bad-eating-habits-list": lazyTool(() => import("./HabitList")),
+  "habit-sorter": lazyTool(() => import("./HabitSorter")),
+  "habit-poster": lazyTool(() => import("./HabitPoster")),
+  "habit-tracker": lazyTool(() => import("./HabitTracker")),
+  "hunger-check": lazyTool(() => import("./HungerCheck")),
+  "habit-cost-calculator": lazyTool(() => import("./HabitCost")),
+  "habit-symptom-checker": lazyTool(() => import("./HabitSymptomChecker")),
+  "habit-risk-snapshot": lazyTool(() => import("./HabitRiskSnapshot")),
+  "kids-eating-habits": lazyTool(() => import("./HabitAges")),
+  "pregnancy-eating-habits": lazyTool(() => import("./HabitPregnancy")),
+  "habit-presentation": lazyTool(() => import("./HabitPresentation")),
+  "athletes-eating-habits": lazyTool(() => import("./HabitAthletes")),
+  "slide-maker": lazyTool(() => import("./SlideMaker")),
   "word-search-maker": lazyTool(() => import("./WordSearchMaker")),
   "crossword-maker": lazyTool(() => import("./CrosswordMaker")),
   "double-puzzle-maker": lazyTool(() => import("./DoublePuzzleMaker")),
@@ -138,5 +159,10 @@ export default function ToolRunner({ slug }: { slug: string }) {
     );
   }
 
-  return <Tool />;
+  return (
+    <>
+      <Tool />
+      {AUTHOR_BOOK_SLUGS.includes(slug) && <AuthorBook />}
+    </>
+  );
 }

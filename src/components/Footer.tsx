@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Facebook, Youtube } from "lucide-react";
-import { categories, tools } from "@/lib/tools";
+import { categories, popularTools, tools } from "@/lib/tools";
 
 /* lucide-react has no TikTok mark, so the footer carries this one path. */
 function TikTokIcon({ className }: { className?: string }) {
@@ -20,10 +20,10 @@ const socials = [
 
 export default function Footer() {
   const year = new Date().getFullYear();
-  const topTools = tools.slice(0, 5);
+  const topTools = popularTools().slice(0, 10);
 
   return (
-    <footer className="mt-24 border-t border-slate-200 bg-slate-50/70">
+    <footer className="mt-24 border-t border-slate-200 bg-slate-50/70 print:hidden">
       <div className="mx-auto max-w-6xl px-5 py-14 sm:px-6">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
@@ -70,6 +70,11 @@ export default function Footer() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link href="/tools" className="text-sm font-semibold text-brand-600 transition hover:underline">
+                  See all {tools.length} tools
+                </Link>
+              </li>
             </ul>
           </div>
 

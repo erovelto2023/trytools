@@ -2,6 +2,7 @@ import { WORD_LAB_TOOLS } from "./wordlab/catalog";
 import { CARD_TOOLS } from "./cards/catalog";
 import { BOARD_TOOLS } from "./boards/catalog";
 import { puzzleGroupFor, type PuzzleGroup } from "./puzzleGroups";
+import { HABIT_TOOL_SLUGS } from "./habits/tool-slugs";
 import type { CardGroup } from "./cardGroups";
 import type { BoardGroup } from "./boardGroups";
 import type { GameGroup } from "./gameGroups";
@@ -59,25 +60,25 @@ export const categories: { name: ToolCategory; slug: string; description: string
   {
     name: "Text",
     slug: "text",
-    description: "Count, clean, transform and generate text in a click.",
+    description: "Count, clean, transform, read aloud and generate text in a click.",
     icon: "Type",
   },
   {
     name: "Developer",
     slug: "developer",
-    description: "Format and convert the data you work with every day.",
+    description: "Format, encode, hash and convert the data you work with every day.",
     icon: "Braces",
   },
   {
     name: "Converters",
     slug: "converters",
-    description: "Colors, timestamps and units, converted instantly.",
+    description: "Colors, timestamps, units, images and PDFs, converted instantly.",
     icon: "Repeat",
   },
   {
     name: "Calculators",
     slug: "calculators",
-    description: "Quick answers for everyday numbers and health.",
+    description: "Quick answers for everyday numbers, spending and eating-habit checks.",
     icon: "Calculator",
   },
   {
@@ -95,45 +96,45 @@ export const categories: { name: ToolCategory; slug: string; description: string
   {
     name: "Generators",
     slug: "generators",
-    description: "QR codes and other useful things, generated instantly.",
+    description: "QR codes, PDFs, invoices, slides, posters, worksheets and printable eating-habit resources.",
     icon: "Wand2",
   },
   {
     name: "Games",
     slug: "games",
-    description: "Card games and a daily word round, plus a studio for building your own adventure.",
+    description: "Card games, chess, board games, a daily word round and a studio for building your own adventure.",
     icon: "Gamepad2",
   },
   {
     name: "Puzzles",
     slug: "puzzles",
     description:
-      "Printable word, number, logic, visual, brain-teaser and adventure puzzle makers.",
+      "Printable word, number, logic, visual, brain-teaser, mystery and adventure puzzle makers, with answer keys and book builders.",
     icon: "Puzzle",
   },
   {
     name: "Cards",
     slug: "cards",
-    description: "Printable game cards, playing decks, oracle cards and study cards.",
+    description: "Printable trading and playing cards, oracle and affirmation cards, study cards, party cards and recipe cards.",
     icon: "Shapes",
   },
   {
     name: "Boards",
     slug: "boards",
-    description: "Printable bingo, race, adventure, strategy, quiz and challenge boards.",
+    description: "Printable bingo, classic, race, adventure, strategy, trivia and habit tracker boards.",
     icon: "LayoutGrid",
   },
   {
     name: "Marketing",
     slug: "marketing",
-    description: "Plan campaigns and content with AI specialists, powered by OpenRouter.",
+    description: "Plan AI campaigns and books, and research YouTube with live data.",
     icon: "Megaphone",
   },
   {
     name: "Planner",
     slug: "planner",
     description:
-      "Plan and record the big things: a wedding workspace, a moon ritual, a sabbat calendar, a private grimoire, an herb and incense notebook, a tarot reflection journal, a short practice for the time you have or an inventory of the supplies you already own.",
+      "Plan eating habits for adults, kids, pregnancy and sport, plus a wedding workspace, moon ritual, sabbat calendar, grimoire, herb and incense notebook, tarot reflection journal, ritual builder and altar supply inventory.",
     icon: "HeartPulse",
   },
 ];
@@ -296,6 +297,44 @@ export const tools: Tool[] = [
     keywords: ["convert", "metric", "imperial", "celsius", "fahrenheit", "bytes"],
   },
   {
+    slug: "images-to-pdf",
+    name: "Images to PDF",
+    description: "Join JPG and PNG images into one PDF. Reorder the pages and pick the page size.",
+    about:
+      "Turn a set of photos, scans or screenshots into one PDF. Add JPG or PNG files, drag them or use the arrow buttons to set the page order, then pick A4 or Letter in portrait or landscape, or make each page match its image. Set a margin if you want a white edge. Each picture is centred on its page and keeps its shape. The images stay on your device — the PDF is built in your browser and nothing is uploaded.",
+    category: "Converters",
+    icon: "FileImage",
+    keywords: [
+      "images to pdf",
+      "jpg to pdf",
+      "png to pdf",
+      "combine images",
+      "photos to pdf",
+      "merge images",
+      "convert images",
+    ],
+    status: "new",
+  },
+  {
+    slug: "pdf-to-images",
+    name: "PDF to Images",
+    description: "Save each page of a PDF as a PNG or JPG image. Pick the resolution and download pages one by one or as a ZIP.",
+    about:
+      "Turn the pages of a PDF into pictures. Open a PDF, pick PNG or JPG, choose 72, 150 or 300 dpi, then convert. Every page becomes its own image with a clear file name, and you can download the pages one at a time or all together in a ZIP file. PNG keeps text and drawings sharp; JPG makes smaller files. The PDF and the images stay on your device — every page is drawn in your browser and nothing is uploaded.",
+    category: "Converters",
+    icon: "FileImage",
+    keywords: [
+      "pdf to image",
+      "pdf to png",
+      "pdf to jpg",
+      "pdf to jpeg",
+      "convert pdf pages",
+      "pdf page image",
+      "export pdf as image",
+    ],
+    status: "new",
+  },
+  {
     slug: "percentage-calculator",
     name: "Percentage Calculator",
     description: "Work out percentages, increases and decreases.",
@@ -367,6 +406,315 @@ export const tools: Tool[] = [
     icon: "QrCode",
     keywords: ["qr code", "generator", "link", "png"],
     popular: true,
+  },
+  {
+    slug: "merge-split-pdf",
+    name: "Merge and Split PDF",
+    description: "Join several PDF files into one, or pull out the pages you choose into a new PDF.",
+    about:
+      "Join PDF files in the order you pick, or take the pages you need from one PDF. To join, add your files, drag them or use the arrow buttons to set the order, then save them as one PDF. To split, open a PDF, tick its pages or type a range like 1-3, 5, and save those pages as a new PDF. Files stay on your device — every page is copied in your browser and nothing is uploaded.",
+    category: "Generators",
+    icon: "Merge",
+    keywords: [
+      "merge pdf",
+      "join pdf",
+      "combine pdf",
+      "split pdf",
+      "extract pdf pages",
+      "delete pdf pages",
+      "reorder pdf",
+      "pdf merger",
+    ],
+    status: "new",
+  },
+  {
+    slug: "invoice-generator",
+    name: "Invoice Generator",
+    description: "Fill in your items, tax and logo, then download a clean PDF invoice.",
+    about:
+      "Make a clean invoice in your browser. Add your business name, logo, email and address, then the client and the invoice number, issue date and due date. List each item with a quantity and unit price; the subtotal, tax and total work out on their own. Pick a currency, set the tax label and rate, add a short note, then download the invoice as a ready-to-send PDF. The PDF is built on your device and nothing is uploaded.",
+    category: "Generators",
+    icon: "ReceiptText",
+    keywords: [
+      "invoice generator",
+      "invoice maker",
+      "free invoice",
+      "pdf invoice",
+      "bill generator",
+      "invoice template",
+      "small business invoice",
+    ],
+    status: "new",
+  },
+  {
+    slug: "habit-quiz",
+    name: "Bad Eating Habits Quiz",
+    description: "Answer 15 quick questions and see which eating habits to change first.",
+    about:
+      "Take a short quiz about everyday eating habits: sweet drinks, meal timing, snacking, late-night eating and more. Each answer adds to a simple score. At the end you get a clear result, the habit groups that need the most attention, and the three habits to change first with one easy fix for each. Everything runs in your browser and nothing is uploaded. General information only, not medical advice.",
+    category: "Calculators",
+    icon: "Search",
+    keywords: [
+      "bad eating habits quiz",
+      "eating habits test",
+      "food habits quiz",
+      "unhealthy eating quiz",
+      "diet habit check",
+      "eating habits self assessment",
+    ],
+    status: "new",
+  },
+  {
+    slug: "habit-breaker",
+    name: "21-Day Habit Breaker",
+    description: "Pick one bad eating habit and tick off 21 days to break it.",
+    about:
+      "Choose one eating habit from the shared list and get a simple 21-day plan. See why the habit happens, the fix and three quick swaps, then tick each day you kept to your plan. The grid shows your progress and your streak. Save the plan to your free account or download a 21-day calendar PDF so you can tick it by hand.",
+    category: "Planner",
+    icon: "CalendarDays",
+    keywords: [
+      "21 day habit breaker",
+      "break bad eating habits",
+      "habit tracker 21 days",
+      "quit sugar 21 days",
+      "eating habit plan",
+      "habit calendar",
+    ],
+    status: "new",
+  },
+  {
+    slug: "habit-swaps",
+    name: "Habit Swap Finder",
+    description: "Find a better swap for a bad eating habit and build a simple swap plan.",
+    about:
+      "Search the shared list of bad eating habits or browse by group. Each habit shows why it is a problem, one practical fix and three easy swaps. Then pick a habit, pick the swap you like and make a one-line swap plan you can copy or download as a PDF. Small swaps are easier to keep than big rules.",
+    category: "Planner",
+    icon: "Repeat",
+    keywords: [
+      "habit swap",
+      "food swap finder",
+      "healthier swaps",
+      "swap sugary drinks",
+      "eating habit swaps",
+      "food alternatives",
+    ],
+    status: "new",
+  },
+  {
+    slug: "bad-eating-habits-list",
+    name: "List of Bad Eating Habits",
+    description: "See the full list of bad eating habits with why each one matters and how to fix it.",
+    about:
+      "Browse a list of more than 35 bad eating habits, sorted by group: drinks, meals, snacks, late night, mindless eating, work and study, family, pregnancy and sport. Each habit has a short reason, a simple fix and three quick swaps. Search the list, switch between cards and a table, copy the text or download a clean PDF for yourself or your class. General information only, not medical advice.",
+    category: "Generators",
+    icon: "ListOrdered",
+    keywords: [
+      "list of bad eating habits",
+      "unhealthy eating habits list",
+      "bad food habits",
+      "eating habits list pdf",
+      "food habits examples",
+      "bad diet habits",
+    ],
+    status: "new",
+  },
+  {
+    slug: "habit-sorter",
+    name: "Good or Bad? Habit Sorter",
+    description: "Sort eating habits into good and bad, or print a ready-made worksheet.",
+    about:
+      "Practise telling good eating habits from bad ones. In sorting mode, read each habit and pick Good habit or Bad habit, and get a short reason for every answer. In worksheet mode, make a printable sheet with a mix of good and bad habits for students and a matching answer key page.",
+    category: "Generators",
+    icon: "Shuffle",
+    keywords: [
+      "good and bad habits worksheet",
+      "healthy eating sorting activity",
+      "eating habits game",
+      "food habits worksheet",
+      "healthy unhealthy food habits",
+      "classroom eating activity",
+    ],
+    status: "new",
+  },
+  {
+    slug: "habit-poster",
+    name: "Eating Habits Poster Maker",
+    description: "Make a printable poster of bad eating habits, fixes and swaps.",
+    about:
+      "Choose the habits to show, add a title and subtitle, pick a colour theme and a page size, then create a clean poster as a PDF. Show the fix, the swaps or both. Use it at home, in a classroom or in a waiting room. The poster prints on A4 or Letter, portrait or landscape.",
+    category: "Generators",
+    icon: "LayoutGrid",
+    keywords: [
+      "eating habits poster",
+      "bad habits poster",
+      "healthy eating poster maker",
+      "classroom poster",
+      "printable food poster",
+      "habit swap poster",
+    ],
+    status: "new",
+  },
+  {
+    slug: "habit-tracker",
+    name: "Weekly Eating Habits Tracker",
+    description: "Tick off the days you kept away from your eating habits.",
+    about:
+      "Pick the bad eating habits you want to watch, then tick each day of the week you kept away from each one. The table shows your total for every habit and every day, so you can see patterns at a glance. Save the week to your free account or download a printable PDF table for the fridge.",
+    category: "Planner",
+    icon: "NotebookPen",
+    keywords: [
+      "weekly eating habits tracker",
+      "food habit tracker",
+      "weekly habit chart",
+      "eating habits log",
+      "habit tracker printable",
+      "daily eating tracker",
+    ],
+    status: "new",
+  },
+  {
+    slug: "hunger-check",
+    name: "Habit or Hunger? Check-in",
+    description: "Answer five quick questions to tell real hunger from a habit or a craving.",
+    about:
+      "Before you eat, answer five short questions about when you last ate, how your stomach feels and what is going on in your head. The check-in gives a simple verdict: likely hunger, likely habit or emotion, maybe thirst, or hard to tell. Each result comes with a few next steps. Save check-ins to see your recent pattern. General information only, not medical advice.",
+    category: "Planner",
+    icon: "Clock",
+    keywords: [
+      "hunger vs habit",
+      "am I hungry or bored",
+      "emotional eating check",
+      "hunger check in",
+      "mindful eating",
+      "craving vs hunger",
+    ],
+    status: "new",
+  },
+  {
+    slug: "habit-cost-calculator",
+    name: "Habit Cost Calculator",
+    description: "See what a daily eating habit costs you each week, month and year.",
+    about:
+      "Pick a habit such as sugary drinks, takeout or coffee on the go, then enter the price and how many times a week you buy it. The calculator shows the cost per week, month, year, and after 5 and 10 years. Pick your currency and copy a short summary. A simple way to see how small daily buys add up.",
+    category: "Calculators",
+    icon: "Calculator",
+    keywords: [
+      "habit cost calculator",
+      "cost of bad habits",
+      "daily spend calculator",
+      "coffee cost per year",
+      "snack spending calculator",
+      "yearly cost of habit",
+    ],
+    status: "new",
+  },
+  {
+    slug: "habit-symptom-checker",
+    name: "Can Bad Habits Cause…? Checker",
+    description: "Pick a symptom and see which everyday eating habits may play a part.",
+    about:
+      "Choose a common symptom such as tiredness, heartburn, bloating, poor sleep or headaches. The checker lists the eating habits from the shared list that can play a part in it, with a short reason and a practical fix for each. This is general information only, not a medical diagnosis. See a doctor if a symptom is new, strong or lasts.",
+    category: "Calculators",
+    icon: "HeartPulse",
+    keywords: [
+      "bad eating habits symptoms",
+      "can bad habits cause",
+      "habit symptom checker",
+      "eating habits and tiredness",
+      "heartburn habits",
+      "bloating food habits",
+    ],
+    status: "new",
+  },
+  {
+    slug: "habit-risk-snapshot",
+    name: "Health Risk Snapshot",
+    description: "Tick the eating habits you have and get a clear snapshot of where to start.",
+    about:
+      "Tick the eating habits from the shared list that you recognise in yourself. The snapshot groups them by area, gives a simple level from low to high for each area, and picks three first steps that match your answers. It is a prompt for reflection, not a diagnosis or medical advice. Talk to a doctor or dietitian for advice about your own health.",
+    category: "Calculators",
+    icon: "ShieldCheck",
+    keywords: [
+      "eating habits check",
+      "health risk snapshot",
+      "food habits assessment",
+      "bad habits self check",
+      "eating habits score",
+      "health habit review",
+    ],
+    status: "new",
+  },
+  {
+    slug: "kids-eating-habits",
+    name: "Kids' Eating Habits Checklist",
+    description: "A simple checklist for parents to spot eating habits to watch by age group.",
+    about:
+      "Pick your child's age group, then tick the eating habits you often see, such as filling up on juice, forcing the plate, sweets as rewards or skipping breakfast. You get a short, practical tip for each one and a clear reminder to talk to a pediatrician if you are worried. For parents and carers, not a diagnosis or medical advice.",
+    category: "Planner",
+    icon: "Users",
+    keywords: [
+      "kids eating habits checklist",
+      "child eating habits",
+      "picky eater checklist",
+      "healthy eating for kids",
+      "toddler eating habits",
+      "children food habits",
+    ],
+    status: "new",
+  },
+  {
+    slug: "pregnancy-eating-habits",
+    name: "Pregnancy Eating Habits Checker",
+    description: "Check your pregnancy eating habits and get gentle tips for each one.",
+    about:
+      "Tick the eating habits that sound like your week, such as skipping meals, strong sugar cravings, too much coffee or eating for two. The checker gives a short tip for each one and a reminder about the extra food pregnancy really needs. General information only, not medical advice. Always talk to your midwife or doctor about your own diet.",
+    category: "Planner",
+    icon: "Leaf",
+    keywords: [
+      "pregnancy eating habits",
+      "pregnancy food checklist",
+      "eating for two",
+      "pregnancy nutrition check",
+      "pregnancy cravings tips",
+      "what to eat while pregnant",
+    ],
+    status: "new",
+  },
+  {
+    slug: "habit-presentation",
+    name: "Habit Presentation Starter",
+    description: "Create a ready-to-edit slide deck about bad eating habits in one click.",
+    about:
+      "Build a PowerPoint presentation about bad eating habits in your browser. Add a title and subtitle, pick a theme and choose the habits to include. Each habit gets a slide with the reason, the fix and three swaps, and the deck ends with a next-step slide. Download the .pptx file and edit it in PowerPoint, Google Slides or Keynote. General information only, not medical advice.",
+    category: "Generators",
+    icon: "Rows3",
+    keywords: [
+      "eating habits presentation",
+      "bad habits powerpoint",
+      "food habits slides",
+      "health presentation starter",
+      "classroom presentation",
+      "pptx eating habits",
+    ],
+    status: "new",
+  },
+  {
+    slug: "athletes-eating-habits",
+    name: "Athletes' Eating Habits Check",
+    description: "Check how you eat around training and get a simple fuelling plan.",
+    about:
+      "Answer a few questions about your training days, goal and session time, then tick the habits that sound like you: training empty, missing food after a session, sports drinks at rest and more. You get a short fuelling plan with fixes and snack ideas for before and after training. General information only, not medical advice.",
+    category: "Planner",
+    icon: "Compass",
+    keywords: [
+      "athletes eating habits",
+      "sports nutrition check",
+      "fuelling before training",
+      "post workout food",
+      "athlete diet checklist",
+      "training nutrition tips",
+    ],
+    status: "new",
   },
   {
     slug: "word-search-maker",
@@ -1185,6 +1533,26 @@ export const tools: Tool[] = [
       "bachelorette party",
     ],
   },
+  {
+    slug: "slide-maker",
+    name: "Slide Deck Maker",
+    description:
+      "Build a slide deck with layouts, pictures and speaker notes, then present it or download it as PowerPoint or PDF.",
+    about:
+      "Make a presentation in your browser. Start from a title slide, a title and text page, a section break, two columns, a picture page or a big number. Move, resize and restyle every text box, picture and shape. Pick a theme, set the background of each slide and add speaker notes. Press Present for a full screen show with arrow keys, speaker notes and a fade, push or wipe transition. Download the deck as a PowerPoint .pptx file with its notes and transitions, or as a PDF for printing. The deck saves in this browser, and no picture is uploaded.",
+    category: "Generators",
+    icon: "LayoutGrid",
+    keywords: [
+      "slide maker",
+      "presentation maker",
+      "powerpoint alternative",
+      "pptx",
+      "slide deck",
+      "presentation slides",
+      "speaker notes",
+    ],
+    status: "new",
+  },
   ...WORD_LAB_TOOLS.map((tool) => ({
     slug: tool.slug,
     name: tool.name,
@@ -1410,6 +1778,8 @@ export function suggestSearch(query: string): string | null {
 export function relatedTools(tool: Tool, limit = 3): Tool[] {
   const keywords = new Set(tool.keywords.map(normalize));
   const group = tool.puzzleGroup ?? tool.cardGroup ?? tool.boardGroup ?? null;
+  const habitTools = new Set<string>(HABIT_TOOL_SLUGS);
+  const isHabitTool = habitTools.has(tool.slug);
 
   return tools
     .filter((item) => item.slug !== tool.slug && item.status !== "retired")
@@ -1417,6 +1787,8 @@ export function relatedTools(tool: Tool, limit = 3): Tool[] {
       let score = 0;
       if (item.category === tool.category) score += 3;
       if (group && (item.puzzleGroup ?? item.cardGroup ?? item.boardGroup) === group) score += 3;
+      /* The eating-habit tools belong together, even when they sit in different categories. */
+      if (isHabitTool && habitTools.has(item.slug)) score += 6;
       for (const keyword of item.keywords) if (keywords.has(normalize(keyword))) score += 2;
       if (item.popular) score += 1;
       return { item, score };

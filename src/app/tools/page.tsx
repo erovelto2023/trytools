@@ -39,7 +39,7 @@ export async function generateMetadata({
   return {
     title: q ? `Tools for “${q}”` : "All online tools",
     description:
-      "Browse every TryTools utility: text formatting, developer converters, image compression, calculators, password and QR code generators.",
+      "Browse every TryTools tool: text and developer utilities, image and PDF converters, calculators, QR codes, invoices, slides, printable puzzles, cards and boards, games, planners and eating-habit tools.",
     alternates: { canonical: "/tools" },
     robots: filtered ? { index: false, follow: true } : undefined,
   };

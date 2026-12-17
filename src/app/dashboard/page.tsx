@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ArrowRight, Award, Gift, Heart, KeyRound, LayoutGrid, Sparkles } from "lucide-react";
+import { ArrowRight, Award, Bookmark, Gift, Heart, KeyRound, LayoutGrid, Sparkles } from "lucide-react";
 import { getCurrentUserRecord } from "@/lib/auth";
 import { BADGES } from "@/lib/badges";
 import { getPlayerSnapshot } from "@/lib/player-stats";
@@ -17,6 +17,7 @@ import RecentlyUsedTools from "@/components/RecentlyUsedTools";
 import { plans } from "@/lib/plans";
 import { accessFor, getToolAccessMap } from "@/lib/tool-access";
 import { listUserKeys } from "@/lib/user-keys";
+import { getSavedPostSlugs } from "@/lib/blog-saved";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -26,6 +27,7 @@ export default async function DashboardPage() {
 
   const accessMap = await getToolAccessMap();
   const keys = await listUserKeys(user.email);
+  const savedPostSlugs = await getSavedPostSlugs(user.id);
 
   /* A failed read must not break the dashboard, so the card gets a fallback. */
   const referral = await referralSummary(user.id).catch(() => ({
@@ -174,6 +176,27 @@ export default async function DashboardPage() {
             You have earned every badge. A new one will arrive with the next feature.
           </p>
         )}
+      </section>
+
+      <section className="mt-9">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Bookmark className="h-4 w-4 text-brand-500" />
+              <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase">
+                Saved posts
+              </h2>
+            </div>
+            <p className="mt-1 text-sm text-slate-500">
+              {savedPostSlugs.length === 0
+                ? "Posts you save from the blog wait for you here."
+                : `${savedPostSlugs.length} ${savedPostSlugs.length === 1 ? "post" : "posts"} on your reading list.`}
+            </p>
+          </div>
+          <Link href="/saved" className="btn-secondary h-9 px-3 text-xs">
+            Open saved posts <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </section>
 
       <section className="mt-9">

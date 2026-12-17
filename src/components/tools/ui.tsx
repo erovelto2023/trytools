@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { useId, useState, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { AlertCircle, Check, Copy, Download } from "lucide-react";
 
 export function CopyButton({
@@ -63,18 +63,35 @@ export function TextArea({
   hint,
   mono = false,
   className = "",
+  id,
+  "aria-describedby": describedBy,
   ...props
 }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; hint?: string; mono?: boolean }) {
+  const autoId = useId();
+  const fieldId = id ?? autoId;
+  const hintId = hint ? `${fieldId}-hint` : undefined;
+  const describedByValue = [describedBy, hintId].filter(Boolean).join(" ") || undefined;
+
   return (
     <div>
-      {label && <label className="label">{label}</label>}
+      {label && (
+        <label htmlFor={fieldId} className="label">
+          {label}
+        </label>
+      )}
       <textarea
         {...props}
+        id={fieldId}
+        aria-describedby={describedByValue}
         className={`w-full resize-y rounded-xl border border-slate-200 bg-white p-3.5 text-sm leading-6 text-slate-800 shadow-xs outline-none transition placeholder:text-slate-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-100 ${
           mono ? "font-mono text-[13px]" : ""
         } ${className}`}
       />
-      {hint && <p className="mt-1.5 text-[11px] text-slate-400">{hint}</p>}
+      {hint && (
+        <p id={hintId} className="mt-1.5 text-[11px] text-slate-400">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }
@@ -83,13 +100,28 @@ export function Input({
   label,
   hint,
   className = "",
+  id,
+  "aria-describedby": describedBy,
   ...props
 }: React.InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: string }) {
+  const autoId = useId();
+  const fieldId = id ?? autoId;
+  const hintId = hint ? `${fieldId}-hint` : undefined;
+  const describedByValue = [describedBy, hintId].filter(Boolean).join(" ") || undefined;
+
   return (
     <div>
-      {label && <label className="label">{label}</label>}
-      <input {...props} className={`field ${className}`} />
-      {hint && <p className="mt-1.5 text-[11px] text-slate-400">{hint}</p>}
+      {label && (
+        <label htmlFor={fieldId} className="label">
+          {label}
+        </label>
+      )}
+      <input {...props} id={fieldId} aria-describedby={describedByValue} className={`field ${className}`} />
+      {hint && (
+        <p id={hintId} className="mt-1.5 text-[11px] text-slate-400">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }
@@ -98,15 +130,23 @@ export function Select({
   label,
   options,
   className = "",
+  id,
   ...props
 }: React.SelectHTMLAttributes<HTMLSelectElement> & {
   label?: string;
   options: { value: string; label: string }[];
 }) {
+  const autoId = useId();
+  const fieldId = id ?? autoId;
+
   return (
     <div>
-      {label && <label className="label">{label}</label>}
-      <select {...props} className={`field appearance-none pr-8 ${className}`}>
+      {label && (
+        <label htmlFor={fieldId} className="label">
+          {label}
+        </label>
+      )}
+      <select {...props} id={fieldId} className={`field appearance-none pr-8 ${className}`}>
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
@@ -153,17 +193,24 @@ export function Segmented({
   options,
   value,
   onChange,
+  label,
 }: {
   options: { value: string; label: string }[];
   value: string;
   onChange: (value: string) => void;
+  label?: string;
 }) {
   return (
-    <div className="inline-flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1">
+    <div
+      role={label ? "group" : undefined}
+      aria-label={label}
+      className="inline-flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1"
+    >
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
+          aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
           className={`rounded-lg px-3 py-1.5 text-[12px] font-medium transition ${
             value === option.value

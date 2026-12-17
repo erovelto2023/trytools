@@ -6,6 +6,7 @@ import DailyStreakBadge from "@/components/word-guess/DailyStreakBadge";
 import ToolCard from "@/components/ToolCard";
 import ToolLetterNav from "@/components/ToolLetterNav";
 import PostCard from "@/components/PostCard";
+import RecentlyUsedTools from "@/components/RecentlyUsedTools";
 import { ToolIcon } from "@/components/ToolIcon";
 import { categories, popularTools, suggestedTools, tools } from "@/lib/tools";
 import { letterCounts } from "@/lib/tool-letter";
@@ -60,8 +61,8 @@ export default async function HomePage() {
           </h1>
 
           <p className="mx-auto mt-5 max-w-xl text-[16px] leading-7 text-slate-600">
-            Convert, clean, compress and calculate without installing anything. Your files never
-            leave your device.
+            Convert, clean, compress, calculate and print without installing anything. Your files
+            never leave your device.
           </p>
 
           <HeroSearch toolCount={tools.length} />
@@ -87,6 +88,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <RecentlyUsedTools framed />
 
       <section
         aria-labelledby="daily-heading"
@@ -202,20 +205,20 @@ export default async function HomePage() {
       <section className="mx-auto max-w-6xl px-5 py-14 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">Suggested apps</p>
+            <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">Suggested tools</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
-              Most used
+              Popular tools
             </h2>
             <p className="mt-1.5 text-[13px] text-slate-500">
-              A fresh mix of popular apps each time you visit.
+              A fresh mix of popular tools each time you visit.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href="/tools" className="btn-secondary">
-              All tools A–Z <ArrowRight className="h-4 w-4" />
+              All {tools.length} tools A–Z <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link href="/tools" className="btn-secondary">
-              Browse all {tools.length} tools <ArrowRight className="h-4 w-4" />
+            <Link href="/#categories" className="btn-secondary">
+              Browse {categories.length} categories <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </div>
@@ -235,7 +238,8 @@ export default async function HomePage() {
               Find your way around
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              {categories.length} focused collections, each built around the way you actually work.
+              {categories.length} focused collections, from text and PDF to printable puzzles, games
+              and eating-habit planners.
             </p>
           </div>
 

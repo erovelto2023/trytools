@@ -13,34 +13,39 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "TryTools — Online tools for text, images and developers",
+    default: `TryTools — ${tools.length} free online tools for text, images, PDF, puzzles and more`,
     template: "%s · TryTools",
   },
   description:
-    "Fast online tools that run in your browser: word counters, JSON formatters, image compressors, password generators, QR codes and more. Free tools, plus Pro and Premium for heavier jobs.",
+    "Fast online tools that run in your browser: word counters, JSON formatters, image and PDF converters, QR codes, invoices, printable puzzles, cards and boards, games, planners and eating-habit tools. Free tools, plus Pro and Premium for heavier jobs.",
   keywords: [
     "free online tools",
     "word counter",
     "json formatter",
     "image compressor",
+    "pdf converter",
     "password generator",
     "qr code generator",
+    "printable puzzles",
+    "word search maker",
+    "habit tracker",
+    "bad eating habits",
     "trytools",
   ],
   openGraph: {
     type: "website",
     siteName: "TryTools",
-    title: "TryTools — Online tools that just work",
+    title: `TryTools — ${tools.length} tools that just work`,
     description:
-      "A growing collection of quick, private browser tools for text, images, developers and everyday calculations.",
+      "Quick, private browser tools for text, images, PDF and every day, plus printable puzzles, cards, boards, games and eating-habit planners.",
     url: siteUrl,
     images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "TryTools.cloud" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "TryTools — Online tools that just work",
+    title: `TryTools — ${tools.length} tools that just work`,
     description:
-      "A growing collection of quick, private browser tools for text, images, developers and everyday calculations.",
+      "Quick, private browser tools for text, images, PDF and every day, plus printable puzzles, cards, boards, games and eating-habit planners.",
     images: ["/og.jpg"],
   },
 };
@@ -51,6 +56,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title="TryTools Blog"
+          href="/blog/rss.xml"
+        />
         {/* Sets the saved theme before the first paint, so dark mode does not flash white. */}
         <script
           dangerouslySetInnerHTML={{

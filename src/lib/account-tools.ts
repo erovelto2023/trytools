@@ -10,6 +10,9 @@ export const ACCOUNT_TOOL_SLUGS = [
   "tarot-journal",
   "ritual-builder",
   "altar-inventory",
+  "habit-breaker",
+  "habit-tracker",
+  "hunger-check",
 ] as const;
 
 export type AccountToolSlug = (typeof ACCOUNT_TOOL_SLUGS)[number];
@@ -26,6 +29,9 @@ export const ACCOUNT_TOOL_NAMES: Record<AccountToolSlug, string> = {
   "tarot-journal": "Tarot Reflection Journal",
   "ritual-builder": "Ritual Builder",
   "altar-inventory": "Altar and Supply Inventory",
+  "habit-breaker": "21-Day Habit Breaker",
+  "habit-tracker": "Weekly Eating Habits Tracker",
+  "hunger-check": "Habit or Hunger? Check-in",
 };
 
 /** The data tools save one JSON document per user and tool. */

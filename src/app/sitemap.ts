@@ -1,18 +1,22 @@
 import type { MetadataRoute } from "next";
 import { categories, tools } from "@/lib/tools";
-import { getPublishedPosts } from "@/lib/blog";
+import { getAllLivePosts } from "@/lib/blog";
+import { authorSlug, collectTags } from "@/lib/blog-query";
 import { redirectForTool } from "@/lib/tool-redirects";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://trytools.cloud";
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://trytools.cloud").replace(/\/$/, "");
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  const posts = await getPublishedPosts(1000).catch(() => []);
+  const posts = await getAllLivePosts().catch(() => []);
+  const tags = collectTags(posts);
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: `${siteUrl}/`, lastModified: now, changeFrequency: "weekly", priority: 1 },
     { url: `${siteUrl}/tools`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${siteUrl}/habits`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
     { url: `${siteUrl}/blog`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${siteUrl}/blog/network`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
     { url: `${siteUrl}/pricing`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
     { url: `${siteUrl}/advertise`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
     { url: `${siteUrl}/request-tool`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
@@ -51,10 +55,35 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const postPages: MetadataRoute.Sitemap = posts.map((post) => ({
     url: `${siteUrl}/blog/${post.slug}`,
-    lastModified: post.createdAt ? new Date(post.createdAt) : now,
+    lastModified: post.updatedAt ? new Date(post.updatedAt) : new Date(post.createdAt),
     changeFrequency: "monthly",
     priority: 0.6,
   }));
 
-  return [...staticPages, ...categoryPages, ...toolPages, ...postPages];
+  const tagPages: MetadataRoute.Sitemap = tags.map((tag) => ({
+    url: `${siteUrl}/blog/tag/${tag.slug}`,
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.5,
+  }));
+
+  const authorNames = [...new Set(posts.map((post) => post.author.trim()).filter(Boolean))];
+  const authorPages: MetadataRoute.Sitemap = authorNames
+    .map((name) => ({ name, slug: authorSlug(name) }))
+    .filter((item) => item.slug)
+    .map((item) => ({
+      url: `${siteUrl}/blog/author/${item.slug}`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.5,
+    }));
+
+  return [
+    ...staticPages,
+    ...categoryPages,
+    ...toolPages,
+    ...postPages,
+    ...tagPages,
+    ...authorPages,
+  ];
 }
