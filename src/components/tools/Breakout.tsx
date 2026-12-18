@@ -20,6 +20,7 @@ const H = 620;
 const TAU = Math.PI * 2;
 const SIDE = 16;
 const TOP = 12;
+const BOTTOM_RAIL = 12;
 const BRICK_LEFT = 42;
 const BRICK_GAP = 6;
 const BRICK_W = (W - BRICK_LEFT * 2 - BRICK_GAP * (COLS - 1)) / COLS;
@@ -33,11 +34,87 @@ const BEST_DAILY_KEY = "tt-breakout-daily-best-v1";
 const SAVE_KEY = "tt-breakout-save-v1";
 const SOUND_KEY = "tt-breakout-sound-v1";
 const MOTION_KEY = "tt-breakout-motion-v1";
+const SCENE_KEY = "tt-breakout-scene-v1";
 
 type BallSkin = "comet" | "nova" | "prism" | "quasar";
 type PaddleSkin = "aurora" | "titan" | "vector" | "prism";
 type DropKind = "multi" | "wide" | "slow" | "fire" | "life" | "catch";
 type Status = "ready" | "playing" | "paused" | "level-clear" | "game-over" | "victory";
+type SceneId = "neon" | "space" | "aqua" | "ember" | "aurora" | "grid";
+type AmbientKind = "streaks" | "stars" | "bubbles" | "embers" | "snow" | "sparks";
+
+type SceneDef = {
+  name: string;
+  blurb: string;
+  image: string;
+  /** Border and glow colors. */
+  accent: string;
+  accent2: string;
+  glow: string;
+  ambient: AmbientKind;
+};
+
+const SCENES: Record<SceneId, SceneDef> = {
+  neon: {
+    name: "Neon Skyline",
+    blurb: "magenta and cyan city",
+    image: "/breakout/backgrounds/neon.jpg",
+    accent: "#f472b6",
+    accent2: "#22d3ee",
+    glow: "#c026d3",
+    ambient: "streaks",
+  },
+  space: {
+    name: "Deep Space",
+    blurb: "violet nebula and ringed planet",
+    image: "/breakout/backgrounds/space.jpg",
+    accent: "#818cf8",
+    accent2: "#f472b6",
+    glow: "#6366f1",
+    ambient: "stars",
+  },
+  aqua: {
+    name: "Aqua Ruins",
+    blurb: "sunken temple and coral",
+    image: "/breakout/backgrounds/aqua.jpg",
+    accent: "#2dd4bf",
+    accent2: "#38bdf8",
+    glow: "#0d9488",
+    ambient: "bubbles",
+  },
+  ember: {
+    name: "Ember Forge",
+    blurb: "lava cavern and floating sparks",
+    image: "/breakout/backgrounds/ember.jpg",
+    accent: "#fb923c",
+    accent2: "#f43f5e",
+    glow: "#ea580c",
+    ambient: "embers",
+  },
+  aurora: {
+    name: "Aurora Peaks",
+    blurb: "ice mountains under green lights",
+    image: "/breakout/backgrounds/aurora.jpg",
+    accent: "#34d399",
+    accent2: "#a78bfa",
+    glow: "#0ea5e9",
+    ambient: "snow",
+  },
+  grid: {
+    name: "Cyber Grid",
+    blurb: "laser arena in cyan and pink",
+    image: "/breakout/backgrounds/grid.jpg",
+    accent: "#22d3ee",
+    accent2: "#e879f9",
+    glow: "#0891b2",
+    ambient: "sparks",
+  },
+};
+
+/** True for a known scene name; guards stored settings and saved runs. */
+function isSceneId(value: unknown): value is SceneId {
+  return typeof value === "string" && Object.hasOwn(SCENES, value);
+}
 
 const BALL_STYLES: Record<
   BallSkin,
@@ -297,6 +374,7 @@ type Game = {
   paddle: { x: number; y: number };
   ballSkin: BallSkin;
   paddleSkin: PaddleSkin;
+  scene: SceneId;
   timers: { wide: number; slow: number; fire: number; catch: number };
   time: number;
   shake: number;
@@ -339,6 +417,7 @@ type SavedRun = {
   stats: RunStats;
   ballSkin: BallSkin;
   paddleSkin: PaddleSkin;
+  scene?: SceneId;
   message: string;
 };
 
@@ -441,6 +520,7 @@ function saveRun(g: Game): void {
       stats: g.stats,
       ballSkin: g.ballSkin,
       paddleSkin: g.paddleSkin,
+      scene: g.scene,
       message: g.message,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
@@ -503,6 +583,7 @@ function restoreRun(g: Game, saved: SavedRun): void {
   g.stats = { ...emptyStats(), ...saved.stats, rally: 0 };
   if (saved.ballSkin && saved.ballSkin in BALL_STYLES) g.ballSkin = saved.ballSkin;
   if (saved.paddleSkin && saved.paddleSkin in PADDLE_STYLES) g.paddleSkin = saved.paddleSkin;
+  if (isSceneId(saved.scene)) g.scene = saved.scene;
   g.particles = [];
   g.shake = 0;
   g.message = saved.message || "Run restored.";
@@ -710,6 +791,7 @@ function createGame(
     paddle: { x: W / 2, y: PADDLE_Y },
     ballSkin,
     paddleSkin,
+    scene: "neon",
     timers: emptyTimers(),
     time: 0,
     shake: 0,
@@ -1285,47 +1367,245 @@ function sparklePath(
   ctx.closePath();
 }
 
-function drawBackground(ctx: CanvasRenderingContext2D, time: number): void {
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, "#070b1f");
-  bg.addColorStop(0.55, "#0e1233");
-  bg.addColorStop(1, "#180f36");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
+const sceneImages = new Map<SceneId, HTMLImageElement | "loading" | "failed">();
 
+/** Returns the loaded scene image, or starts loading it and returns null. */
+function getSceneImage(id: SceneId): HTMLImageElement | null {
+  const cached = sceneImages.get(id);
+  if (cached === "loading" || cached === "failed") return null;
+  if (cached) return cached;
+  if (typeof Image === "undefined") return null;
+  sceneImages.set(id, "loading");
+  const img = new Image();
+  img.decoding = "async";
+  img.onload = () => sceneImages.set(id, img);
+  img.onerror = () => sceneImages.set(id, "failed");
+  img.src = SCENES[id].image;
+  return null;
+}
+
+function hexAlpha(hex: string, alpha: number): string {
+  const n = parseInt(hex.replace("#", ""), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+function scatter(index: number, salt: number): number {
+  const value = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+/** Moving lights that match the scene: streaks, stars, bubbles, embers, snow or sparks. */
+function drawAmbient(ctx: CanvasRenderingContext2D, scene: SceneDef, time: number): void {
   ctx.save();
-  for (let i = 0; i < 44; i++) {
-    const x = (i * 197.3 + 40) % W;
-    const y = (i * 83.7) % (H - 100) + 62;
-    ctx.globalAlpha = 0.25 + 0.3 * Math.sin(time * 1.4 + i * 0.9);
-    ctx.fillStyle = i % 3 === 0 ? "#a5b4fc" : "#e2e8f0";
-    ctx.beginPath();
-    ctx.arc(x, y, i % 5 === 0 ? 1.7 : 1, 0, TAU);
-    ctx.fill();
+  for (let i = 0; i < 34; i += 1) {
+    const sx = scatter(i, 3);
+    const sy = scatter(i, 11);
+    const speed = 0.4 + scatter(i, 7);
+    if (scene.ambient === "streaks") {
+      const x = ((sx * W + time * (90 + speed * 140)) % (W + 180)) - 90;
+      const y = 40 + sy * (H - 80);
+      const len = 40 + scatter(i, 5) * 90;
+      ctx.strokeStyle = hexAlpha(i % 2 === 0 ? scene.accent : scene.accent2, 0.1 + 0.12 * speed);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - len, y);
+      ctx.stroke();
+    } else if (scene.ambient === "stars") {
+      const twinkle = 0.3 + 0.45 * (0.5 + 0.5 * Math.sin(time * (1.2 + speed) + i * 1.7));
+      ctx.fillStyle = `rgba(255, 255, 255, ${twinkle.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(sx * W, 20 + sy * (H - 40), 0.8 + scatter(i, 13) * 1.3, 0, TAU);
+      ctx.fill();
+    } else if (scene.ambient === "bubbles") {
+      const y = H - ((sy * H + time * (26 + speed * 46)) % (H + 30));
+      const x = sx * W + Math.sin(time * 1.2 + i) * 9;
+      ctx.strokeStyle = hexAlpha(scene.accent2, 0.3);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(x, y, 2 + scatter(i, 13) * 5, 0, TAU);
+      ctx.stroke();
+    } else if (scene.ambient === "embers") {
+      const y = H + 10 - ((sy * H + time * (38 + speed * 58)) % (H + 30));
+      const x = sx * W + Math.sin(time * 1.6 + i * 0.8) * 14;
+      ctx.fillStyle = hexAlpha(i % 3 === 0 ? "#fde047" : scene.accent, 0.35 + 0.45 * scatter(i, 13));
+      ctx.beginPath();
+      ctx.arc(x, y, 1 + scatter(i, 17) * 1.8, 0, TAU);
+      ctx.fill();
+    } else if (scene.ambient === "snow") {
+      const y = (sy * (H + 20) + time * (30 + speed * 44)) % (H + 20);
+      const x = (sx * W + Math.sin(time * 0.9 + i) * 22 + W) % W;
+      ctx.fillStyle = `rgba(240, 249, 255, ${(0.3 + 0.4 * scatter(i, 13)).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, 1 + scatter(i, 17) * 1.5, 0, TAU);
+      ctx.fill();
+    } else {
+      const y = H + 12 - ((sy * H + time * (70 + speed * 110)) % (H + 40));
+      const x = sx * W;
+      ctx.strokeStyle = hexAlpha(i % 2 === 0 ? scene.accent2 : scene.accent, 0.4);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 2, y + 14 + scatter(i, 5) * 18);
+      ctx.stroke();
+    }
   }
   ctx.restore();
+}
 
+/** Painted border around the playfield. The rails line up with the ball walls. */
+function drawSceneFrame(ctx: CanvasRenderingContext2D, scene: SceneDef, time: number): void {
   ctx.save();
-  ctx.strokeStyle = "rgba(99,102,241,0.35)";
-  ctx.lineWidth = 2;
+  const sideL = ctx.createLinearGradient(0, 0, SIDE, 0);
+  sideL.addColorStop(0, "#05070f");
+  sideL.addColorStop(0.45, hexAlpha(scene.accent, 0.78));
+  sideL.addColorStop(0.82, "#0b1024");
+  sideL.addColorStop(1, scene.accent2);
+  ctx.fillStyle = sideL;
+  ctx.fillRect(0, TOP, SIDE, H - TOP);
+
+  const sideR = ctx.createLinearGradient(W - SIDE, 0, W, 0);
+  sideR.addColorStop(0, scene.accent2);
+  sideR.addColorStop(0.18, "#0b1024");
+  sideR.addColorStop(0.55, hexAlpha(scene.accent, 0.78));
+  sideR.addColorStop(1, "#05070f");
+  ctx.fillStyle = sideR;
+  ctx.fillRect(W - SIDE, TOP, SIDE, H - TOP);
+
+  const topRail = ctx.createLinearGradient(0, 0, 0, TOP);
+  topRail.addColorStop(0, "#05070f");
+  topRail.addColorStop(0.45, hexAlpha(scene.accent, 0.82));
+  topRail.addColorStop(0.82, "#0b1024");
+  topRail.addColorStop(1, scene.accent2);
+  ctx.fillStyle = topRail;
+  ctx.fillRect(0, 0, W, TOP);
+
+  const botRail = ctx.createLinearGradient(0, H - BOTTOM_RAIL, 0, H);
+  botRail.addColorStop(0, scene.accent2);
+  botRail.addColorStop(0.3, "#0b1024");
+  botRail.addColorStop(0.62, hexAlpha(scene.accent, 0.62));
+  botRail.addColorStop(1, "#05070f");
+  ctx.fillStyle = botRail;
+  ctx.fillRect(0, H - BOTTOM_RAIL, W, BOTTOM_RAIL);
+
+  // Glowing inner lip along the playfield walls.
+  ctx.strokeStyle = hexAlpha(scene.accent2, 0.9);
+  ctx.shadowColor = scene.accent2;
+  ctx.shadowBlur = 10;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(SIDE, TOP);
-  ctx.lineTo(SIDE, H);
+  ctx.lineTo(SIDE, H - BOTTOM_RAIL);
   ctx.moveTo(W - SIDE, TOP);
-  ctx.lineTo(W - SIDE, H);
-  ctx.stroke();
-
-  const line = ctx.createLinearGradient(0, 0, W, 0);
-  line.addColorStop(0, "rgba(56,189,248,0)");
-  line.addColorStop(0.5, "rgba(129,140,248,0.85)");
-  line.addColorStop(1, "rgba(236,72,153,0)");
-  ctx.strokeStyle = line;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
+  ctx.lineTo(W - SIDE, H - BOTTOM_RAIL);
   ctx.moveTo(SIDE, TOP);
   ctx.lineTo(W - SIDE, TOP);
+  ctx.moveTo(SIDE, H - BOTTOM_RAIL);
+  ctx.lineTo(W - SIDE, H - BOTTOM_RAIL);
   ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Soft inner shadow so the playfield sits below the rail.
+  const shadow = ctx.createLinearGradient(SIDE, 0, SIDE + 20, 0);
+  shadow.addColorStop(0, "rgba(0, 0, 0, 0.38)");
+  shadow.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = shadow;
+  ctx.fillRect(SIDE, TOP, 20, H - TOP - BOTTOM_RAIL);
+  const shadowR = ctx.createLinearGradient(W - SIDE - 20, 0, W - SIDE, 0);
+  shadowR.addColorStop(0, "rgba(0, 0, 0, 0)");
+  shadowR.addColorStop(1, "rgba(0, 0, 0, 0.38)");
+  ctx.fillStyle = shadowR;
+  ctx.fillRect(W - SIDE - 20, TOP, 20, H - TOP - BOTTOM_RAIL);
+
+  // Small rivets along the side rails.
+  ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+  for (let y = 78; y < H - 36; y += 96) {
+    for (const x of [SIDE / 2, W - SIDE / 2]) {
+      ctx.beginPath();
+      ctx.arc(x, y, 2, 0, TAU);
+      ctx.fill();
+    }
+  }
+
+  // Diamond corner studs.
+  for (const [cx, cy] of [
+    [SIDE, TOP],
+    [W - SIDE, TOP],
+    [SIDE, H - BOTTOM_RAIL],
+    [W - SIDE, H - BOTTOM_RAIL],
+  ] as const) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(Math.PI / 4);
+    const size = 7;
+    const g = ctx.createLinearGradient(-size, -size, size, size);
+    g.addColorStop(0, "#ffffff");
+    g.addColorStop(0.45, scene.accent);
+    g.addColorStop(1, "#0b1024");
+    ctx.fillStyle = g;
+    ctx.shadowColor = scene.accent2;
+    ctx.shadowBlur = 12;
+    ctx.fillRect(-size, -size, size * 2, size * 2);
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(8, 12, 24, 0.75)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-size, -size, size * 2, size * 2);
+    ctx.restore();
+  }
+
+  // Pulsing star emblem at the top center.
+  ctx.save();
+  ctx.translate(W / 2, 7);
+  const pulse = 0.75 + 0.25 * Math.sin(time * 2.4);
+  ctx.shadowColor = scene.accent2;
+  ctx.shadowBlur = 12 * pulse;
+  ctx.fillStyle = "#ffffff";
+  sparklePath(ctx, 0, 0, 8, 0);
+  ctx.fill();
+  ctx.fillStyle = scene.accent;
+  sparklePath(ctx, 0, 0, 4.5, Math.PI / 4);
+  ctx.fill();
   ctx.restore();
+  ctx.restore();
+}
+
+/** Paints the scene picture behind the bricks, with a dark veil for contrast. */
+function drawBackground(ctx: CanvasRenderingContext2D, id: SceneId, time: number): void {
+  const scene = SCENES[id];
+  const img = getSceneImage(id);
+  if (img) {
+    const scale = Math.max(W / img.width, H / img.height);
+    const dw = img.width * scale;
+    const dh = img.height * scale;
+    ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    const shade = ctx.createLinearGradient(0, 0, 0, H);
+    shade.addColorStop(0, "rgba(4, 7, 18, 0.34)");
+    shade.addColorStop(0.32, "rgba(4, 7, 18, 0.34)");
+    shade.addColorStop(0.62, "rgba(4, 7, 18, 0.22)");
+    shade.addColorStop(1, "rgba(4, 7, 18, 0.5)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, W, H);
+    const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.34, W / 2, H / 2, W * 0.62);
+    vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+    vig.addColorStop(1, "rgba(0, 0, 0, 0.4)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    // Fallback while the picture loads, or when the file is missing.
+    const base = ctx.createLinearGradient(0, 0, 0, H);
+    base.addColorStop(0, "#070b1f");
+    base.addColorStop(0.55, "#0a0e22");
+    base.addColorStop(1, "#120b26");
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, W, H);
+    const glow = ctx.createRadialGradient(W / 2, H * 0.24, 10, W / 2, H * 0.5, W * 0.62);
+    glow.addColorStop(0, hexAlpha(scene.glow, 0.3));
+    glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+  }
+  drawAmbient(ctx, scene, time);
+  drawSceneFrame(ctx, scene, time);
 }
 
 function drawKindBadge(
@@ -2137,7 +2417,7 @@ function drawTimers(ctx: CanvasRenderingContext2D, g: Game): void {
 
 function drawGame(ctx: CanvasRenderingContext2D, g: Game): void {
   const time = g.reducedMotion ? 0 : g.time;
-  drawBackground(ctx, time);
+  drawBackground(ctx, isSceneId(g.scene) ? g.scene : "neon", time);
   ctx.save();
   if (g.shake > 0 && !g.reducedMotion) {
     ctx.translate((Math.random() - 0.5) * g.shake, (Math.random() - 0.5) * g.shake);
@@ -2249,6 +2529,7 @@ export function Breakout() {
   const dragRef = useRef<{ pointerId: number; startX: number; paddleX: number } | null>(null);
   const [ballSkin, setBallSkin] = useState<BallSkin>("comet");
   const [paddleSkin, setPaddleSkin] = useState<PaddleSkin>("aurora");
+  const [scene, setScene] = useState<SceneId>("neon");
   const skinsRef = useRef({ ballSkin, paddleSkin });
   skinsRef.current = { ballSkin, paddleSkin };
   const [soundOn, setSoundOn] = useState(true);
@@ -2441,6 +2722,11 @@ export function Breakout() {
       const storedMotion = localStorage.getItem(MOTION_KEY);
       if (storedMotion !== null) setReduceMotion(storedMotion === "1");
       else if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setReduceMotion(true);
+      const storedScene = localStorage.getItem(SCENE_KEY);
+      if (isSceneId(storedScene)) {
+        setScene(storedScene);
+        if (gameRef.current) gameRef.current.scene = storedScene;
+      }
     } catch {
       // Ignore blocked storage.
     }
@@ -2559,6 +2845,7 @@ export function Breakout() {
     restoreRun(g, saved);
     setBallSkin(g.ballSkin);
     setPaddleSkin(g.paddleSkin);
+    setScene(g.scene);
     setSavedPreview(null);
     canvasRef.current?.focus({ preventScroll: true });
   }
@@ -2623,6 +2910,18 @@ export function Breakout() {
     g.paddle.x = clamp(g.paddle.x, SIDE + half, W - SIDE - half);
   }
 
+  function pickScene(value: SceneId) {
+    setScene(value);
+    const g = gameRef.current;
+    if (g) g.scene = value;
+    try {
+      localStorage.setItem(SCENE_KEY, value);
+    } catch {
+      // Ignore blocked storage.
+    }
+  }
+
+  const sceneDef = SCENES[scene];
   const freshStart = ui.score === 0 && ui.lives === 3 && ui.level === 1;
   const modeName = ui.mode === "daily" ? "Daily" : ui.mode === "endless" ? "Endless" : "Classic";
   let title = "";
@@ -2764,72 +3063,80 @@ export function Breakout() {
           </div>
         </div>
 
-        <div className="relative mx-auto max-w-[880px] overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-slate-900/10">
-          <canvas
-            ref={canvasRef}
-            width={W}
-            height={H}
-            tabIndex={-1}
-            onPointerMove={onPointerMove}
-            onPointerDown={onPointerDown}
-            onPointerUp={onPointerEnd}
-            onPointerCancel={onPointerEnd}
-            onLostPointerCapture={onPointerEnd}
-            aria-label="Breakout game board. Move the paddle with the pointer, a finger drag or the arrow keys. Press Space to launch and P to pause."
-            className="block h-auto w-full touch-none outline-none select-none"
-          />
-          {ui.status !== "playing" && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-2 sm:p-4">
-              <div
-                className={`pointer-events-auto max-h-full w-full overflow-y-auto rounded-2xl bg-slate-950/85 px-4 py-4 text-center text-white shadow-2xl ring-1 ring-white/15 backdrop-blur-sm sm:px-6 sm:py-5 ${
-                  ui.status === "paused" ? "max-w-xl" : "max-w-md"
-                }`}
-              >
-                <p className="text-xl font-semibold tracking-tight">{title}</p>
-                <p className="mt-1.5 text-[13px] leading-6 text-slate-300">{text}</p>
-                {(ui.status === "game-over" || ui.status === "victory") && (
-                  <RunSummary stats={ui.stats} />
-                )}
-                {ui.status === "paused" && (
-                  <div className="mt-3 max-h-56 overflow-y-auto rounded-xl bg-white/5 p-3 text-[11.5px] leading-5 text-slate-300 ring-1 ring-white/10">
-                    <GuideContent />
-                  </div>
-                )}
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                  <button type="button" onClick={handlePrimary} className="btn-primary">
-                    {action}
-                  </button>
-                  {ui.status === "ready" && savedPreview && (
-                    <button type="button" onClick={handleContinue} className="btn-secondary">
-                      Continue · Level {savedPreview.level} · {savedPreview.score} pts
-                    </button>
+        <div
+          className="relative mx-auto max-w-[880px] rounded-[24px] p-[7px]"
+          style={{
+            background: `linear-gradient(135deg, ${sceneDef.accent} 0%, #0b1024 34%, #05070f 62%, ${sceneDef.accent2} 100%)`,
+            boxShadow: `0 0 0 1px rgba(255,255,255,0.22) inset, 0 16px 44px -16px ${sceneDef.glow}, 0 0 38px -10px ${sceneDef.glow}`,
+          }}
+        >
+          <div className="relative overflow-hidden rounded-[18px] bg-slate-950 ring-1 ring-black/60">
+            <canvas
+              ref={canvasRef}
+              width={W}
+              height={H}
+              tabIndex={-1}
+              onPointerMove={onPointerMove}
+              onPointerDown={onPointerDown}
+              onPointerUp={onPointerEnd}
+              onPointerCancel={onPointerEnd}
+              onLostPointerCapture={onPointerEnd}
+              aria-label="Breakout game board. Move the paddle with the pointer, a finger drag or the arrow keys. Press Space to launch and P to pause."
+              className="block h-auto w-full touch-none outline-none select-none"
+            />
+            {ui.status !== "playing" && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-2 sm:p-4">
+                <div
+                  className={`pointer-events-auto max-h-full w-full overflow-y-auto rounded-2xl bg-slate-950/85 px-4 py-4 text-center text-white shadow-2xl ring-1 ring-white/15 backdrop-blur-sm sm:px-6 sm:py-5 ${
+                    ui.status === "paused" ? "max-w-xl" : "max-w-md"
+                  }`}
+                >
+                  <p className="text-xl font-semibold tracking-tight">{title}</p>
+                  <p className="mt-1.5 text-[13px] leading-6 text-slate-300">{text}</p>
+                  {(ui.status === "game-over" || ui.status === "victory") && (
+                    <RunSummary stats={ui.stats} />
                   )}
                   {ui.status === "paused" && (
-                    <button type="button" onClick={handleNewGame} className="btn-secondary">
-                      New game
-                    </button>
+                    <div className="mt-3 max-h-56 overflow-y-auto rounded-xl bg-white/5 p-3 text-[11.5px] leading-5 text-slate-300 ring-1 ring-white/10">
+                      <GuideContent />
+                    </div>
                   )}
-                  {ui.status === "victory" && (
-                    <button type="button" onClick={handleNewGame} className="btn-secondary">
-                      Play again
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                    <button type="button" onClick={handlePrimary} className="btn-primary">
+                      {action}
                     </button>
-                  )}
-                  {(ui.status === "game-over" || ui.status === "victory") && (
-                    <button type="button" onClick={handleCopyResult} className="btn-secondary">
-                      {copied === "Result copied" ? "Result copied!" : "Copy result"}
-                    </button>
-                  )}
+                    {ui.status === "ready" && savedPreview && (
+                      <button type="button" onClick={handleContinue} className="btn-secondary">
+                        Continue · Level {savedPreview.level} · {savedPreview.score} pts
+                      </button>
+                    )}
+                    {ui.status === "paused" && (
+                      <button type="button" onClick={handleNewGame} className="btn-secondary">
+                        New game
+                      </button>
+                    )}
+                    {ui.status === "victory" && (
+                      <button type="button" onClick={handleNewGame} className="btn-secondary">
+                        Play again
+                      </button>
+                    )}
+                    {(ui.status === "game-over" || ui.status === "victory") && (
+                      <button type="button" onClick={handleCopyResult} className="btn-secondary">
+                        {copied === "Result copied" ? "Result copied!" : "Copy result"}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {ui.status === "paused" && (
           <p className="mt-2 text-center text-[11px] text-slate-500">Press P or Esc to resume.</p>
         )}
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <label className="block">
             <span className="label">Ball style</span>
             <select
@@ -2854,6 +3161,20 @@ export function Breakout() {
               {(Object.keys(PADDLE_STYLES) as PaddleSkin[]).map((id) => (
                 <option key={id} value={id}>
                   {PADDLE_STYLES[id].name} — {PADDLE_STYLES[id].blurb}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="label">Scene</span>
+            <select
+              value={scene}
+              onChange={(event) => pickScene(event.target.value as SceneId)}
+              className="field"
+            >
+              {(Object.keys(SCENES) as SceneId[]).map((id) => (
+                <option key={id} value={id}>
+                  {SCENES[id].name} — {SCENES[id].blurb}
                 </option>
               ))}
             </select>
