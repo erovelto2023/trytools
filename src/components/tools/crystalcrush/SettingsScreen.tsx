@@ -16,6 +16,7 @@ type Props = {
   onChange: (patch: Partial<CcSettings>) => void;
   onBack: () => void;
   onReset: () => void;
+  onTestSound: () => void;
 };
 
 const TOGGLES: { key: keyof Pick<CcSettings, "sound" | "music" | "reduceMotion" | "colorBlind">; name: string; desc: string }[] = [
@@ -25,7 +26,7 @@ const TOGGLES: { key: keyof Pick<CcSettings, "sound" | "music" | "reduceMotion" 
   { key: "colorBlind", name: "Color blind aids", desc: "Adds 1 to 6 pips to every crystal so each color is easy to tell apart." },
 ];
 
-export default function SettingsScreen({ settings, onChange, onBack, onReset }: Props) {
+export default function SettingsScreen({ settings, onChange, onBack, onReset, onTestSound }: Props) {
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -86,6 +87,9 @@ export default function SettingsScreen({ settings, onChange, onBack, onReset }: 
             onChange={(e) => onChange({ volume: Number(e.target.value) / 100 })}
             className="mt-3 w-full accent-violet-400"
           />
+          <button type="button" className="cc-btn mt-2 !py-1.5 !text-xs" onClick={onTestSound}>
+            Play test sound
+          </button>
         </div>
       </div>
 

@@ -11,6 +11,7 @@ import {
   WORLDS,
   crystalDef,
   worldArt,
+  worldBackground,
   type BlockerKind,
   type BusyKind,
   type OverlayKind,
@@ -81,9 +82,38 @@ export type DrawOptions = {
   armed: boolean;
   paused: boolean;
   now: number;
+  /** Keyboard cursor cell, or null when the player uses touch or mouse. */
+  cursor: number | null;
+  /** True while something on the board moves. Idle frames stay still. */
+  ambient: boolean;
 };
 
 export type RenderSettings = { reducedMotion: boolean; colorBlind: boolean };
+
+/** Share of the canvas that is the frame around the board. */
+const BOARD_PAD = 0.085;
+
+const worldImages = new Map<string, HTMLImageElement | "loading" | "failed">();
+
+/** Returns the loaded background image, or starts loading it and returns null. */
+function getWorldImage(url: string, onLoad: () => void): HTMLImageElement | null {
+  const cached = worldImages.get(url);
+  if (cached && cached !== "loading" && cached !== "failed") return cached;
+  if (cached === "loading" || cached === "failed" || typeof Image === "undefined") return null;
+  worldImages.set(url, "loading");
+  const img = new Image();
+  img.decoding = "async";
+  img.onload = () => {
+    worldImages.set(url, img);
+    onLoad();
+  };
+  img.onerror = () => {
+    worldImages.set(url, "failed");
+    onLoad();
+  };
+  img.src = url;
+  return null;
+}
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
@@ -148,6 +178,10 @@ export class BoardRenderer {
   private flash = 0;
   private flashColor = "#ffffff";
   private time = 0;
+  private bgCanvas: HTMLCanvasElement | null = null;
+  private bgKey = "";
+  /** Called when a background image finishes loading, so the board can redraw. */
+  onInvalidate: (() => void) | null = null;
 
   reset(game: GameState): void {
     this.game = game;
@@ -194,6 +228,54 @@ export class BoardRenderer {
 
   addShake(amount: number): void {
     this.shake = Math.max(this.shake, amount);
+  }
+
+  /** True when crystals are moving or effects are alive and the canvas needs new frames. */
+  hasAnimation(): boolean {
+    if (this.particles.length > 0 || this.rings.length > 0 || this.floaters.length > 0) return true;
+    if (this.banner || this.shake > 0.2 || this.flash > 0.01) return true;
+    for (const visual of this.visuals.values()) {
+      if (Math.abs(visual.x - visual.tx) > 0.01 || Math.abs(visual.y - visual.ty) > 0.01) return true;
+    }
+    return false;
+  }
+
+  /** Draws the world scene once into an offscreen canvas and reuses it. */
+  private background(world: WorldDef, size: number, dpr: number): HTMLCanvasElement | null {
+    if (typeof document === "undefined") return null;
+    const px = Math.max(1, Math.round(size * dpr));
+    const url = worldBackground(world.index);
+    const img = getWorldImage(url, () => this.onInvalidate?.());
+    const key = `${img ? url : `proc:${world.index}`}|${px}`;
+    if (this.bgCanvas && this.bgKey === key) return this.bgCanvas;
+    const off = document.createElement("canvas");
+    off.width = px;
+    off.height = px;
+    const octx = off.getContext("2d");
+    if (!octx) return null;
+    octx.setTransform(px / size, 0, 0, px / size, 0, 0);
+    if (img) {
+      const scale = Math.max(size / img.width, size / img.height);
+      const w = img.width * scale;
+      const h = img.height * scale;
+      octx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+      const shade = octx.createLinearGradient(0, 0, 0, size);
+      shade.addColorStop(0, "rgba(6, 9, 24, 0.36)");
+      shade.addColorStop(0.5, "rgba(6, 9, 24, 0.22)");
+      shade.addColorStop(1, "rgba(4, 6, 16, 0.55)");
+      octx.fillStyle = shade;
+      octx.fillRect(0, 0, size, size);
+      const vig = octx.createRadialGradient(size / 2, size / 2, size * 0.36, size / 2, size / 2, size * 0.78);
+      vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+      vig.addColorStop(1, "rgba(0, 0, 0, 0.5)");
+      octx.fillStyle = vig;
+      octx.fillRect(0, 0, size, size);
+    } else {
+      drawBackground(octx, size, world, 0, true);
+    }
+    this.bgCanvas = off;
+    this.bgKey = key;
+    return off;
   }
 
   pushFx(events: FxEvent[], game: GameState): void {
@@ -372,7 +454,7 @@ export class BoardRenderer {
 
   /** Maps a point in CSS pixels inside the canvas to a cell index, or -1. */
   cellAt(x: number, y: number, size: number): number {
-    const pad = size * 0.03;
+    const pad = size * BOARD_PAD;
     const cellSize = (size - pad * 2) / COLS;
     const col = Math.floor((x - pad) / cellSize);
     const row = Math.floor((y - pad) / cellSize);
@@ -385,29 +467,25 @@ export class BoardRenderer {
     const game = this.game;
     const world = WORLDS[Math.max(0, Math.min(WORLDS.length - 1, game.def.world))];
     const calm = this.settings.reducedMotion;
+    const t = opts.ambient ? this.time : 0;
     ctx.save();
     ctx.clearRect(0, 0, size, size);
 
-    drawBackground(ctx, size, world, this.time, calm);
+    const dpr = Math.min(2, typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1);
+    const bg = this.background(world, size, dpr);
+    if (bg) ctx.drawImage(bg, 0, 0, size, size);
+    else drawBackground(ctx, size, world, 0, true);
 
     const shakeX = this.shake > 0.2 ? Math.sin(this.time * 91) * this.shake : 0;
     const shakeY = this.shake > 0.2 ? Math.cos(this.time * 83) * this.shake : 0;
     ctx.save();
     ctx.translate(shakeX, shakeY);
 
-    const pad = size * 0.03;
+    const pad = size * BOARD_PAD;
     const cellSize = (size - pad * 2) / COLS;
     const boardSize = cellSize * COLS;
 
-    const panel = ctx.createLinearGradient(0, pad, 0, pad + boardSize);
-    panel.addColorStop(0, "rgba(8, 12, 24, 0.9)");
-    panel.addColorStop(1, "rgba(4, 7, 15, 0.94)");
-    ctx.fillStyle = panel;
-    roundRectPath(ctx, pad - size * 0.008, pad - size * 0.008, boardSize + size * 0.016, boardSize + size * 0.016, size * 0.035);
-    ctx.fill();
-    ctx.strokeStyle = rgba(world.accent, 0.55);
-    ctx.lineWidth = Math.max(1, size * 0.0035);
-    ctx.stroke();
+    drawBoardFrame(ctx, size, boardSize, pad, world);
 
     // Cell tiles
     for (let idx = 0; idx < COLS * ROWS; idx += 1) {
@@ -415,16 +493,8 @@ export class BoardRenderer {
       const row = Math.floor(idx / COLS);
       const x = pad + col * cellSize;
       const y = pad + row * cellSize;
-      const even = (row + col) % 2 === 0;
-      ctx.fillStyle = even ? "rgba(255, 255, 255, 0.045)" : "rgba(255, 255, 255, 0.02)";
-      roundRectPath(ctx, x + cellSize * 0.04, y + cellSize * 0.04, cellSize * 0.92, cellSize * 0.92, cellSize * 0.16);
-      ctx.fill();
-      if (opts.armed) {
-        const pulse = 0.1 + 0.05 * Math.sin(this.time * 5 + (row + col) * 0.4);
-        ctx.strokeStyle = `rgba(255, 255, 255, ${pulse})`;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
+      const pulse = opts.armed ? 0.1 + 0.05 * Math.sin(t * 5 + (row + col) * 0.4) : null;
+      drawTile(ctx, x, y, cellSize, world, (row + col) % 2 === 0, pulse);
     }
 
     // Cell features under crystals: blockers, portals, treasure marks
@@ -433,8 +503,8 @@ export class BoardRenderer {
       if (!cell) continue;
       const cx = pad + ((idx % COLS) + 0.5) * cellSize;
       const cy = pad + (Math.floor(idx / COLS) + 0.5) * cellSize;
-      if (cell.portal >= 0) drawPortal(ctx, cx, cy, cellSize, world.accent, this.time, idx);
-      if (cell.blocker) drawBlocker(ctx, cx, cy, cellSize, cell.blocker, cell.blockerHp, this.time);
+      if (cell.portal >= 0) drawPortal(ctx, cx, cy, cellSize, world.accent, t, idx);
+      if (cell.blocker) drawBlocker(ctx, cx, cy, cellSize, cell.blocker, cell.blockerHp, t);
     }
 
     // Crystals (from visual positions so falls and swaps glide)
@@ -447,8 +517,10 @@ export class BoardRenderer {
       if (!cell || cell.color < 0) continue;
       const cx = pad + (visual.x + 0.5) * cellSize;
       const cy = pad + (visual.y + 0.5) * cellSize;
-      const bob = calm ? 0 : Math.sin(this.time * 2.2 + (cell.uid % 17)) * cellSize * 0.012;
+            const bob = calm || !opts.ambient ? 0 : Math.sin(t * 2.2 + (cell.uid % 17)) * cellSize * 0.012;
+
       const locked = cell.overlay === "ice" || cell.overlay === "chain" || cell.overlay === "cage";
+      drawCrystalPlate(ctx, cx, cy + bob, cellSize, cell.color, evolved.has(cell.color), locked);
       drawCrystal(
         ctx,
         cx,
@@ -458,10 +530,10 @@ export class BoardRenderer {
         evolved.has(cell.color),
         this.settings.colorBlind,
         locked,
-        this.time
+        t
       );
       if (cell.special) {
-        drawSpecial(ctx, cx, cy + bob, cellSize, cell.special, cell.dir, this.time);
+        drawSpecial(ctx, cx, cy + bob, cellSize, cell.special, cell.dir, t);
       }
     }
 
@@ -471,7 +543,7 @@ export class BoardRenderer {
       if (!cell || cell.color < 0 || !cell.overlay) continue;
       const cx = pad + ((idx % COLS) + 0.5) * cellSize;
       const cy = pad + (Math.floor(idx / COLS) + 0.5) * cellSize;
-      drawOverlay(ctx, cx, cy, cellSize, cell.overlay, cell.overlayHp, this.time);
+      drawOverlay(ctx, cx, cy, cellSize, cell.overlay, cell.overlayHp, t);
     }
 
     // Treasure badges
@@ -480,12 +552,12 @@ export class BoardRenderer {
       if (!cell || !cell.treasure) continue;
       const cx = pad + ((idx % COLS) + 0.5) * cellSize;
       const cy = pad + (Math.floor(idx / COLS) + 0.5) * cellSize;
-      drawTreasureBadge(ctx, cx, cy, cellSize, this.time);
+      drawTreasureBadge(ctx, cx, cy, cellSize, t);
     }
 
     // Selection and hint highlights
     if (opts.hint) {
-      const pulse = 0.55 + 0.35 * Math.sin(this.time * 5);
+      const pulse = 0.55 + 0.35 * Math.sin(t * 5);
       for (const idx of opts.hint) {
         const x = pad + (idx % COLS) * cellSize;
         const y = pad + Math.floor(idx / COLS) * cellSize;
@@ -493,7 +565,7 @@ export class BoardRenderer {
         ctx.strokeStyle = `rgba(255, 255, 255, ${pulse})`;
         ctx.lineWidth = Math.max(2, size * 0.005);
         ctx.setLineDash([cellSize * 0.16, cellSize * 0.1]);
-        ctx.lineDashOffset = -this.time * cellSize * 0.4;
+        ctx.lineDashOffset = -t * cellSize * 0.4;
         roundRectPath(ctx, x + cellSize * 0.06, y + cellSize * 0.06, cellSize * 0.88, cellSize * 0.88, cellSize * 0.16);
         ctx.stroke();
         ctx.restore();
@@ -503,13 +575,29 @@ export class BoardRenderer {
       const idx = opts.selected;
       const x = pad + (idx % COLS) * cellSize;
       const y = pad + Math.floor(idx / COLS) * cellSize;
-      const pulse = 0.7 + 0.3 * Math.sin(this.time * 7);
+      const pulse = 0.7 + 0.3 * Math.sin(t * 7);
       ctx.save();
       ctx.shadowColor = world.accent;
       ctx.shadowBlur = cellSize * 0.35;
       ctx.strokeStyle = rgba(world.accent, pulse);
       ctx.lineWidth = Math.max(2.5, size * 0.006);
       roundRectPath(ctx, x + cellSize * 0.045, y + cellSize * 0.045, cellSize * 0.91, cellSize * 0.91, cellSize * 0.17);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (opts.cursor !== null) {
+      const col = opts.cursor % COLS;
+      const row = Math.floor(opts.cursor / COLS);
+      const x = pad + col * cellSize;
+      const y = pad + row * cellSize;
+      ctx.save();
+      ctx.strokeStyle = "#fde047";
+      ctx.shadowColor = "#fde047";
+      ctx.shadowBlur = cellSize * 0.3;
+      ctx.lineWidth = Math.max(2.5, size * 0.006);
+      ctx.setLineDash([cellSize * 0.22, cellSize * 0.12]);
+      ctx.lineDashOffset = -t * cellSize * 0.5;
+      roundRectPath(ctx, x + cellSize * 0.035, y + cellSize * 0.035, cellSize * 0.93, cellSize * 0.93, cellSize * 0.18);
       ctx.stroke();
       ctx.restore();
     }
@@ -538,6 +626,121 @@ export class BoardRenderer {
 /* ------------------------------------------------------------------ */
 /* Drawing helpers                                                     */
 /* ------------------------------------------------------------------ */
+
+/** Ornate frame around the board that sits on top of the world scene. */
+function drawBoardFrame(ctx: CanvasRenderingContext2D, size: number, boardSize: number, pad: number, world: WorldDef): void {
+  ctx.save();
+  const outer = pad * 0.5;
+  const r = size * 0.055;
+  const frame = ctx.createLinearGradient(0, 0, size, size);
+  frame.addColorStop(0, shadeHex(world.bg2, 0.2));
+  frame.addColorStop(0.5, shadeHex(world.bg2, -0.04));
+  frame.addColorStop(1, shadeHex(world.bg, 0.04));
+  ctx.fillStyle = frame;
+  roundRectPath(ctx, outer, outer, size - outer * 2, size - outer * 2, r);
+  ctx.fill();
+  ctx.strokeStyle = rgba(world.accent, 0.8);
+  ctx.lineWidth = Math.max(1.5, size * 0.008);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,0.22)";
+  ctx.lineWidth = Math.max(1, size * 0.003);
+  const inset = outer + size * 0.013;
+  roundRectPath(ctx, inset, inset, size - inset * 2, size - inset * 2, r * 0.8);
+  ctx.stroke();
+
+  const well = pad - size * 0.008;
+  const wellSize = boardSize + size * 0.016;
+  const wellGrad = ctx.createLinearGradient(0, well, 0, well + wellSize);
+  wellGrad.addColorStop(0, "rgba(9, 13, 28, 0.86)");
+  wellGrad.addColorStop(1, "rgba(4, 7, 16, 0.92)");
+  ctx.fillStyle = wellGrad;
+  roundRectPath(ctx, well, well, wellSize, wellSize, size * 0.04);
+  ctx.fill();
+  ctx.strokeStyle = rgba(world.accent, 0.6);
+  ctx.lineWidth = Math.max(1.5, size * 0.005);
+  ctx.stroke();
+
+  const stud = outer + size * 0.02;
+  const studR = size * 0.02;
+  for (const [cx, cy] of [
+    [stud, stud],
+    [size - stud, stud],
+    [stud, size - stud],
+    [size - stud, size - stud],
+  ] as const) {
+    const g = ctx.createRadialGradient(cx - studR * 0.3, cy - studR * 0.3, 1, cx, cy, studR);
+    g.addColorStop(0, "#ffffff");
+    g.addColorStop(0.4, world.accent);
+    g.addColorStop(1, shadeHex(world.accent, -0.45));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, studR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(8, 12, 24, 0.7)";
+    ctx.lineWidth = Math.max(1, size * 0.004);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** One glossy candy-style cell well. */
+function drawTile(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  s: number,
+  world: WorldDef,
+  even: boolean,
+  armedPulse: number | null
+): void {
+  const g = ctx.createLinearGradient(x, y, x, y + s);
+  g.addColorStop(0, even ? rgba(world.bg2, 0.95) : shadeHex(world.bg2, -0.14));
+  g.addColorStop(1, even ? shadeHex(world.bg, -0.2) : shadeHex(world.bg, -0.38));
+  ctx.fillStyle = g;
+  roundRectPath(ctx, x + s * 0.035, y + s * 0.035, s * 0.93, s * 0.93, s * 0.19);
+  ctx.fill();
+  ctx.strokeStyle = even ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.11)";
+  ctx.lineWidth = Math.max(1, s * 0.028);
+  ctx.stroke();
+  if (armedPulse !== null) {
+    ctx.strokeStyle = `rgba(255, 255, 255, ${armedPulse})`;
+    ctx.lineWidth = Math.max(1, s * 0.03);
+    ctx.stroke();
+  }
+}
+
+/** Colored glass plate that holds one crystal, like a candy tile. */
+function drawCrystalPlate(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  s: number,
+  color: number,
+  evolved: boolean,
+  locked: boolean
+): void {
+  const def = crystalDef(color);
+  const half = s * 0.42;
+  ctx.save();
+  if (locked) ctx.globalAlpha = 0.72;
+  const g = ctx.createLinearGradient(cx - half, cy - half, cx + half, cy + half);
+  g.addColorStop(0, rgba(def.hex, evolved ? 0.5 : 0.36));
+  g.addColorStop(0.5, rgba(def.hex, 0.14));
+  g.addColorStop(1, "rgba(6, 9, 20, 0.5)");
+  ctx.fillStyle = g;
+  roundRectPath(ctx, cx - half, cy - half, half * 2, half * 2, s * 0.2);
+  ctx.fill();
+  ctx.strokeStyle = rgba(def.glow, evolved ? 0.95 : 0.5);
+  ctx.lineWidth = Math.max(1.2, s * (evolved ? 0.05 : 0.035));
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,0.3)";
+  ctx.lineWidth = Math.max(1, s * 0.022);
+  ctx.beginPath();
+  ctx.moveTo(cx - half * 0.72, cy - half * 0.6);
+  ctx.lineTo(cx + half * 0.28, cy - half * 0.78);
+  ctx.stroke();
+  ctx.restore();
+}
 
 function drawBackground(
   ctx: CanvasRenderingContext2D,
@@ -784,9 +987,13 @@ function drawCrystal(
   time: number
 ): void {
   const def = crystalDef(color);
-  const r = s * (evolved ? 0.37 : 0.345);
+  const r = s * (evolved ? 0.4 : 0.37);
   ctx.save();
-  if (locked) ctx.globalAlpha = 0.74;
+  if (locked) ctx.globalAlpha = 0.78;
+  ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + r * 0.86, r * 0.72, r * 0.24, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.shadowColor = def.hex;
   ctx.shadowBlur = s * (evolved ? 0.42 : 0.22);
   const grad = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.08, cx, cy, r * 1.2);

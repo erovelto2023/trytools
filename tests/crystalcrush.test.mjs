@@ -16,6 +16,7 @@ import {
   emptyStats,
   findClusters,
   hasValidMove,
+  hintMove,
   initialObjective,
   neighbors8,
   neighborhood,
@@ -40,6 +41,7 @@ import {
   keeperLevelFor,
   sanitizeProgress,
 } from "../node_modules/.cache/crystalcrush/progress.js";
+import { restoreGame, serializeGame } from "../node_modules/.cache/crystalcrush/snapshot.js";
 
 const PATTERN = [
   [0, 0, 1, 2, 3, 4, 5, 0],
@@ -887,4 +889,40 @@ test("endless and boss milestones unlock relics", () => {
   });
   assert.equal(voidKill.progress.collection["ancient-core"], 1);
   assert.equal(voidKill.progress.unlocked, 250);
+});
+
+test("a saved game restores the same board, score and random stream", () => {
+  const g = createGame(buildCampaignLevel(6), { evolved: [0] });
+  const move = hintMove(g);
+  assert.ok(move);
+  assert.equal(trySwap(g, move[0], move[1]).ok, true);
+  g.fx = [];
+
+  const saved = JSON.parse(JSON.stringify(serializeGame(g)));
+  const restored = restoreGame(saved);
+  assert.ok(restored);
+  assert.equal(restored.status, "playing");
+  assert.equal(restored.score, g.score);
+  assert.equal(restored.movesLeft, g.movesLeft);
+  assert.equal(restored.timeLeft, g.timeLeft);
+  assert.deepEqual(restored.board, g.board);
+  assert.deepEqual(restored.objective, g.objective);
+  assert.deepEqual(restored.evolved, g.evolved);
+  assert.deepEqual(restored.def, g.def);
+
+  // Both games keep drawing the same random numbers after the restore.
+  for (let i = 0; i < 5; i += 1) assert.equal(restored.rng(), g.rng());
+});
+
+test("restoring rejects broken or finished saves", () => {
+  const g = createGame(buildCampaignLevel(2));
+  const saved = serializeGame(g);
+  assert.equal(restoreGame(null), null);
+  assert.equal(restoreGame("text"), null);
+  assert.equal(restoreGame({ ...saved, v: 2 }), null);
+  assert.equal(restoreGame({ ...saved, status: "won" }), null);
+  assert.equal(restoreGame({ ...saved, board: [] }), null);
+  assert.equal(restoreGame({ ...saved, def: { ...saved.def, mode: "other" } }), null);
+  assert.equal(restoreGame({ ...saved, score: Number.NaN }), null);
+  assert.ok(restoreGame(saved));
 });

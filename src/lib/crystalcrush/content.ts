@@ -489,6 +489,16 @@ export function worldArt(index: number): { stars: number; orbit: number; pattern
   return WORLD_ART[Math.max(0, Math.min(WORLD_ART.length - 1, index))];
 }
 
+/**
+ * Background image for a world. To use your own art, put a square image in
+ * public/crystal-crush/backgrounds/ and name it <world id>.jpg.
+ * If an image is missing, the game draws a background scene itself.
+ */
+export function worldBackground(index: number): string {
+  const world = WORLDS[Math.max(0, Math.min(WORLDS.length - 1, index))];
+  return `/crystal-crush/backgrounds/${world.id}.jpg`;
+}
+
 export const SPECIAL_NAMES: Record<SpecialKind, string> = {
   lightning: "Lightning",
   bomb: "Bomb",

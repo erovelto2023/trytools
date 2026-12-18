@@ -921,3 +921,28 @@
     animation: none;
   }
 }
+.cc-canvas:focus {
+  outline: none;
+}
+.cc-canvas:focus-visible {
+  outline: 3px solid #fde047;
+  outline-offset: 2px;
+}
+.cc-root:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+  overflow-y: auto;
+  background-color: #05070f;
+}
+.cc-root:fullscreen.cc-in-play .cc-screen {
+  max-width: 820px;
+}
+.cc-root:fullscreen.cc-in-play .cc-board-wrap {
+  width: min(100%, 72vh);
+  margin-left: auto;
+  margin-right: auto;
+}
+.cc-root:fullscreen .cc-toast {
+  position: fixed;
+}

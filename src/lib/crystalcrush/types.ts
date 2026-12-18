@@ -8,6 +8,7 @@ import type {
   SpecialDir,
   SpecialKind,
 } from "./content";
+import type { Rng } from "./rng";
 
 export type GameMode = "campaign" | "endless" | "daily";
 
@@ -103,7 +104,7 @@ export type FxEvent =
 
 export type GameState = {
   def: LevelDef;
-  rng: () => number;
+  rng: Rng;
   nextUid: number;
   colors: number;
   board: Cell[];

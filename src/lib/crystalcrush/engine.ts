@@ -15,7 +15,7 @@ import {
   type SpecialDir,
   type SpecialKind,
 } from "./content";
-import { clamp, hashString, mulberry32, shuffleWithRng } from "./rng";
+import { clamp, hashString, mulberry32, shuffleWithRng, type Rng } from "./rng";
 import type {
   Cell,
   Cluster,
@@ -354,7 +354,7 @@ function specialComboKind(a: Cell, b: Cell): ComboKind | null {
 }
 
 /** Every adjacent pair that makes a valid move. */
-function findValidMoves(g: GameState): [number, number][] {
+export function findValidMoves(g: GameState): [number, number][] {
   const moves: [number, number][] = [];
   const board = g.board;
   for (let r = 0; r < ROWS; r += 1) {
@@ -548,7 +548,7 @@ function setSpecial(g: GameState, idx: number, kind: SpecialKind, dir: SpecialDi
   }
 }
 
-function buildState(def: LevelDef, rng: () => number, options: CreateGameOptions): GameState {
+function buildState(def: LevelDef, rng: Rng, options: CreateGameOptions): GameState {
   const board: Cell[] = Array.from({ length: CELL_COUNT }, () => emptyCell());
   const g: GameState = {
     def,

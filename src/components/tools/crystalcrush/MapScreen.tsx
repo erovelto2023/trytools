@@ -1,14 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import { ArrowLeft, Crown, Lock, Play, Star } from "lucide-react";
 import {
   CAMPAIGN_LEVELS,
+  EVENT_INFO,
   LEVELS_PER_WORLD,
   OBSTACLE_INFO,
   WORLDS,
+  worldBackground,
 } from "@/lib/crystalcrush/content";
+import { buildCampaignLevel } from "@/lib/crystalcrush/levels";
 import { countClearedLevels, countStars } from "@/lib/crystalcrush/progress";
 import type { CrystalCrushProgress } from "@/lib/crystalcrush/types";
+import { fmt, levelGoalText, levelLimitText } from "./ui";
 
 type Props = {
   progress: CrystalCrushProgress;
@@ -25,6 +30,7 @@ export default function MapScreen({ progress, world, onWorld, onPlay, onBack, on
   const firstLevel = safeWorld * LEVELS_PER_WORLD + 1;
   const lastLevel = firstLevel + LEVELS_PER_WORLD - 1;
   const levels = Array.from({ length: LEVELS_PER_WORLD }, (_, i) => firstLevel + i);
+  const [pickedLevel, setPickedLevel] = useState<number | null>(null);
 
   let worldStars = 0;
   for (let level = firstLevel; level <= lastLevel; level += 1) {
@@ -33,6 +39,15 @@ export default function MapScreen({ progress, world, onWorld, onPlay, onBack, on
   const totalStars = countStars(progress);
   const cleared = countClearedLevels(progress);
   const nextLevel = Math.min(CAMPAIGN_LEVELS, Math.max(1, progress.unlocked));
+  const picked = Math.max(firstLevel, Math.min(lastLevel, pickedLevel ?? nextLevel));
+  const pickedDef = buildCampaignLevel(picked);
+  const pickedRec = progress.levels[String(picked)];
+  const pickedStars = pickedRec?.stars ?? 0;
+
+  const pickWorld = (index: number) => {
+    setPickedLevel(null);
+    onWorld(index);
+  };
 
   return (
     <div className="cc-screen">
@@ -68,7 +83,7 @@ export default function MapScreen({ progress, world, onWorld, onPlay, onBack, on
             <button
               key={item.id}
               type="button"
-              onClick={() => onWorld(item.index)}
+              onClick={() => pickWorld(item.index)}
               className={`flex shrink-0 items-center gap-2 rounded-2xl border px-3 py-2 text-left text-xs font-bold transition ${
                 active
                   ? "bg-white/10 text-white"
@@ -92,7 +107,11 @@ export default function MapScreen({ progress, world, onWorld, onPlay, onBack, on
       <div
         className="cc-panel mt-4 overflow-hidden"
         style={{
-          background: `linear-gradient(120deg, ${def.bg2} 0%, ${def.bg} 65%, rgba(8, 10, 26, 0.9) 100%)`,
+          backgroundImage: `linear-gradient(120deg, ${def.bg2}e6 0%, ${def.bg}cc 60%, rgba(8, 10, 26, 0.92) 100%), url(${worldBackground(
+            def.index
+          )})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
           borderColor: `${def.accent}55`,
         }}
       >
@@ -102,8 +121,8 @@ export default function MapScreen({ progress, world, onWorld, onPlay, onBack, on
               World {def.index + 1} · Levels {firstLevel}–{lastLevel}
             </p>
             <h2 className="mt-1 text-2xl font-black tracking-tight text-white sm:text-3xl">{def.name}</h2>
-            <p className="mt-1 text-sm text-slate-300">{def.theme}</p>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+            <p className="mt-1 text-sm text-slate-200">{def.theme}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-200">
               {def.obstacles.map((kind) => (
                 <span key={kind} className="cc-pill">
                   {OBSTACLE_INFO[kind].name}
@@ -113,14 +132,46 @@ export default function MapScreen({ progress, world, onWorld, onPlay, onBack, on
           </div>
           <div className="flex flex-col items-start gap-2 sm:items-end">
             <span className="cc-pill">
-              <Star size={12} className="text-amber-300" fill="currentColor" /> {worldStars} / {LEVELS_PER_WORLD * 3} in this world
+              <Star size={12} className="text-amber-300" fill="currentColor" /> {worldStars} / {LEVELS_PER_WORLD * 3} in
+              this world
             </span>
-            <p className="flex items-center gap-2 text-xs text-slate-300">
+            <p className="flex items-center gap-2 text-xs text-slate-200">
               <Crown size={14} className="text-rose-300" />
               Boss: <strong className="text-white">{def.boss.name}</strong>
             </p>
-            <p className="max-w-[260px] text-[11px] text-slate-400 sm:text-right">{def.boss.mechanic}</p>
+            <p className="max-w-[260px] text-[11px] text-slate-300 sm:text-right">{def.boss.mechanic}</p>
           </div>
+        </div>
+
+        <div
+          className="flex flex-col gap-3 border-t border-white/10 bg-black/30 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4"
+          aria-live="polite"
+        >
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: def.accent }}>
+              Level {picked}
+              {pickedDef.boss ? " · Boss fight" : ""} · {levelLimitText(pickedDef)}
+            </p>
+            <p className="mt-0.5 text-sm font-extrabold text-white">Goal: {levelGoalText(pickedDef)}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-300">
+              {pickedRec ? <span>Best score {fmt(pickedRec.best)}</span> : <span>Not cleared yet</span>}
+              <span className="inline-flex items-center gap-0.5" aria-label={`${pickedStars} of 3 stars`}>
+                {[0, 1, 2].map((i) => (
+                  <Star
+                    key={i}
+                    size={10}
+                    className={i < pickedStars ? "text-amber-300" : "text-slate-600"}
+                    fill={i < pickedStars ? "currentColor" : "none"}
+                  />
+                ))}
+              </span>
+              {pickedDef.event ? <span>· {EVENT_INFO[pickedDef.event].name}</span> : null}
+              {pickedDef.boss ? <span>· Boss: {pickedDef.boss.name}</span> : null}
+            </p>
+          </div>
+          <button type="button" className="cc-btn cc-btn-primary shrink-0" onClick={() => onPlay(picked)}>
+            <Play size={16} /> Play level {picked}
+          </button>
         </div>
 
         <div className="grid grid-cols-5 gap-2 border-t border-white/10 bg-black/20 p-3 sm:gap-3 sm:p-4">
@@ -131,6 +182,7 @@ export default function MapScreen({ progress, world, onWorld, onPlay, onBack, on
             const locked = level > progress.unlocked;
             const isBoss = pos === LEVELS_PER_WORLD;
             const isNext = level === nextLevel;
+            const isPicked = level === picked;
             return (
               <button
                 key={level}
@@ -140,9 +192,10 @@ export default function MapScreen({ progress, world, onWorld, onPlay, onBack, on
                     onNotice(`Clear level ${level - 1} to open this level.`);
                     return;
                   }
-                  onPlay(level);
+                  setPickedLevel(level);
                 }}
                 aria-label={`Level ${level}${locked ? ", locked" : ""}, ${stars} stars${isBoss ? ", boss level" : ""}`}
+                aria-pressed={isPicked && !locked}
                 className={`relative flex aspect-square flex-col items-center justify-center gap-0.5 rounded-2xl border text-sm font-extrabold transition sm:gap-1 ${
                   locked
                     ? "cursor-not-allowed border-white/5 bg-white/[0.02] text-slate-600"
@@ -151,8 +204,12 @@ export default function MapScreen({ progress, world, onWorld, onPlay, onBack, on
                 style={
                   !locked
                     ? {
-                        borderColor: isBoss ? "#fb7185" : `${def.accent}66`,
-                        boxShadow: isNext ? `0 0 0 2px ${def.accent}, 0 8px 20px -8px ${def.accent}` : undefined,
+                        borderColor: isPicked ? def.accent : isBoss ? "#fb7185" : `${def.accent}66`,
+                        boxShadow: isPicked
+                          ? `0 0 0 2px ${def.accent}, 0 8px 20px -8px ${def.accent}`
+                          : isNext
+                            ? `0 0 0 2px ${def.accent}88`
+                            : undefined,
                       }
                     : undefined
                 }
@@ -192,14 +249,14 @@ export default function MapScreen({ progress, world, onWorld, onPlay, onBack, on
         <button
           type="button"
           className="cc-btn"
-          onClick={() => onWorld(safeWorld <= 0 ? WORLDS.length - 1 : safeWorld - 1)}
+          onClick={() => pickWorld(safeWorld <= 0 ? WORLDS.length - 1 : safeWorld - 1)}
         >
           Previous world
         </button>
         <button
           type="button"
           className="cc-btn"
-          onClick={() => onWorld(safeWorld >= WORLDS.length - 1 ? 0 : safeWorld + 1)}
+          onClick={() => pickWorld(safeWorld >= WORLDS.length - 1 ? 0 : safeWorld + 1)}
         >
           Next world
         </button>
