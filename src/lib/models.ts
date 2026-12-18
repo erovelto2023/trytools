@@ -1671,3 +1671,35 @@ DailyResultSchema.index({ day: 1, game: 1, won: -1, attempts: 1, timeMs: 1 });
 export const DailyResult: Model<DailyResultDoc> =
   (models.DailyResult as Model<DailyResultDoc>) ||
   model<DailyResultDoc>("DailyResult", DailyResultSchema);
+
+export type FluxballScoreDoc = {
+  userId: string;
+  name: string;
+  mode: "daily" | "endless";
+  /** UTC day for Daily Challenge; "all" for the Endless board. */
+  day: string;
+  score: number;
+  round: number;
+  tableId: string;
+  createdAt: Date;
+};
+
+const FluxballScoreSchema = new Schema<FluxballScoreDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    name: { type: String, default: "", maxlength: 80 },
+    mode: { type: String, required: true, maxlength: 16 },
+    day: { type: String, required: true, maxlength: 10 },
+    score: { type: Number, default: 0, min: 0 },
+    round: { type: Number, default: 1, min: 1 },
+    tableId: { type: String, default: "", maxlength: 30 },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } }
+);
+
+FluxballScoreSchema.index({ userId: 1, mode: 1, day: 1 }, { unique: true });
+FluxballScoreSchema.index({ mode: 1, day: 1, score: -1, round: -1 });
+
+export const FluxballScore: Model<FluxballScoreDoc> =
+  (models.FluxballScore as Model<FluxballScoreDoc>) ||
+  model<FluxballScoreDoc>("FluxballScore", FluxballScoreSchema);
