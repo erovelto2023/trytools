@@ -5,7 +5,7 @@ export const GAME_GROUPS: { name: GameGroup; slug: string; description: string }
     name: "Play now",
     slug: "play-now",
     description:
-      "Card games, chess and a daily word round. Every game saves in your browser, so you can stop and come back later.",
+      "Card games, chess, arcade games and a daily word round. Every game saves in your browser, so you can stop and come back later.",
   },
   {
     name: "Build a game",

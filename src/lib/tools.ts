@@ -1243,6 +1243,58 @@ export const tools: Tool[] = [
     status: "new",
   },
   {
+    slug: "breakout",
+    name: "Breakout",
+    description:
+      "Break glowing bricks with a ball and paddle. Pick a ball and paddle style, grab power-ups and save your best score.",
+    about:
+      "A bright twist on the classic brick breaker. Move the paddle with the mouse, a finger or the arrow keys, then launch the ball and clear every brick on the board. Each level builds a new random brick layout, and every try can look different. Classic mode has five levels, Endless mode keeps going with faster balls and new boards, and the Daily board gives everyone the same bricks each day. Thirteen brick types bring their own effects: glass breaks in one hit; crystal takes two hits; obsidian takes three hits; ember bursts and breaks nearby bricks; mystery always drops a power-up; float hovers around the row and takes two hits; splitter takes two hits and breaks into two shards; frost slows the ball for three seconds; spring speeds the ball up; and gold gives bonus points. Later levels add steel bricks that never break, movers that slide sideways, and a boss brick with ten hits. Choose from four ball styles and four paddle styles, each with its own width, speed and bounce. Catch falling power-ups for multiball, a wide paddle, a slow ball, fireball, an extra life and a catching paddle. Play with a mouse, a finger drag or the arrow keys on a phone or computer. Sound, a reduce-motion switch, auto-pause, a saved run you can continue, run stats with a share result and a copy-board link are included. Your best score saves in this browser. Everything runs on your device and nothing is uploaded.",
+    category: "Games",
+    icon: "Blocks",
+    gameGroup: "Play now",
+    difficulty: "Easy to learn",
+    gameLength: "3–10 min",
+    keywords: [
+      "breakout",
+      "break out game",
+      "brick breaker",
+      "ball and paddle game",
+      "arcade game",
+      "play breakout",
+      "browser game",
+      "free game",
+      "paddle game",
+    ],
+    status: "new",
+  },
+  {
+    slug: "neon-shift",
+    name: "Neon Shift — Maze Chase",
+    description:
+      "Play a neon maze-chase arcade game. Eat every energy shard, grab power cores, dodge six enemy types and clear 10 worlds.",
+    about:
+      "A neon maze-chase arcade game inspired by the classic Pac-Man formula. Play as VEX, a glowing energy runner, and clear each sector by eating every energy shard while avoiding six kinds of security programs. Hunter chases you by the shortest path; Scanner predicts your next turn; Infector leaves slowing corruption; Phantom fades out and guards key pickups; Roller charges fast in straight lines; and the Overlord boss waits every 10th sector with a three-layer shield that only three disruption cores can break. Every board is built from a seed, with loops, shortcuts, side tunnels and a fair path to every pickup. Eat Overcharge cores to turn enemies blue and stun them for points, and grab data cores, artifacts and E terminals for extra rewards. Nine power-ups fill one slot and fire on Space: Phase Shift, Time Freeze, Magnetic Field, Quantum Dash, Cloak, Replicator, EMP Burst, Rewind and Overdrive. Four modes include Classic (100 sectors across 10 themed worlds), Infinite Shift (endless random boards), Daily Protocol (one shared seeded sector each day) and Time Attack (clear sectors before the clock runs out). Between sectors spend upgrade points on speed, power length, magnet reach, shields, dash cooldown and bonus score, and unlock six VEX skins with data cores. Play with arrow keys, WASD, a finger drag or swipe on a phone. Sound, reduce motion, auto-pause, a saved run you can continue, boss fights and shareable result links are included. Best scores and progress save in this browser. Everything runs on your device and nothing is uploaded.",
+    category: "Games",
+    icon: "Ghost",
+    gameGroup: "Play now",
+    difficulty: "Medium",
+    gameLength: "5–25 min",
+    keywords: [
+      "neon shift",
+      "pac man clone",
+      "pacman game",
+      "maze chase",
+      "maze game",
+      "arcade game",
+      "neon maze",
+      "ghost maze",
+      "play pacman",
+      "browser game",
+      "free arcade game",
+    ],
+    status: "new",
+  },
+  {
     slug: "battleship",
     name: "Battleship",
     description:

@@ -1145,6 +1145,61 @@ export const ToolAccess: Model<ToolAccessDoc> =
 export const ToolExport: Model<ToolExportDoc> =
   (models.ToolExport as Model<ToolExportDoc>) || model<ToolExportDoc>("ToolExport", ToolExportSchema);
 
+export type NeonShiftBoardDoc = {
+  slug: string;
+  name: string;
+  /** COLS * ROWS characters, row by row: "1" is wall, "0" is floor. */
+  walls: string;
+  start: { x: number; y: number };
+  terminal: { x: number; y: number };
+  powerCores: { x: number; y: number }[];
+  boss: boolean;
+  background: string;
+  note: string;
+  published: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const NeonShiftBoardSchema = new Schema<NeonShiftBoardDoc>(
+  {
+    slug: { type: String, required: true, unique: true, index: true, maxlength: 60 },
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    walls: { type: String, required: true, maxlength: 600 },
+    start: { type: Schema.Types.Mixed, default: { x: 11, y: 17 } },
+    terminal: { type: Schema.Types.Mixed, default: { x: 11, y: 1 } },
+    powerCores: { type: Schema.Types.Mixed, default: [] },
+    boss: { type: Boolean, default: false },
+    background: { type: String, default: "", maxlength: 600 },
+    note: { type: String, default: "", maxlength: 300 },
+    published: { type: Boolean, default: true, index: true },
+  },
+  { timestamps: true }
+);
+
+export const NeonShiftBoard: Model<NeonShiftBoardDoc> =
+  (models.NeonShiftBoard as Model<NeonShiftBoardDoc>) ||
+  model<NeonShiftBoardDoc>("NeonShiftBoard", NeonShiftBoardSchema);
+
+export type NeonShiftSettingDoc = {
+  key: string;
+  background: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const NeonShiftSettingSchema = new Schema<NeonShiftSettingDoc>(
+  {
+    key: { type: String, required: true, unique: true, index: true },
+    background: { type: String, default: "", maxlength: 600 },
+  },
+  { timestamps: true }
+);
+
+export const NeonShiftSetting: Model<NeonShiftSettingDoc> =
+  (models.NeonShiftSetting as Model<NeonShiftSettingDoc>) ||
+  model<NeonShiftSettingDoc>("NeonShiftSetting", NeonShiftSettingSchema);
+
 export type SearchLogDoc = {
   /** The search text, lowercased and trimmed. */
   query: string;
