@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1568" height="672" viewBox="0 0 1568 672">
+<defs>
+<filter id="blur40" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="40"/></filter>
+<filter id="blur18" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="18"/></filter>
+<filter id="blur6" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="softglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#000" flood-opacity="0.45"/></filter>
+<linearGradient id="fade" x1="0" x2="1" y1="0" y2="0">
+  <stop offset="0" stop-color="#03050d" stop-opacity="0.95"/>
+  <stop offset="0.26" stop-color="#03050d" stop-opacity="0.62"/>
+  <stop offset="0.55" stop-color="#03050d" stop-opacity="0"/>
+</linearGradient>
+<radialGradient id="vig" cx="0.62" cy="0.5" r="0.75">
+  <stop offset="0.55" stop-color="#000" stop-opacity="0"/>
+  <stop offset="1" stop-color="#000" stop-opacity="0.55"/>
+</radialGradient><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#071a44"/><stop offset="0.55" stop-color="#0d2f7a"/><stop offset="1" stop-color="#0a1f55"/></linearGradient>
+     <radialGradient id="felt" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#60a5fa" stop-opacity="0.45"/><stop offset="1" stop-color="#60a5fa" stop-opacity="0"/></radialGradient>
+     <linearGradient id="cardFace" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e8eef7"/></linearGradient></defs>
+<rect width="1568" height="672" fill="url(#bg)"/>
+<ellipse cx="1140" cy="340" rx="580" ry="340" fill="url(#felt)"/>
+     <rect x="842" y="112" width="96" height="132" rx="11" fill="rgba(255,255,255,0.06)" stroke="#93c5fd" stroke-opacity="0.5" stroke-width="2"/>,<rect x="954" y="112" width="96" height="132" rx="11" fill="rgba(255,255,255,0.06)" stroke="#93c5fd" stroke-opacity="0.5" stroke-width="2"/>,<rect x="1066" y="112" width="96" height="132" rx="11" fill="rgba(255,255,255,0.06)" stroke="#93c5fd" stroke-opacity="0.5" stroke-width="2"/>,<rect x="1178" y="112" width="96" height="132" rx="11" fill="rgba(255,255,255,0.06)" stroke="#93c5fd" stroke-opacity="0.5" stroke-width="2"/><rect x="1270" y="112" width="60" height="84" rx="9" fill="rgba(255,255,255,0.05)" stroke="#93c5fd" stroke-opacity="0.45" stroke-width="2"/><text x="1300" y="168" text-anchor="middle" font-family="Segoe UI Symbol, serif" font-size="30" fill="#bfdbfe" opacity="0.55">♠</text>,<rect x="1342" y="112" width="60" height="84" rx="9" fill="rgba(255,255,255,0.05)" stroke="#93c5fd" stroke-opacity="0.45" stroke-width="2"/><text x="1372" y="168" text-anchor="middle" font-family="Segoe UI Symbol, serif" font-size="30" fill="#bfdbfe" opacity="0.55">♥</text>,<rect x="1414" y="112" width="60" height="84" rx="9" fill="rgba(255,255,255,0.05)" stroke="#93c5fd" stroke-opacity="0.45" stroke-width="2"/><text x="1444" y="168" text-anchor="middle" font-family="Segoe UI Symbol, serif" font-size="30" fill="#bfdbfe" opacity="0.55">♦</text>,<rect x="1486" y="112" width="60" height="84" rx="9" fill="rgba(255,255,255,0.05)" stroke="#93c5fd" stroke-opacity="0.45" stroke-width="2"/><text x="1516" y="168" text-anchor="middle" font-family="Segoe UI Symbol, serif" font-size="30" fill="#bfdbfe" opacity="0.55">♣</text>
+     <g filter="url(#glow)">
+    <rect x="828" y="108" width="124" height="164" rx="13" fill="none" stroke="#fde68a" stroke-width="5"/>
+    <rect x="834" y="112" width="112" height="152" rx="11" fill="url(#cardFace)" stroke="#fbbf24" stroke-width="3"/>
+    <text x="854" y="142" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="24" fill="#0f172a">A</text>
+    <text x="854" y="164" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="20" fill="#0f172a">♠</text>
+    <text x="890" y="210" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="56" fill="#0f172a">♠</text>
+  </g><g filter="url(#shadow)" transform="translate(890 290)">
+    <rect x="0" y="0" width="88" height="122" rx="10" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="17" y="27" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="20" fill="#dc2626">K</text>
+    <text x="17" y="46" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="16" fill="#dc2626">♥</text>
+    <text x="44" y="79" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="40" fill="#dc2626">♥</text>
+  </g><g filter="url(#shadow)" transform="translate(890 336)">
+    <rect x="0" y="0" width="88" height="122" rx="10" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="17" y="27" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="20" fill="#0f172a">7</text>
+    <text x="17" y="46" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="16" fill="#0f172a">♠</text>
+    <text x="44" y="79" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="40" fill="#0f172a">♠</text>
+  </g><g filter="url(#shadow)" transform="translate(1002 290)">
+    <rect x="0" y="0" width="88" height="122" rx="10" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="17" y="27" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="20" fill="#0f172a">10</text>
+    <text x="17" y="46" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="16" fill="#0f172a">♣</text>
+    <text x="44" y="79" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="40" fill="#0f172a">♣</text>
+  </g><g filter="url(#shadow)" transform="translate(1002 336)">
+    <rect x="0" y="0" width="88" height="122" rx="10" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="17" y="27" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="20" fill="#dc2626">2</text>
+    <text x="17" y="46" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="16" fill="#dc2626">♥</text>
+    <text x="44" y="79" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="40" fill="#dc2626">♥</text>
+  </g><g filter="url(#shadow)" transform="translate(1002 382)">
+    <rect x="0" y="0" width="88" height="122" rx="10" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="17" y="27" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="20" fill="#0f172a">3</text>
+    <text x="17" y="46" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="16" fill="#0f172a">♠</text>
+    <text x="44" y="79" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="40" fill="#0f172a">♠</text>
+  </g><g filter="url(#shadow)" transform="translate(1114 290)">
+    <rect x="0" y="0" width="88" height="122" rx="10" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="17" y="27" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="20" fill="#0f172a">A</text>
+    <text x="17" y="46" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="16" fill="#0f172a">♠</text>
+    <text x="44" y="79" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="40" fill="#0f172a">♠</text>
+  </g><g filter="url(#shadow)" transform="translate(1114 336)">
+    <rect x="0" y="0" width="88" height="122" rx="10" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="17" y="27" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="20" fill="#dc2626">Q</text>
+    <text x="17" y="46" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="16" fill="#dc2626">♦</text>
+    <text x="44" y="79" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="40" fill="#dc2626">♦</text>
+  </g><g filter="url(#shadow)" transform="translate(1114 382)">
+    <rect x="0" y="0" width="88" height="122" rx="10" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="17" y="27" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="20" fill="#0f172a">J</text>
+    <text x="17" y="46" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="16" fill="#0f172a">♣</text>
+    <text x="44" y="79" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="40" fill="#0f172a">♣</text>
+  </g><g filter="url(#shadow)" transform="translate(1226 290)">
+    <rect x="0" y="0" width="88" height="122" rx="10" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="17" y="27" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="20" fill="#dc2626">9</text>
+    <text x="17" y="46" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="16" fill="#dc2626">♥</text>
+    <text x="44" y="79" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="40" fill="#dc2626">♥</text>
+  </g><g filter="url(#shadow)" transform="translate(1226 336)">
+    <rect x="0" y="0" width="88" height="122" rx="10" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="17" y="27" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="20" fill="#dc2626">8</text>
+    <text x="17" y="46" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="16" fill="#dc2626">♦</text>
+    <text x="44" y="79" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="40" fill="#dc2626">♦</text>
+  </g><g filter="url(#shadow)" transform="translate(1338 290)">
+    <rect x="0" y="0" width="88" height="122" rx="10" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="17" y="27" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="20" fill="#0f172a">6</text>
+    <text x="17" y="46" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="16" fill="#0f172a">♠</text>
+    <text x="44" y="79" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="40" fill="#0f172a">♠</text>
+  </g><g filter="url(#shadow)" transform="translate(1338 336)">
+    <rect x="0" y="0" width="88" height="122" rx="10" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="17" y="27" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="20" fill="#0f172a">5</text>
+    <text x="17" y="46" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="16" fill="#0f172a">♣</text>
+    <text x="44" y="79" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="40" fill="#0f172a">♣</text>
+  </g><g filter="url(#shadow)" transform="translate(1338 382)">
+    <rect x="0" y="0" width="88" height="122" rx="10" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="17" y="27" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="20" fill="#dc2626">4</text>
+    <text x="17" y="46" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="16" fill="#dc2626">♥</text>
+    <text x="44" y="79" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="40" fill="#dc2626">♥</text>
+  </g><g filter="url(#shadow)" transform="translate(1450 290)">
+    <rect x="0" y="0" width="88" height="122" rx="10" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="17" y="27" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="20" fill="#dc2626">Q</text>
+    <text x="17" y="46" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="16" fill="#dc2626">♥</text>
+    <text x="44" y="79" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="40" fill="#dc2626">♥</text>
+  </g><g filter="url(#shadow)" transform="translate(1450 336)">
+    <rect x="0" y="0" width="88" height="122" rx="10" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="17" y="27" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="20" fill="#0f172a">8</text>
+    <text x="17" y="46" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="16" fill="#0f172a">♣</text>
+    <text x="44" y="79" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="40" fill="#0f172a">♣</text>
+  </g><g filter="url(#shadow)" transform="translate(1450 382)">
+    <rect x="0" y="0" width="88" height="122" rx="10" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="17" y="27" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="20" fill="#dc2626">6</text>
+    <text x="17" y="46" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="16" fill="#dc2626">♦</text>
+    <text x="44" y="79" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="40" fill="#dc2626">♦</text>
+  </g>
+     <path d="M780 198 Q780 210 792 210 Q780 210 780 222 Q780 210 768 210 Q780 210 780 198Z" fill="#93c5fd" opacity="0.85"/><path d="M1470 180 Q1470 190 1480 190 Q1470 190 1470 200 Q1470 190 1460 190 Q1470 190 1470 180Z" fill="#fde68a" opacity="0.85"/><path d="M1010 121 Q1010 130 1019 130 Q1010 130 1010 139 Q1010 130 1001 130 Q1010 130 1010 121Z" fill="#bfdbfe" opacity="0.8"/>
+     <circle cx="597" cy="596" r="3.4" fill="#bfdbfe" opacity="0.52"/><circle cx="231" cy="372" r="1.6" fill="#bfdbfe" opacity="0.59"/><circle cx="500" cy="381" r="3.1" fill="#bfdbfe" opacity="0.57"/><circle cx="744" cy="126" r="2.8" fill="#bfdbfe" opacity="0.29"/><circle cx="1563" cy="285" r="3.1" fill="#bfdbfe" opacity="0.56"/><circle cx="1002" cy="521" r="2.4" fill="#bfdbfe" opacity="0.25"/><circle cx="652" cy="455" r="1.7" fill="#bfdbfe" opacity="0.26"/><circle cx="231" cy="632" r="1.0" fill="#bfdbfe" opacity="0.41"/><circle cx="571" cy="447" r="1.5" fill="#bfdbfe" opacity="0.55"/><circle cx="1121" cy="289" r="3.1" fill="#bfdbfe" opacity="0.57"/><circle cx="259" cy="500" r="1.9" fill="#bfdbfe" opacity="0.23"/><circle cx="239" cy="27" r="1.7" fill="#bfdbfe" opacity="0.40"/><circle cx="1154" cy="495" r="3.1" fill="#bfdbfe" opacity="0.45"/><circle cx="1447" cy="65" r="1.6" fill="#bfdbfe" opacity="0.49"/><circle cx="990" cy="640" r="2.2" fill="#bfdbfe" opacity="0.22"/><circle cx="331" cy="341" r="1.2" fill="#bfdbfe" opacity="0.17"/><circle cx="1006" cy="519" r="1.7" fill="#bfdbfe" opacity="0.45"/><circle cx="1209" cy="252" r="2.4" fill="#bfdbfe" opacity="0.36"/>
+<rect width="1568" height="672" fill="url(#vig)"/>
+<rect width="1568" height="672" fill="url(#fade)"/>
+</svg>

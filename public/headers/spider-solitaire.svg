@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1568" height="672" viewBox="0 0 1568 672">
+<defs>
+<filter id="blur40" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="40"/></filter>
+<filter id="blur18" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="18"/></filter>
+<filter id="blur6" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="softglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#000" flood-opacity="0.45"/></filter>
+<linearGradient id="fade" x1="0" x2="1" y1="0" y2="0">
+  <stop offset="0" stop-color="#03050d" stop-opacity="0.95"/>
+  <stop offset="0.26" stop-color="#03050d" stop-opacity="0.62"/>
+  <stop offset="0.55" stop-color="#03050d" stop-opacity="0"/>
+</linearGradient>
+<radialGradient id="vig" cx="0.62" cy="0.5" r="0.75">
+  <stop offset="0.55" stop-color="#000" stop-opacity="0"/>
+  <stop offset="1" stop-color="#000" stop-opacity="0.55"/>
+</radialGradient><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#03151a"/><stop offset="0.5" stop-color="#062c2e"/><stop offset="1" stop-color="#041f26"/></linearGradient>
+     <radialGradient id="felt" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#2dd4bf" stop-opacity="0.38"/><stop offset="1" stop-color="#2dd4bf" stop-opacity="0"/></radialGradient>
+     <linearGradient id="cardFace" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6ecf5"/></linearGradient>
+     <linearGradient id="cardBack" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d4ed8"/><stop offset="1" stop-color="#0f2557"/></linearGradient></defs>
+<rect width="1568" height="672" fill="url(#bg)"/>
+<ellipse cx="1140" cy="350" rx="600" ry="340" fill="url(#felt)"/>
+     <g stroke="#fbbf24" stroke-opacity="0.5" stroke-width="1.6" fill="none">
+    <line x1="1540" y1="28" x2="1536" y2="36"/><line x1="1540" y1="28" x2="1466" y2="114"/><line x1="1540" y1="28" x2="1396" y2="192"/><line x1="1540" y1="28" x2="1326" y2="270"/><line x1="1540" y1="28" x2="1256" y2="348"/><line x1="1540" y1="28" x2="1186" y2="426"/>
+    <path d="M1351.3663591877655 50.74531938489468 Q1393.797523356712 69.57927155890081 1367.6274369454632 107.9230849380187"/><path d="M1367.6274369454632 107.9230849380187 Q1413.8018834153422 112.72328706138069 1400.7615421652058 157.27742208053277"/><path d="M1400.7615421652058 157.27742208053277 Q1446.1593943992593 147.57399692444113 1447.5252777691987 193.97718442104065"/><path d="M1447.5252777691987 193.97718442104065 Q1487.7026776853222 170.71997084751212 1503.3410834944184 214.42994351937352"/><path d="M1503.3410834944184 214.42994351937352 Q1534.365187256416 179.89551963552034 1562.7453193848946 216.63364081223457"/>
+  </g>
+     <g transform="translate(1470 152)"><ellipse cx="0" cy="0" rx="14" ry="11" fill="#0f172a" stroke="#fbbf24" stroke-width="2"/><g stroke="#fbbf24" stroke-width="2" fill="none"><path d="M-12 -4 L-26 -14 M-13 2 L-28 2 M-10 8 L-24 16 M12 -4 L26 -14 M13 2 L28 2 M10 8 L24 16"/></g></g>
+     <g filter="url(#shadow)"><rect x="824" y="102" width="112" height="152" rx="11" fill="url(#cardBack)" stroke="#93c5fd" stroke-width="2"/>
+  <rect x="833" y="111" width="94" height="134" rx="6" fill="none" stroke="#bfdbfe" stroke-opacity="0.45" stroke-width="1.5"/>
+  <path d="M844 178 H916 M880 122 V234" stroke="#bfdbfe" stroke-opacity="0.3" stroke-width="1.5"/></g><g filter="url(#shadow)"><rect x="824" y="136" width="112" height="152" rx="11" fill="url(#cardBack)" stroke="#93c5fd" stroke-width="2"/>
+  <rect x="833" y="145" width="94" height="134" rx="6" fill="none" stroke="#bfdbfe" stroke-opacity="0.45" stroke-width="1.5"/>
+  <path d="M844 212 H916 M880 156 V268" stroke="#bfdbfe" stroke-opacity="0.3" stroke-width="1.5"/></g><g filter="url(#shadow)"><rect x="824" y="170" width="112" height="152" rx="11" fill="url(#cardBack)" stroke="#93c5fd" stroke-width="2"/>
+  <rect x="833" y="179" width="94" height="134" rx="6" fill="none" stroke="#bfdbfe" stroke-opacity="0.45" stroke-width="1.5"/>
+  <path d="M844 246 H916 M880 190 V302" stroke="#bfdbfe" stroke-opacity="0.3" stroke-width="1.5"/></g><g filter="url(#shadow)">
+    
+    <rect x="824" y="280" width="112" height="152" rx="11" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="844" y="310" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="24" fill="#dc2626">8</text>
+    <text x="844" y="332" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="20" fill="#dc2626">♥</text>
+    <text x="880" y="378" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="56" fill="#dc2626">♥</text>
+  </g><g filter="url(#shadow)">
+    
+    <rect x="824" y="326" width="112" height="152" rx="11" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="844" y="356" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="24" fill="#0f172a">6</text>
+    <text x="844" y="378" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="20" fill="#0f172a">♠</text>
+    <text x="880" y="424" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="56" fill="#0f172a">♠</text>
+  </g><g filter="url(#shadow)"><rect x="954" y="102" width="112" height="152" rx="11" fill="url(#cardBack)" stroke="#93c5fd" stroke-width="2"/>
+  <rect x="963" y="111" width="94" height="134" rx="6" fill="none" stroke="#bfdbfe" stroke-opacity="0.45" stroke-width="1.5"/>
+  <path d="M974 178 H1046 M1010 122 V234" stroke="#bfdbfe" stroke-opacity="0.3" stroke-width="1.5"/></g><g filter="url(#shadow)"><rect x="954" y="136" width="112" height="152" rx="11" fill="url(#cardBack)" stroke="#93c5fd" stroke-width="2"/>
+  <rect x="963" y="145" width="94" height="134" rx="6" fill="none" stroke="#bfdbfe" stroke-opacity="0.45" stroke-width="1.5"/>
+  <path d="M974 212 H1046 M1010 156 V268" stroke="#bfdbfe" stroke-opacity="0.3" stroke-width="1.5"/></g><g filter="url(#shadow)">
+    
+    <rect x="954" y="246" width="112" height="152" rx="11" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="974" y="276" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="24" fill="#0f172a">Q</text>
+    <text x="974" y="298" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="20" fill="#0f172a">♣</text>
+    <text x="1010" y="344" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="56" fill="#0f172a">♣</text>
+  </g><g filter="url(#shadow)">
+    
+    <rect x="954" y="292" width="112" height="152" rx="11" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="974" y="322" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="24" fill="#dc2626">J</text>
+    <text x="974" y="344" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="20" fill="#dc2626">♦</text>
+    <text x="1010" y="390" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="56" fill="#dc2626">♦</text>
+  </g><g filter="url(#shadow)">
+    
+    <rect x="954" y="338" width="112" height="152" rx="11" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="974" y="368" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="24" fill="#dc2626">7</text>
+    <text x="974" y="390" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="20" fill="#dc2626">♥</text>
+    <text x="1010" y="436" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="56" fill="#dc2626">♥</text>
+  </g><g filter="url(#shadow)"><rect x="1084" y="102" width="112" height="152" rx="11" fill="url(#cardBack)" stroke="#93c5fd" stroke-width="2"/>
+  <rect x="1093" y="111" width="94" height="134" rx="6" fill="none" stroke="#bfdbfe" stroke-opacity="0.45" stroke-width="1.5"/>
+  <path d="M1104 178 H1176 M1140 122 V234" stroke="#bfdbfe" stroke-opacity="0.3" stroke-width="1.5"/></g><g filter="url(#shadow)"><rect x="1084" y="136" width="112" height="152" rx="11" fill="url(#cardBack)" stroke="#93c5fd" stroke-width="2"/>
+  <rect x="1093" y="145" width="94" height="134" rx="6" fill="none" stroke="#bfdbfe" stroke-opacity="0.45" stroke-width="1.5"/>
+  <path d="M1104 212 H1176 M1140 156 V268" stroke="#bfdbfe" stroke-opacity="0.3" stroke-width="1.5"/></g><g filter="url(#shadow)"><rect x="1084" y="170" width="112" height="152" rx="11" fill="url(#cardBack)" stroke="#93c5fd" stroke-width="2"/>
+  <rect x="1093" y="179" width="94" height="134" rx="6" fill="none" stroke="#bfdbfe" stroke-opacity="0.45" stroke-width="1.5"/>
+  <path d="M1104 246 H1176 M1140 190 V302" stroke="#bfdbfe" stroke-opacity="0.3" stroke-width="1.5"/></g><g filter="url(#shadow)">
+    
+    <rect x="1084" y="280" width="112" height="152" rx="11" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="1104" y="310" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="24" fill="#0f172a">K</text>
+    <text x="1104" y="332" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="20" fill="#0f172a">♠</text>
+    <text x="1140" y="378" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="56" fill="#0f172a">♠</text>
+  </g><g filter="url(#shadow)">
+    
+    <rect x="1084" y="326" width="112" height="152" rx="11" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="1104" y="356" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="24" fill="#dc2626">9</text>
+    <text x="1104" y="378" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="20" fill="#dc2626">♥</text>
+    <text x="1140" y="424" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="56" fill="#dc2626">♥</text>
+  </g><g filter="url(#shadow)"><rect x="1214" y="102" width="112" height="152" rx="11" fill="url(#cardBack)" stroke="#93c5fd" stroke-width="2"/>
+  <rect x="1223" y="111" width="94" height="134" rx="6" fill="none" stroke="#bfdbfe" stroke-opacity="0.45" stroke-width="1.5"/>
+  <path d="M1234 178 H1306 M1270 122 V234" stroke="#bfdbfe" stroke-opacity="0.3" stroke-width="1.5"/></g><g filter="url(#shadow)"><rect x="1214" y="136" width="112" height="152" rx="11" fill="url(#cardBack)" stroke="#93c5fd" stroke-width="2"/>
+  <rect x="1223" y="145" width="94" height="134" rx="6" fill="none" stroke="#bfdbfe" stroke-opacity="0.45" stroke-width="1.5"/>
+  <path d="M1234 212 H1306 M1270 156 V268" stroke="#bfdbfe" stroke-opacity="0.3" stroke-width="1.5"/></g><g filter="url(#shadow)">
+    
+    <rect x="1214" y="246" width="112" height="152" rx="11" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="1234" y="276" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="24" fill="#dc2626">A</text>
+    <text x="1234" y="298" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="20" fill="#dc2626">♦</text>
+    <text x="1270" y="344" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="56" fill="#dc2626">♦</text>
+  </g><g filter="url(#shadow)">
+    
+    <rect x="1214" y="292" width="112" height="152" rx="11" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="1234" y="322" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="24" fill="#0f172a">5</text>
+    <text x="1234" y="344" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="20" fill="#0f172a">♣</text>
+    <text x="1270" y="390" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="56" fill="#0f172a">♣</text>
+  </g><g filter="url(#shadow)">
+    
+    <rect x="1214" y="338" width="112" height="152" rx="11" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="1234" y="368" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="24" fill="#0f172a">4</text>
+    <text x="1234" y="390" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="20" fill="#0f172a">♠</text>
+    <text x="1270" y="436" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="56" fill="#0f172a">♠</text>
+  </g><g filter="url(#shadow)"><rect x="1344" y="102" width="112" height="152" rx="11" fill="url(#cardBack)" stroke="#93c5fd" stroke-width="2"/>
+  <rect x="1353" y="111" width="94" height="134" rx="6" fill="none" stroke="#bfdbfe" stroke-opacity="0.45" stroke-width="1.5"/>
+  <path d="M1364 178 H1436 M1400 122 V234" stroke="#bfdbfe" stroke-opacity="0.3" stroke-width="1.5"/></g><g filter="url(#shadow)"><rect x="1344" y="136" width="112" height="152" rx="11" fill="url(#cardBack)" stroke="#93c5fd" stroke-width="2"/>
+  <rect x="1353" y="145" width="94" height="134" rx="6" fill="none" stroke="#bfdbfe" stroke-opacity="0.45" stroke-width="1.5"/>
+  <path d="M1364 212 H1436 M1400 156 V268" stroke="#bfdbfe" stroke-opacity="0.3" stroke-width="1.5"/></g><g filter="url(#shadow)"><rect x="1344" y="170" width="112" height="152" rx="11" fill="url(#cardBack)" stroke="#93c5fd" stroke-width="2"/>
+  <rect x="1353" y="179" width="94" height="134" rx="6" fill="none" stroke="#bfdbfe" stroke-opacity="0.45" stroke-width="1.5"/>
+  <path d="M1364 246 H1436 M1400 190 V302" stroke="#bfdbfe" stroke-opacity="0.3" stroke-width="1.5"/></g><g filter="url(#shadow)">
+    
+    <rect x="1344" y="280" width="112" height="152" rx="11" fill="url(#cardFace)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="1364" y="310" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="24" fill="#dc2626">10</text>
+    <text x="1364" y="332" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="20" fill="#dc2626">♥</text>
+    <text x="1400" y="378" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="56" fill="#dc2626">♥</text>
+  </g><g filter="url(#glow)">
+    <rect x="1338" y="322" width="124" height="164" rx="13" fill="none" stroke="#fde68a" stroke-width="5"/>
+    <rect x="1344" y="326" width="112" height="152" rx="11" fill="url(#cardFace)" stroke="#fbbf24" stroke-width="3"/>
+    <text x="1364" y="356" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="24" fill="#0f172a">3</text>
+    <text x="1364" y="378" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="20" fill="#0f172a">♣</text>
+    <text x="1400" y="424" text-anchor="middle" font-family="Segoe UI Symbol, Apple Symbols, Noto Sans Symbols, serif" font-size="56" fill="#0f172a">♣</text>
+  </g>
+     <path d="M790 288 Q790 300 802 300 Q790 300 790 312 Q790 300 778 300 Q790 300 790 288Z" fill="#5eead4" opacity="0.85"/><path d="M1040 86 Q1040 96 1050 96 Q1040 96 1040 106 Q1040 96 1030 96 Q1040 96 1040 86Z" fill="#fde68a" opacity="0.85"/>
+     <circle cx="590" cy="536" r="2.9" fill="#99f6e4" opacity="0.32"/><circle cx="235" cy="390" r="1.2" fill="#99f6e4" opacity="0.60"/><circle cx="357" cy="590" r="2.0" fill="#99f6e4" opacity="0.47"/><circle cx="1124" cy="515" r="1.0" fill="#99f6e4" opacity="0.47"/><circle cx="417" cy="163" r="1.7" fill="#99f6e4" opacity="0.27"/><circle cx="601" cy="14" r="2.2" fill="#99f6e4" opacity="0.31"/><circle cx="1461" cy="252" r="1.2" fill="#99f6e4" opacity="0.16"/><circle cx="616" cy="358" r="3.3" fill="#99f6e4" opacity="0.48"/><circle cx="1173" cy="261" r="2.1" fill="#99f6e4" opacity="0.52"/><circle cx="740" cy="381" r="1.2" fill="#99f6e4" opacity="0.23"/><circle cx="546" cy="46" r="2.6" fill="#99f6e4" opacity="0.37"/><circle cx="1269" cy="34" r="2.2" fill="#99f6e4" opacity="0.45"/><circle cx="369" cy="327" r="2.4" fill="#99f6e4" opacity="0.31"/><circle cx="619" cy="482" r="2.7" fill="#99f6e4" opacity="0.52"/><circle cx="1562" cy="120" r="3.0" fill="#99f6e4" opacity="0.34"/><circle cx="654" cy="540" r="1.2" fill="#99f6e4" opacity="0.23"/><circle cx="1150" cy="586" r="2.4" fill="#99f6e4" opacity="0.57"/><circle cx="823" cy="218" r="2.1" fill="#99f6e4" opacity="0.28"/><circle cx="290" cy="535" r="1.3" fill="#99f6e4" opacity="0.52"/><circle cx="250" cy="607" r="3.2" fill="#99f6e4" opacity="0.18"/>
+<rect width="1568" height="672" fill="url(#vig)"/>
+<rect width="1568" height="672" fill="url(#fade)"/>
+</svg>

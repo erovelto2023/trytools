@@ -12,17 +12,21 @@ const entry = (
   keywords: string[],
   /** Use when the page address differs from the lab name. */
   slug?: string
-): LabCatalogEntry => ({
-  slug: slug ?? `${labSlug}-maker`,
-  labSlug,
-  name,
-  description,
-  about,
-  category: "Puzzles",
-  puzzleGroup: puzzleGroupFor(labSlug),
-  icon,
-  keywords,
-});
+): LabCatalogEntry => {
+  const pageSlug = slug ?? `${labSlug}-maker`;
+  return {
+    slug: pageSlug,
+    headerImage: `/headers/${pageSlug}.svg`,
+    labSlug,
+    name,
+    description,
+    about,
+    category: "Puzzles",
+    puzzleGroup: puzzleGroupFor(labSlug),
+    icon,
+    keywords,
+  };
+};
 
 /** Metadata for the Word Lab family, spread into the tools catalogue. */
 export const WORD_LAB_TOOLS: LabCatalogEntry[] = [

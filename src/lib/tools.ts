@@ -36,6 +36,8 @@ export type Tool = {
   about: string;
   category: ToolCategory;
   icon: string;
+  /** Wide picture in the page header, such as "/headers/breakout.svg". See public/headers/README.txt. */
+  headerImage?: string;
   keywords: string[];
   /** Shown as a badge on the tool page. A retired tool is hidden from lists. */
   status?: ToolStatus;
@@ -155,6 +157,7 @@ export const categories: { name: ToolCategory; slug: string; description: string
 export const tools: Tool[] = [
   {
     slug: "word-counter",
+    headerImage: "/headers/word-counter.svg",
     name: "Word & Character Counter",
     description: "Count words, characters, sentences and reading time as you type.",
     about:
@@ -166,6 +169,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "case-converter",
+    headerImage: "/headers/case-converter.svg",
     name: "Case Converter",
     description: "Switch text between UPPERCASE, lowercase, Title Case and more.",
     about:
@@ -177,6 +181,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "text-cleaner",
+    headerImage: "/headers/text-cleaner.svg",
     name: "Text Cleaner",
     description: "Remove line breaks, duplicate spaces and invisible characters.",
     about:
@@ -187,6 +192,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "slug-generator",
+    headerImage: "/headers/slug-generator.svg",
     name: "URL Slug Generator",
     description: "Turn any title into a clean, SEO-friendly URL slug.",
     about:
@@ -197,6 +203,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "lorem-ipsum",
+    headerImage: "/headers/lorem-ipsum.svg",
     name: "Lorem Ipsum Generator",
     description: "Generate placeholder paragraphs, sentences or words.",
     about:
@@ -207,6 +214,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "text-to-speech",
+    headerImage: "/headers/text-to-speech.svg",
     name: "Text to Speech",
     description: "Listen to any text read aloud with your browser's voices.",
     about:
@@ -217,6 +225,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "json-formatter",
+    headerImage: "/headers/json-formatter.svg",
     name: "JSON Formatter",
     description: "Format, validate and minify JSON with clear error messages.",
     about:
@@ -228,6 +237,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "base64",
+    headerImage: "/headers/base64.svg",
     name: "Base64 Encoder / Decoder",
     description: "Encode text or files to Base64 and decode it back.",
     about:
@@ -239,6 +249,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "url-encoder",
+    headerImage: "/headers/url-encoder.svg",
     name: "URL Encoder / Decoder",
     description: "Percent-encode query strings and decode URLs safely.",
     about:
@@ -249,6 +260,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "hash-generator",
+    headerImage: "/headers/hash-generator.svg",
     name: "Hash Generator",
     description: "Create SHA-1, SHA-256, SHA-384 and SHA-512 hashes.",
     about:
@@ -259,6 +271,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "uuid-generator",
+    headerImage: "/headers/uuid-generator.svg",
     name: "UUID Generator",
     description: "Generate cryptographically random UUID v4 identifiers.",
     about:
@@ -269,6 +282,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "csv-json",
+    headerImage: "/headers/csv-json.svg",
     name: "CSV to JSON Converter",
     description: "Convert CSV data into clean JSON and back again.",
     about:
@@ -280,6 +294,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "color-converter",
+    headerImage: "/headers/color-converter.svg",
     name: "Color Converter",
     description: "Convert HEX, RGB and HSL with a live color preview.",
     about:
@@ -291,6 +306,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "timestamp-converter",
+    headerImage: "/headers/timestamp-converter.svg",
     name: "Unix Timestamp Converter",
     description: "Convert Unix timestamps to dates and dates to timestamps.",
     about:
@@ -301,6 +317,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "unit-converter",
+    headerImage: "/headers/unit-converter.svg",
     name: "Unit Converter",
     description: "Convert length, weight, temperature and data sizes.",
     about:
@@ -311,6 +328,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "images-to-pdf",
+    headerImage: "/headers/images-to-pdf.svg",
     name: "Images to PDF",
     description: "Join JPG and PNG images into one PDF. Reorder the pages and pick the page size.",
     about:
@@ -330,6 +348,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "pdf-to-images",
+    headerImage: "/headers/pdf-to-images.svg",
     name: "PDF to Images",
     description: "Save each page of a PDF as a PNG or JPG image. Pick the resolution and download pages one by one or as a ZIP.",
     about:
@@ -349,6 +368,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "percentage-calculator",
+    headerImage: "/headers/percentage-calculator.svg",
     name: "Percentage Calculator",
     description: "Work out percentages, increases and decreases.",
     about:
@@ -359,6 +379,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "bmi-calculator",
+    headerImage: "/headers/bmi-calculator.svg",
     name: "BMI Calculator",
     description: "Calculate body mass index in metric or imperial units.",
     about:
@@ -369,6 +390,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "image-compressor",
+    headerImage: "/headers/image-compressor.svg",
     name: "Image Compressor",
     description: "Shrink JPG, PNG and WebP images right in your browser.",
     about:
@@ -380,6 +402,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "image-resizer",
+    headerImage: "/headers/image-resizer.svg",
     name: "Image Resizer",
     description: "Resize images to exact pixel dimensions or a percentage.",
     about:
@@ -390,6 +413,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "image-to-base64",
+    headerImage: "/headers/image-to-base64.svg",
     name: "Image to Base64",
     description: "Turn an image into a Base64 data URL for inline use.",
     about:
@@ -400,6 +424,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "password-generator",
+    headerImage: "/headers/password-generator.svg",
     name: "Password Generator",
     description: "Create strong random passwords with length and rules.",
     about:
@@ -411,6 +436,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "qr-code",
+    headerImage: "/headers/qr-code.svg",
     name: "QR Code Generator",
     description: "Create downloadable QR codes for links and text.",
     about:
@@ -422,6 +448,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "merge-split-pdf",
+    headerImage: "/headers/merge-split-pdf.svg",
     name: "Merge and Split PDF",
     description: "Join several PDF files into one, or pull out the pages you choose into a new PDF.",
     about:
@@ -442,6 +469,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "invoice-generator",
+    headerImage: "/headers/invoice-generator.svg",
     name: "Invoice Generator",
     description: "Fill in your items, tax and logo, then download a clean PDF invoice.",
     about:
@@ -461,6 +489,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "habit-quiz",
+    headerImage: "/headers/habit-quiz.svg",
     name: "Bad Eating Habits Quiz",
     description: "Answer 15 quick questions and see which eating habits to change first.",
     about:
@@ -479,6 +508,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "habit-breaker",
+    headerImage: "/headers/habit-breaker.svg",
     name: "21-Day Habit Breaker",
     description: "Pick one bad eating habit and tick off 21 days to break it.",
     about:
@@ -497,6 +527,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "habit-swaps",
+    headerImage: "/headers/habit-swaps.svg",
     name: "Habit Swap Finder",
     description: "Find a better swap for a bad eating habit and build a simple swap plan.",
     about:
@@ -515,6 +546,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "bad-eating-habits-list",
+    headerImage: "/headers/bad-eating-habits-list.svg",
     name: "List of Bad Eating Habits",
     description: "See the full list of bad eating habits with why each one matters and how to fix it.",
     about:
@@ -533,6 +565,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "habit-sorter",
+    headerImage: "/headers/habit-sorter.svg",
     name: "Good or Bad? Habit Sorter",
     description: "Sort eating habits into good and bad, or print a ready-made worksheet.",
     about:
@@ -551,6 +584,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "habit-poster",
+    headerImage: "/headers/habit-poster.svg",
     name: "Eating Habits Poster Maker",
     description: "Make a printable poster of bad eating habits, fixes and swaps.",
     about:
@@ -569,6 +603,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "habit-tracker",
+    headerImage: "/headers/habit-tracker.svg",
     name: "Weekly Eating Habits Tracker",
     description: "Tick off the days you kept away from your eating habits.",
     about:
@@ -587,6 +622,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "hunger-check",
+    headerImage: "/headers/hunger-check.svg",
     name: "Habit or Hunger? Check-in",
     description: "Answer five quick questions to tell real hunger from a habit or a craving.",
     about:
@@ -605,6 +641,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "habit-cost-calculator",
+    headerImage: "/headers/habit-cost-calculator.svg",
     name: "Habit Cost Calculator",
     description: "See what a daily eating habit costs you each week, month and year.",
     about:
@@ -623,6 +660,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "habit-symptom-checker",
+    headerImage: "/headers/habit-symptom-checker.svg",
     name: "Can Bad Habits Cause…? Checker",
     description: "Pick a symptom and see which everyday eating habits may play a part.",
     about:
@@ -641,6 +679,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "habit-risk-snapshot",
+    headerImage: "/headers/habit-risk-snapshot.svg",
     name: "Health Risk Snapshot",
     description: "Tick the eating habits you have and get a clear snapshot of where to start.",
     about:
@@ -659,6 +698,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "kids-eating-habits",
+    headerImage: "/headers/kids-eating-habits.svg",
     name: "Kids' Eating Habits Checklist",
     description: "A simple checklist for parents to spot eating habits to watch by age group.",
     about:
@@ -677,6 +717,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "pregnancy-eating-habits",
+    headerImage: "/headers/pregnancy-eating-habits.svg",
     name: "Pregnancy Eating Habits Checker",
     description: "Check your pregnancy eating habits and get gentle tips for each one.",
     about:
@@ -695,6 +736,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "habit-presentation",
+    headerImage: "/headers/habit-presentation.svg",
     name: "Habit Presentation Starter",
     description: "Create a ready-to-edit slide deck about bad eating habits in one click.",
     about:
@@ -713,6 +755,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "athletes-eating-habits",
+    headerImage: "/headers/athletes-eating-habits.svg",
     name: "Athletes' Eating Habits Check",
     description: "Check how you eat around training and get a simple fuelling plan.",
     about:
@@ -731,6 +774,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "word-search-maker",
+    headerImage: "/headers/word-search-maker.svg",
     puzzleGroup: puzzleGroupFor("word-search-maker"),
     name: "Word Search Maker",
     description: "Build printable word search puzzles, answer keys and puzzle books.",
@@ -752,6 +796,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "maze-maker",
+    headerImage: "/headers/maze-maker.svg",
     puzzleGroup: puzzleGroupFor("maze-maker"),
     name: "Maze Maker",
     description:
@@ -790,6 +835,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "crossword-maker",
+    headerImage: "/headers/crossword-maker.svg",
     puzzleGroup: puzzleGroupFor("crossword-maker"),
     name: "Crossword Maker",
     description: "Build printable crossword puzzles, answer keys and puzzle books.",
@@ -811,6 +857,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "double-puzzle-maker",
+    headerImage: "/headers/double-puzzle-maker.svg",
     puzzleGroup: puzzleGroupFor("double-puzzle-maker"),
     name: "Double Puzzle Maker",
     description: "Turn words into double puzzles where circled letters spell a secret phrase.",
@@ -833,6 +880,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "fallen-phrase-maker",
+    headerImage: "/headers/fallen-phrase-maker.svg",
     puzzleGroup: puzzleGroupFor("fallen-phrase-maker"),
     name: "Fallen Phrase Maker",
     description: "Drop the letters into the grid to rebuild a hidden phrase.",
@@ -855,6 +903,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "math-squares-maker",
+    headerImage: "/headers/math-squares-maker.svg",
     puzzleGroup: puzzleGroupFor("math-squares-maker"),
     name: "Math Squares Maker",
     description: "Build printable math square puzzles where every row and column is an equation.",
@@ -876,6 +925,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "letter-tiles-maker",
+    headerImage: "/headers/letter-tiles-maker.svg",
     puzzleGroup: puzzleGroupFor("letter-tiles-maker"),
     name: "Letter Tiles Maker",
     description: "Cut any message into letter tiles, scramble them and print a reorder-the-tiles puzzle.",
@@ -897,6 +947,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "cryptogram-maker",
+    headerImage: "/headers/cryptogram-maker.svg",
     puzzleGroup: puzzleGroupFor("cryptogram-maker"),
     name: "Cryptogram Maker",
     description: "Turn any message into a cryptogram with number or letter substitutions and an answer key.",
@@ -919,6 +970,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "number-blocks-maker",
+    headerImage: "/headers/number-blocks-maker.svg",
     puzzleGroup: puzzleGroupFor("number-blocks-maker"),
     name: "Number Blocks Maker",
     description: "Build number-block grids where every row and column adds up to its printed total.",
@@ -941,6 +993,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "mass-deduction-book-maker",
+    headerImage: "/headers/mass-deduction-book-maker.svg",
     puzzleGroup: puzzleGroupFor("mass-deduction-book-maker"),
     name: "Mass Elimination Mystery Book Maker",
     description: "Build one themed puzzle book with a long first-name register, page-and-chapter clues and one verified answer.",
@@ -963,6 +1016,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "worksheet-builder",
+    headerImage: "/headers/worksheet-builder.svg",
     name: "Worksheet Builder",
     description: "Design a printable worksheet page with text, images, boxes and lines, then download it as a PDF.",
     about:
@@ -983,6 +1037,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "logic-grid-mystery-maker",
+    headerImage: "/headers/logic-grid-mystery-maker.svg",
     puzzleGroup: puzzleGroupFor("logic-grid-mystery-maker"),
     name: "Logic Grid Mystery Book Maker",
     description: "Build solver-verified WHO / WHAT / WHERE logic-grid mystery books.",
@@ -1004,6 +1059,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "detective-puzzle-maker",
+    headerImage: "/headers/detective-puzzle-maker.svg",
     puzzleGroup: puzzleGroupFor("detective-puzzle-maker"),
     name: "Illustrated Case File Maker",
     description: "Generate illustrated detective case pages with portraits, clues and answer lines.",
@@ -1026,6 +1082,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "solitaire",
+    headerImage: "/headers/solitaire.svg",
     name: "Solitaire",
     description:
       "Play classic Klondike solitaire in your browser. Draw one or three cards, undo a move and keep your deal after a reload.",
@@ -1050,6 +1107,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "spider-solitaire",
+    headerImage: "/headers/spider-solitaire.svg",
     name: "Spider Solitaire",
     description:
       "Play Spider solitaire with one, two or four suits. Build runs from king to ace, deal ten cards at a time and undo any move.",
@@ -1075,6 +1133,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "freecell",
+    headerImage: "/headers/freecell.svg",
     name: "FreeCell",
     description:
       "Play FreeCell with four free cells and eight columns. Every card is face up, so you can plan the whole deal.",
@@ -1099,6 +1158,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "pyramid-solitaire",
+    headerImage: "/headers/pyramid-solitaire.svg",
     name: "Pyramid Solitaire",
     description:
       "Clear a pyramid of cards by pairing exposed cards that add to 13. A king goes alone.",
@@ -1123,6 +1183,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "chess",
+    headerImage: "/headers/chess.svg",
     name: "Chess",
     description:
       "Play chess against the computer or another person. Every rule works, including castling and en passant, and the game saves after a reload.",
@@ -1147,6 +1208,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "checkers",
+    headerImage: "/headers/checkers.svg",
     name: "Checkers",
     description:
       "Play checkers against another person in a room with chat. Jumps are forced, and a man that reaches the far row becomes a king.",
@@ -1171,6 +1233,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "connect-four",
+    headerImage: "/headers/connect-four.svg",
     name: "Connect Four",
     description:
       "Play Connect Four against another person in a room with chat, or against the computer at easy, normal and hard.",
@@ -1195,6 +1258,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "hustle-squares",
+    headerImage: "/headers/hustle-squares.svg",
     name: "Hustle Squares",
     description:
       "Answer business, tech, logic and trivia questions to claim squares on a 3 by 3 grid. Three in a row wins.",
@@ -1219,6 +1283,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "2048",
+    headerImage: "/headers/2048.svg",
     name: "2048",
     description:
       "Slide numbered tiles, join equal pairs and build the 2048 tile. Your board and best score save in this browser.",
@@ -1244,6 +1309,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "breakout",
+    headerImage: "/headers/breakout.svg",
     name: "Breakout",
     description:
       "Break glowing bricks with a ball and paddle. Pick a ball and paddle style, grab power-ups and save your best score.",
@@ -1269,6 +1335,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "neon-shift",
+    headerImage: "/headers/neon-shift.svg",
     name: "Neon Shift — Maze Chase",
     description:
       "Play a neon maze-chase arcade game. Eat every energy shard, grab power cores, dodge six enemy types and clear 10 worlds.",
@@ -1296,6 +1363,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "fluxball",
+    headerImage: "/headers/fluxball.svg",
     name: "Fluxball 2030 — Pinball",
     description:
       "Play neon pinball with real flipper physics, six themed tables, missions, bosses, power-ups, multiball and a jackpot.",
@@ -1322,6 +1390,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "crystal-crush",
+    headerImage: "/headers/crystal-crush.svg",
     name: "Crystal Crush 2030 — Match 3",
     description:
       "Play a polished match-3 puzzle adventure with 250 levels, 10 worlds, special crystals, combos, obstacles, bosses, boosters, an endless mode and a daily challenge.",
@@ -1350,6 +1419,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "battleship",
+    headerImage: "/headers/battleship.svg",
     name: "Battleship",
     description:
       "Play battleship against another person. Pick from ten seas, from classic ships and Star Battle to pirates, wizards, a cold war, vikings, ghosts, aliens and the kraken.",
@@ -1374,6 +1444,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "adventure-game-studio",
+    headerImage: "/headers/adventure-game-studio.svg",
     appUrl: "/studio",
     name: "Adventure Game Studio",
     description: "Build and play point-and-click adventure games — no code, no install.",
@@ -1393,6 +1464,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "daily-word-guess",
+    headerImage: "/headers/daily-word-guess.svg",
     name: "Daily Word Guess",
     description:
       "Guess a hidden five-letter word in six tries, or play private rounds from your own word list.",
@@ -1418,6 +1490,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "campaignlane",
+    headerImage: "/headers/campaignlane.svg",
     appUrl: "/campaignlane",
     name: "CampaignLane AI Studio",
     description: "Plan full marketing campaigns, research and books with AI specialists.",
@@ -1437,6 +1510,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "reel-signal",
+    headerImage: "/headers/reel-signal.svg",
     name: "ReelSignal",
     description:
       "Research YouTube with live data: search up to 500 videos, compare channels, find keywords and hashtags, read comments, and run an AI brief on a saved project.",
@@ -1461,6 +1535,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "moon-ritual-planner",
+    headerImage: "/headers/moon-ritual-planner.svg",
     name: "Personal Moon Ritual Planner",
     description:
       "Plan a simple ritual around your intention, your time, and the current or chosen moon phase.",
@@ -1484,6 +1559,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "sabbat-planner",
+    headerImage: "/headers/sabbat-planner.svg",
     name: "Sabbat Planner",
     description:
       "Build a Wheel of the Year calendar with dates you choose, preparation tasks and .ics export.",
@@ -1510,6 +1586,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "grimoire",
+    headerImage: "/headers/grimoire.svg",
     name: "Grimoire",
     description:
       "Keep notes, rituals and references in a private notebook, with a clear label for where each note came from.",
@@ -1534,6 +1611,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "herb-notebook",
+    headerImage: "/headers/herb-notebook.svg",
     name: "Herb and Incense Notebook",
     description:
       "Keep spiritual associations, sources, personal notes, substitutions, allergies and cautions in separate fields.",
@@ -1560,6 +1638,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "tarot-journal",
+    headerImage: "/headers/tarot-journal.svg",
     name: "Tarot Reflection Journal",
     description:
       "Log a spread, question, cards and your own interpretation, then return later to reflect on what you notice.",
@@ -1583,6 +1662,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "ritual-builder",
+    headerImage: "/headers/ritual-builder.svg",
     name: "Ritual Builder",
     description:
       "Create a simple practice that fits your time, space, budget, mobility and available supplies.",
@@ -1607,6 +1687,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "altar-inventory",
+    headerImage: "/headers/altar-inventory.svg",
     name: "Altar and Supply Inventory",
     description:
       "Track the tools and supplies you already have, where they are, and what may need attention.",
@@ -1632,6 +1713,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "wedding-planner",
+    headerImage: "/headers/wedding-planner.svg",
     name: "AURA Wedding Planner",
     description:
       "Plan a whole wedding in one workspace: budget, guests, vendors, seating, travel and the day itself.",
@@ -1654,6 +1736,7 @@ export const tools: Tool[] = [
   },
   {
     slug: "slide-maker",
+    headerImage: "/headers/slide-maker.svg",
     name: "Slide Deck Maker",
     description:
       "Build a slide deck with layouts, pictures and speaker notes, then present it or download it as PowerPoint or PDF.",
@@ -1674,6 +1757,7 @@ export const tools: Tool[] = [
   },
   ...WORD_LAB_TOOLS.map((tool) => ({
     slug: tool.slug,
+    headerImage: tool.headerImage,
     name: tool.name,
     description: tool.description,
     about: tool.about,
@@ -1684,6 +1768,7 @@ export const tools: Tool[] = [
   })),
   ...CARD_TOOLS.map((tool) => ({
     slug: tool.slug,
+    headerImage: tool.headerImage,
     name: tool.name,
     description: tool.description,
     about: tool.about,
@@ -1694,6 +1779,7 @@ export const tools: Tool[] = [
   })),
   ...BOARD_TOOLS.map((tool) => ({
     slug: tool.slug,
+    headerImage: tool.headerImage,
     name: tool.name,
     description: tool.description,
     about: tool.about,

@@ -5,6 +5,7 @@ export type BoardCatalogEntry = Tool & { boardSlug: string };
 
 const entry = (boardSlug: string, name: string, description: string, about: string, icon: string, keywords: string[]): BoardCatalogEntry => ({
   slug: boardSlug,
+  headerImage: `/headers/${boardSlug}.svg`,
   boardSlug,
   name,
   description,
