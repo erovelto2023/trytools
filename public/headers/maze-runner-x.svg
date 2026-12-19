@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1568" height="672" viewBox="0 0 1568 672">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#050817"/><stop offset="0.55" stop-color="#081a36"/><stop offset="1" stop-color="#160f3a"/></linearGradient>
+<radialGradient id="neb" cx="0.68" cy="0.45" r="0.58"><stop offset="0" stop-color="#1d4ed8" stop-opacity="0.55"/><stop offset="0.55" stop-color="#0ea5e9" stop-opacity="0.16"/><stop offset="1" stop-color="#0ea5e9" stop-opacity="0"/></radialGradient>
+<radialGradient id="neb2" cx="0.88" cy="0.22" r="0.32"><stop offset="0" stop-color="#e879f9" stop-opacity="0.35"/><stop offset="1" stop-color="#e879f9" stop-opacity="0"/></radialGradient>
+<linearGradient id="fade" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#050817" stop-opacity="0.96"/><stop offset="0.25" stop-color="#050817" stop-opacity="0.72"/><stop offset="0.52" stop-color="#050817" stop-opacity="0"/></linearGradient>
+<radialGradient id="vig" cx="0.64" cy="0.5" r="0.8"><stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.55"/></radialGradient>
+<linearGradient id="floor" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#081428"/><stop offset="1" stop-color="#0c1f3d"/></linearGradient>
+<linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset="0.6" stop-color="#cbd5e1"/><stop offset="1" stop-color="#64748b"/></linearGradient>
+<radialGradient id="boss" cx="0.38" cy="0.34" r="0.8"><stop offset="0" stop-color="#7dd3fc"/><stop offset="0.55" stop-color="#1d4ed8"/><stop offset="1" stop-color="#0b1230"/></radialGradient>
+<filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="blur28" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="28"/></filter>
+<pattern id="tiles" width="62" height="62" patternUnits="userSpaceOnUse" patternTransform="translate(620 96)"><rect width="62" height="62" fill="none"/><path d="M0 0 H62 M0 0 V62" stroke="#38bdf8" stroke-opacity="0.1" stroke-width="1.5"/></pattern>
+</defs>
+<rect width="1568" height="672" fill="url(#bg)"/>
+<rect width="1568" height="672" fill="url(#neb)"/>
+<rect width="1568" height="672" fill="url(#neb2)"/>
+<g opacity="0.7" fill="#e0f2fe">
+<circle cx="566" cy="90" r="1.8"/><circle cx="612" cy="300" r="1.4"/><circle cx="700" cy="420" r="2"/><circle cx="748" cy="230" r="1.4"/><circle cx="790" cy="86" r="2.4"/><circle cx="1500" cy="70" r="1.8"/><circle cx="1540" cy="392" r="1.4"/><circle cx="1420" cy="612" r="1.8"/><circle cx="1532" cy="238" r="1.6"/><circle cx="660" cy="612" r="1.6"/>
+</g>
+<!-- maze floor -->
+<rect x="620" y="96" width="868" height="496" rx="18" fill="url(#floor)"/>
+<rect x="620" y="96" width="868" height="496" rx="18" fill="url(#tiles)"/>
+<!-- maze walls: dark base, body, neon edge -->
+<g fill="none" stroke-linejoin="round">
+<path id="walls" d="M620 96 H1488 V592 H620 Z M744 158 H930 M1054 158 H1240 M1302 158 H1426 M682 220 H806 M930 220 H1054 M1178 220 H1302 M744 282 H868 M992 282 H1116 M1240 282 H1488 M682 344 H806 M868 344 H930 M1054 344 H1240 M1302 344 H1364 M744 406 H930 M992 406 H1054 M1116 406 H1302 M1364 406 H1426 M682 468 H868 M930 468 H1054 M1178 468 H1240 M1302 468 H1488 M744 530 H806 M868 530 H992 M1116 530 H1302 M1364 530 H1426 M682 344 V406 M744 406 V468 M744 158 V220 M806 468 V530 M868 220 V344 M868 468 V530 M930 282 V344 M992 158 V220 M992 344 V406 M1054 220 V282 M1054 468 V530 M1116 96 V158 M1116 344 V406 M1178 282 V344 M1178 406 V468 M1240 158 V220 M1240 406 V468 M1302 96 V158 M1302 220 V282 M1364 282 V344 M1364 468 V530 M1426 220 V282 M1426 406 V468 M992 468 V530" stroke="#07173a" stroke-width="30" stroke-linecap="round"/>
+<use href="#walls" stroke="#1d4ed8" stroke-width="22" stroke-linecap="round"/>
+<use href="#walls" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="2.6" stroke-linecap="round"/>
+</g>
+<!-- maze features -->
+<g filter="url(#soft)">
+<rect x="870" y="176" width="36" height="36" rx="6" fill="#0e4a66" stroke="#7dd3fc" stroke-width="2"/>
+<path d="M876 204 L896 182 M886 208 L902 190" stroke="#e0f2fe" stroke-opacity="0.6" stroke-width="2"/>
+<rect x="1304" y="472" width="36" height="36" rx="6" fill="#2a1a0a" stroke="#f59e0b" stroke-width="2"/>
+<path d="M1310 480 L1322 492 L1316 502 M1322 492 L1336 488 L1334 500" fill="none" stroke="#fbbf24" stroke-width="2"/>
+<circle cx="1333" cy="251" r="18" fill="#0b2a4a" stroke="#22d3ee" stroke-width="3"/>
+<circle cx="1333" cy="251" r="9" fill="none" stroke="#a78bfa" stroke-width="2.4" stroke-dasharray="10 6"/>
+</g>
+<!-- laser beam -->
+<g filter="url(#glow)">
+<line x1="1082" y1="127" x2="1180" y2="127" stroke="#f43f5e" stroke-opacity="0.45" stroke-width="12" stroke-linecap="round"/>
+<line x1="1082" y1="127" x2="1180" y2="127" stroke="#f43f5e" stroke-width="4.5" stroke-linecap="round"/>
+<line x1="1082" y1="127" x2="1180" y2="127" stroke="#fff1f2" stroke-width="1.8" stroke-linecap="round"/>
+</g>
+<circle cx="1082" cy="127" r="6" fill="#0f172a" stroke="#f43f5e" stroke-width="2"/>
+<circle cx="1180" cy="127" r="6" fill="#0f172a" stroke="#f43f5e" stroke-width="2"/>
+<!-- guardian with shield -->
+<g transform="translate(-2 82)">
+<ellipse cx="1402" cy="132" rx="74" ry="62" fill="#38bdf8" opacity="0.22" filter="url(#blur28)"/>
+<circle cx="1402" cy="126" r="46" fill="#38bdf8" fill-opacity="0.1" stroke="#38bdf8" stroke-opacity="0.75" stroke-width="3" stroke-dasharray="10 7"/>
+<g filter="url(#soft)">
+<path d="M1402 84 L1436 100 L1444 130 L1426 160 L1402 168 L1378 160 L1360 130 L1368 100 Z" fill="url(#boss)" stroke="#7dd3fc" stroke-width="3"/>
+<circle cx="1402" cy="128" r="16" fill="#f97316" fill-opacity="0.85" stroke="#fff" stroke-width="2.4"/>
+<path d="M1392 124 L1412 124 M1402 114 L1402 142" stroke="#1d4ed8" stroke-width="3.4"/>
+<path d="M1374 106 L1390 112 M1430 106 L1414 112" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+</g>
+<path d="M1402 62 L1392 76 L1412 76 Z" fill="#fb7185"/>
+</g>
+<!-- pylons -->
+<g filter="url(#glow)">
+<g transform="translate(1240 251)"><path d="M0 -13 L11 -6 L11 6 L0 13 L-11 6 L-11 -6 Z" fill="#a21caf" stroke="#fae8ff" stroke-width="2.2"/><circle r="3.4" fill="#fff"/></g>
+<g transform="translate(1209 313)"><path d="M0 -13 L11 -6 L11 6 L0 13 L-11 6 L-11 -6 Z" fill="#a21caf" stroke="#fae8ff" stroke-width="2.2"/><circle r="3.4" fill="#fff"/></g>
+<g transform="translate(1420 375)"><path d="M0 -13 L11 -6 L11 6 L0 13 L-11 6 L-11 -6 Z" fill="#a21caf" stroke="#fae8ff" stroke-width="2.2"/><circle r="3.4" fill="#fff"/></g>
+</g>
+<g fill="none" stroke="#f0abfc" stroke-opacity="0.32" stroke-width="2" stroke-dasharray="5 6">
+<path d="M1240 251 L1400 208 M1209 313 L1400 208 M1420 375 L1400 216"/>
+</g>
+<!-- orbs -->
+<g filter="url(#glow)">
+<circle cx="713" cy="127" r="10" fill="#67e8f9"/><circle cx="713" cy="127" r="4.4" fill="#fff"/>
+<circle cx="961" cy="189" r="10" fill="#67e8f9"/><circle cx="961" cy="189" r="4.4" fill="#fff"/>
+<circle cx="961" cy="251" r="10" fill="#67e8f9"/><circle cx="961" cy="251" r="4.4" fill="#fff"/>
+<circle cx="1302" cy="313" r="10" fill="#67e8f9"/><circle cx="1302" cy="313" r="4.4" fill="#fff"/>
+<circle cx="899" cy="375" r="10" fill="#67e8f9"/><circle cx="899" cy="375" r="4.4" fill="#fff"/>
+<circle cx="1209" cy="437" r="10" fill="#67e8f9"/><circle cx="1209" cy="437" r="4.4" fill="#fff"/>
+<circle cx="1457" cy="499" r="10" fill="#67e8f9"/><circle cx="1457" cy="499" r="4.4" fill="#fff"/>
+<circle cx="775" cy="561" r="10" fill="#67e8f9"/><circle cx="775" cy="561" r="4.4" fill="#fff"/>
+<circle cx="1085" cy="561" r="10" fill="#67e8f9"/><circle cx="1085" cy="561" r="4.4" fill="#fff"/>
+<circle cx="1333" cy="561" r="10" fill="#67e8f9"/><circle cx="1333" cy="561" r="4.4" fill="#fff"/>
+</g>
+<!-- coins, key, relic, power -->
+<g>
+<g transform="translate(899 189)"><circle r="9" fill="#eab308"/><circle r="5.5" fill="#fef08a" stroke="#a16207" stroke-width="1.6"/></g>
+<g transform="translate(1209 189)"><circle r="9" fill="#eab308"/><circle r="5.5" fill="#fef08a" stroke="#a16207" stroke-width="1.6"/></g>
+<g transform="translate(713 313)"><circle r="9" fill="#eab308"/><circle r="5.5" fill="#fef08a" stroke="#a16207" stroke-width="1.6"/></g>
+<g transform="translate(961 499)"><circle r="9" fill="#eab308"/><circle r="5.5" fill="#fef08a" stroke="#a16207" stroke-width="1.6"/></g>
+<g transform="translate(1457 313)"><circle r="9" fill="#eab308"/><circle r="5.5" fill="#fef08a" stroke="#a16207" stroke-width="1.6"/></g>
+<g transform="translate(1271 189)" filter="url(#soft)" stroke="#fde68a" stroke-width="4" fill="none" stroke-linecap="round"><circle cx="-8" cy="0" r="8"/><path d="M0 0 H26 M20 0 V10 M11 0 V8"/></g>
+<g transform="translate(899 499)" filter="url(#glow)"><path d="M0 -16 L6 -6 L16 -4 L8 4 L10 15 L0 9 L-10 15 L-8 4 L-16 -4 L-6 -6 Z" fill="#facc15" stroke="#fef9c3" stroke-width="2"/><circle r="3.4" fill="#fffbeb"/></g>
+<g transform="translate(1333 375)" filter="url(#soft)"><rect x="-12" y="-12" width="24" height="24" rx="5" transform="rotate(45)" fill="#4ade80" fill-opacity="0.3" stroke="#4ade80" stroke-width="2.6"/><path d="M-4 -4 L5 0 L-4 5" fill="none" stroke="#f8fafc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+</g>
+<!-- exit door -->
+<g filter="url(#glow)">
+<rect x="1439" y="543" width="36" height="36" rx="6" fill="#16a34a" stroke="#dcfce7" stroke-width="3"/>
+<rect x="1448" y="552" width="18" height="18" rx="3" fill="#bbf7d0"/>
+</g>
+<!-- enemies -->
+<g>
+<g transform="translate(837 437)" filter="url(#glow)"><circle r="18" fill="#fb923c" fill-opacity="0.4"/></g>
+<g transform="translate(837 437)"><rect x="-26" y="-6" width="9" height="12" rx="3" fill="#1e293b"/><rect x="17" y="-6" width="9" height="12" rx="3" fill="#1e293b"/><circle r="14" fill="#fb923c" stroke="#fde68a" stroke-width="2.4"/><circle r="7.4" fill="#0f172a"/><circle cx="2" cy="2" r="3" fill="#fef3c7"/></g>
+<path d="M837 401 L830 389 L844 389 Z" fill="#fb7185"/>
+<g transform="translate(1085 251) rotate(45)" filter="url(#glow)"><rect x="-17" y="-17" width="34" height="34" fill="#f43f5e" fill-opacity="0.4"/></g>
+<g transform="translate(1085 251)"><rect x="-12" y="-12" width="24" height="24" transform="rotate(45)" fill="#450a0a" stroke="#f43f5e" stroke-width="2.8"/><circle r="5" fill="#fff1f2"/></g>
+<path d="M1085 217 L1078 205 L1092 205 Z" fill="#fb7185"/>
+<g transform="translate(1010 437) rotate(16)"><path d="M15 0 L-13 13 L-6 0 L-13 -13 Z" fill="#4a044e" stroke="#e879f9" stroke-width="2.6"/><circle cx="2" cy="0" r="3.4" fill="#fce7f3"/></g>
+<path d="M1010 406 L1003 394 L1017 394 Z" fill="#fb7185"/>
+</g>
+<!-- REX robot -->
+<g transform="translate(1085 437)">
+<ellipse cx="0" cy="4" rx="46" ry="42" fill="#38bdf8" opacity="0.3" filter="url(#blur28)"/>
+<g fill="#38bdf8" opacity="0.65"><circle cx="-38" cy="26" r="5"/><circle cx="-50" cy="32" r="3.6"/><circle cx="-60" cy="36" r="2.4"/></g>
+<rect x="-20" y="22" width="14" height="13" rx="4" fill="#0f172a"/>
+<rect x="6" y="22" width="14" height="13" rx="4" fill="#0f172a"/>
+<rect x="-28" y="-26" width="56" height="50" rx="14" fill="url(#body)" stroke="#38bdf8" stroke-width="3"/>
+<rect x="-17" y="-19" width="34" height="18" rx="7" fill="#0b1220" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.6"/>
+<circle cx="-8" cy="-9" r="4" fill="#38bdf8"/><circle cx="8" cy="-9" r="4" fill="#38bdf8"/>
+<path d="M0 -26 V-38" stroke="#38bdf8" stroke-width="3.4" stroke-linecap="round"/>
+<circle cy="-41" r="4.6" fill="#38bdf8" filter="url(#glow)"/>
+<circle cy="8" r="8.5" fill="#38bdf8" filter="url(#glow)"/>
+<circle cx="-2" cy="6" r="2.8" fill="#fff"/>
+</g>
+<rect width="1568" height="672" fill="url(#vig)"/>
+<rect width="1568" height="672" fill="url(#fade)"/>
+</svg>

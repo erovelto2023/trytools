@@ -16,7 +16,6 @@ const entry = (
   const pageSlug = slug ?? `${labSlug}-maker`;
   return {
     slug: pageSlug,
-    headerImage: `/headers/${pageSlug}.svg`,
     labSlug,
     name,
     description,

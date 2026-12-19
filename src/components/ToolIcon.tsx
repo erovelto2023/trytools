@@ -44,6 +44,7 @@ import {
   Quote,
   ReceiptText,
   Repeat,
+  Rocket,
   Rows3,
   Ruler,
   Shapes,
@@ -57,6 +58,7 @@ import {
   Users,
   Volume2,
   Wand2,
+  Waypoints,
 } from "lucide-react";
 
 const icons: Record<string, LucideIcon> = {
@@ -104,6 +106,7 @@ const icons: Record<string, LucideIcon> = {
   Quote,
   ReceiptText,
   Repeat,
+  Rocket,
   Rows3,
   Ruler,
   Shapes,
@@ -117,6 +120,7 @@ const icons: Record<string, LucideIcon> = {
   Users,
   Volume2,
   Wand2,
+  Waypoints,
 };
 
 export function ToolIcon({ name, className = "h-5 w-5" }: { name: string; className?: string }) {

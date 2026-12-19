@@ -94,23 +94,16 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
       <div className="relative overflow-hidden border-b border-slate-100 bg-slate-50/60">
-        <div aria-hidden="true" className={`tt-wash pointer-events-none absolute inset-x-0 top-0 h-72 ${style.wash}`} />
-        <div aria-hidden="true" className="grid-bg pointer-events-none absolute inset-0 opacity-30" />
-        <div className="pointer-events-none absolute -top-24 -right-16 h-56 w-56 rounded-full bg-white/50 blur-3xl" />
-        {tool.headerImage && (
-          <>
-            <img
-              src={tool.headerImage}
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-linear-to-r from-slate-50 via-slate-50/85 to-slate-50/30 sm:via-slate-50/60 sm:to-transparent"
-            />
-          </>
-        )}
+        {/* Header art: public/headers/<slug>.svg. See public/headers/README.txt. */}
+        <img
+          src={`/headers/${tool.slug}.svg`}
+          alt=""
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-linear-to-r from-slate-50 via-slate-50/85 to-slate-50/30 sm:via-slate-50/60 sm:to-transparent"
+        />
 
         <div className="relative mx-auto max-w-5xl px-5 py-8 sm:px-6">
           <nav className="flex flex-wrap items-center gap-1.5 text-[12px] text-slate-500">

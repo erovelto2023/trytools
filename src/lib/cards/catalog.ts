@@ -5,7 +5,6 @@ export type CardCatalogEntry = Tool & { cardSlug: string };
 
 const entry = (cardSlug: string, name: string, description: string, about: string, icon: string, keywords: string[]): CardCatalogEntry => ({
   slug: cardSlug,
-  headerImage: `/headers/${cardSlug}.svg`,
   cardSlug,
   name,
   description,

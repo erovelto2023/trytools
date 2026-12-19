@@ -1703,3 +1703,68 @@ FluxballScoreSchema.index({ mode: 1, day: 1, score: -1, round: -1 });
 export const FluxballScore: Model<FluxballScoreDoc> =
   (models.FluxballScore as Model<FluxballScoreDoc>) ||
   model<FluxballScoreDoc>("FluxballScore", FluxballScoreSchema);
+
+export type SpaceDefenderScoreDoc = {
+  userId: string;
+  name: string;
+  mode: "daily" | "endless";
+  /** UTC day for the Daily Challenge; "all" for the Endless board. */
+  day: string;
+  score: number;
+  wave: number;
+  createdAt: Date;
+};
+
+const SpaceDefenderScoreSchema = new Schema<SpaceDefenderScoreDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    name: { type: String, default: "", maxlength: 80 },
+    mode: { type: String, required: true, maxlength: 16 },
+    day: { type: String, required: true, maxlength: 10 },
+    score: { type: Number, default: 0, min: 0 },
+    wave: { type: Number, default: 1, min: 1 },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } }
+);
+
+SpaceDefenderScoreSchema.index({ userId: 1, mode: 1, day: 1 }, { unique: true });
+SpaceDefenderScoreSchema.index({ mode: 1, day: 1, score: -1, wave: -1 });
+
+export const SpaceDefenderScore: Model<SpaceDefenderScoreDoc> =
+  (models.SpaceDefenderScore as Model<SpaceDefenderScoreDoc>) ||
+  model<SpaceDefenderScoreDoc>("SpaceDefenderScore", SpaceDefenderScoreSchema);
+
+export type MazeRunnerXScoreDoc = {
+  userId: string;
+  name: string;
+  mode: "daily" | "endless";
+  /** UTC day for the Daily Maze; "all" for the Endless board. */
+  day: string;
+  score: number;
+  /** Finish time in milliseconds. Ranks the Daily board (lowest first). */
+  timeMs: number;
+  /** Mazes escaped in the run. Breaks ties on the Endless board. */
+  maze: number;
+  createdAt: Date;
+};
+
+const MazeRunnerXScoreSchema = new Schema<MazeRunnerXScoreDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    name: { type: String, default: "", maxlength: 80 },
+    mode: { type: String, required: true, maxlength: 16 },
+    day: { type: String, required: true, maxlength: 10 },
+    score: { type: Number, default: 0, min: 0 },
+    timeMs: { type: Number, default: 0, min: 0 },
+    maze: { type: Number, default: 1, min: 1 },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } }
+);
+
+MazeRunnerXScoreSchema.index({ userId: 1, mode: 1, day: 1 }, { unique: true });
+MazeRunnerXScoreSchema.index({ mode: 1, day: 1, timeMs: 1, score: -1 });
+MazeRunnerXScoreSchema.index({ mode: 1, day: 1, score: -1, maze: -1 });
+
+export const MazeRunnerXScore: Model<MazeRunnerXScoreDoc> =
+  (models.MazeRunnerXScore as Model<MazeRunnerXScoreDoc>) ||
+  model<MazeRunnerXScoreDoc>("MazeRunnerXScore", MazeRunnerXScoreSchema);
