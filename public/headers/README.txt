@@ -22,7 +22,7 @@ Always use .svg and the exact tool slug, or the page will not find the file.
 
 What is there now
 -----------------
-All 197 tools have a picture: 18 game scenes and 179 illustrated scenes for
+All 198 tools have a picture: 19 game scenes and 179 illustrated scenes for
 the other tools, drawn in the tool's category colours. Examples: a paper with
 word chips (Word Counter), a code window (JSON Formatter), a colour wheel
 (Color Converter), a padlock (Password Generator), a QR block (QR Code), a

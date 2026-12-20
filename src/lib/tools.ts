@@ -1407,6 +1407,34 @@ export const tools: Tool[] = [
     status: "new",
   },
   {
+    slug: "skyhopper",
+    name: "Skyhopper 2030 — Platform Adventure",
+    description:
+      "Play a modern side-scrolling platformer with 16 levels in 4 worlds, 4 bosses, power berries, coins, star ratings and hero skins.",
+    about:
+      "Skyhopper 2030 is a modern side-scrolling platform game in the classic run-and-jump style. You guide Pip, a small hero with a teal cap and orange scarf, across 16 hand-built levels in four worlds: Meadow March, Sunset Dunes, Frost Peaks and Neon Skyway. Run, jump on enemies, hit question blocks for coins and power berries, smash bricks as big Pip, and reach the flag before the clock runs out. Each world ends with a boss fight: stomp the boss three times (four for the final boss) to open the energy gate and reach the flag. Four enemy types keep every level different: Grumble walks a steady line, Hoppo hops after you, Flitter flies in a swaying path and Spikeback cannot be stomped. Checkpoints save your spot, and three lives keep each try fair. Controls are simple: A and D or the arrow keys move, Space, W or the up arrow jumps, and holding jump gives a higher jump and a bigger bounce off enemies. On a phone, use the Left, Jump and Right buttons below the game. Adventure mode unlocks levels one by one and rates each clear with up to three stars: one for the clear, one for beating par time and one for collecting 70% of the coins. Time Attack replays any unlocked level against the clock. Stars unlock six hero skins, and six achievements track your progress. Sound, music, a reduce-motion switch, pause and a saved profile are included. Everything runs on your device and nothing is uploaded.",
+    category: "Games",
+    icon: "Rabbit",
+    gameGroup: "Play now",
+    difficulty: "Easy to learn",
+    gameLength: "3–20 min",
+    keywords: [
+      "skyhopper",
+      "skyhopper 2030",
+      "platformer",
+      "platform game",
+      "jump game",
+      "mario style",
+      "super mario style game",
+      "side scroller",
+      "arcade platformer",
+      "boss levels",
+      "browser game",
+      "free game",
+    ],
+    status: "new",
+  },
+  {
     slug: "battleship",
     name: "Battleship",
     description:
