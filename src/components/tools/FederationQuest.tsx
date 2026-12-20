@@ -840,9 +840,9 @@ export default function FederationQuest() {
   /* ------------------------------ derived values ---------------------------- */
 
   const selectedMeta = levelMeta(startLevel);
-  const selectedWorld = selectedMeta.finale ? WORLDS[9] : WORLDS[selectedMeta.world];
+  const selectedWorld = WORLDS[selectedMeta.world] ?? WORLDS[0];
   const runningMeta = levelMeta(ui.levelId);
-  const runningWorld = runningMeta.finale ? WORLDS[9] : WORLDS[runningMeta.world];
+  const runningWorld = WORLDS[runningMeta.world] ?? WORLDS[0];
   const best = progress.bestScore[startLevel - 1] ?? 0;
   const canPause = ui.status === "playing" || ui.status === "paused";
   const canSwitch = !canPause;
@@ -855,7 +855,7 @@ export default function FederationQuest() {
   const talking = showOverlay && ui.status === "clear" && lc?.leader === true;
   const step = leaderStep ?? 0;
   const leaderWorldIdx = talking && lc ? clampNum(Math.floor((lc.levelId - 1) / LEVELS_PER_WORLD), 0, WORLD_COUNT - 1) : 0;
-  const leaderWorld = WORLDS[leaderWorldIdx];
+  const leaderWorld = WORLDS[leaderWorldIdx] ?? WORLDS[0];
   const summaries = planetSummaries(progress);
   const achievements = achievementList(progress);
   const selectedStars = progress.stars[startLevel - 1] ?? 0;

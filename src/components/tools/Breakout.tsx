@@ -14,6 +14,7 @@ import {
   type GameMode,
   type RunStats,
 } from "@/lib/breakout/meta";
+import { useGamepad } from "@/lib/use-gamepad";
 
 const W = 880;
 const H = 620;
@@ -356,7 +357,7 @@ type Drop = {
   kind: DropKind;
 };
 
-type Keys = { left: boolean; right: boolean };
+type Keys = { left: boolean; right: boolean; padLeft: boolean; padRight: boolean };
 
 type Game = {
   status: Status;
@@ -796,7 +797,7 @@ function createGame(
     time: 0,
     shake: 0,
     message: "Move the paddle with the mouse, a finger or the arrow keys.",
-    keys: { left: false, right: false },
+    keys: { left: false, right: false, padLeft: false, padRight: false },
     stats: emptyStats(),
     soundOn,
     reducedMotion,
@@ -1312,8 +1313,8 @@ function updateGame(g: Game, dt: number): void {
   const def = PADDLE_STYLES[g.paddleSkin];
   const half = paddleWidth(g) / 2;
   const keySpeed = 640 * def.speed;
-  if (g.keys.left) g.paddle.x -= keySpeed * dt;
-  if (g.keys.right) g.paddle.x += keySpeed * dt;
+  if (g.keys.left || g.keys.padLeft) g.paddle.x -= keySpeed * dt;
+  if (g.keys.right || g.keys.padRight) g.paddle.x += keySpeed * dt;
   g.paddle.x = clamp(g.paddle.x, SIDE + half, W - SIDE - half);
 
   for (const ball of g.balls) {
@@ -2467,7 +2468,8 @@ function GuideContent() {
         <p>
           Move: mouse, finger drag or ← → / A D. Launch or drop the ball: click or Space. Pause or
           resume: P or Esc. On a touch screen, drag anywhere on the board; the paddle follows your
-          finger.
+          finger. On a controller, the left stick or D-pad moves the paddle, A or X launches the ball
+          and confirms, and Start pauses or resumes.
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -2554,6 +2556,22 @@ export function Breakout() {
     stats: emptyStats(),
   });
 
+  // Gamepad: the stick or D-pad moves the paddle (held state is read in the
+  // frame loop), A or X launches and confirms, Start or Back pauses and resumes.
+  const { padRef, padConnected } = useGamepad((action) => {
+    const g = gameRef.current;
+    if (!g) return;
+    if (action === "start" || action === "back") {
+      togglePause(g);
+      return;
+    }
+    if (action === "confirm" || action === "fire") {
+      if (g.status === "game-over") setSavedPreview(null);
+      primaryAction(g);
+      canvasRef.current?.focus({ preventScroll: true });
+    }
+  });
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -2636,6 +2654,8 @@ export function Breakout() {
     function clearInput(current: Game) {
       current.keys.left = false;
       current.keys.right = false;
+      current.keys.padLeft = false;
+      current.keys.padRight = false;
       dragRef.current = null;
     }
 
@@ -2682,6 +2702,14 @@ export function Breakout() {
       if (!current) return;
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
+      const pad = padRef.current;
+      if (current.status === "playing" || current.status === "ready") {
+        current.keys.padLeft = pad.connected && pad.left;
+        current.keys.padRight = pad.connected && pad.right;
+      } else {
+        current.keys.padLeft = false;
+        current.keys.padRight = false;
+      }
       if (current.status === "playing" || current.status === "ready") {
         acc += dt;
         while (acc >= STEP) {
@@ -3081,7 +3109,7 @@ export function Breakout() {
               onPointerUp={onPointerEnd}
               onPointerCancel={onPointerEnd}
               onLostPointerCapture={onPointerEnd}
-              aria-label="Breakout game board. Move the paddle with the pointer, a finger drag or the arrow keys. Press Space to launch and P to pause."
+              aria-label="Breakout game board. Move the paddle with the pointer, a finger drag, the arrow keys or a gamepad. Press Space to launch and P to pause."
               className="block h-auto w-full touch-none outline-none select-none"
             />
             {ui.status !== "playing" && (
@@ -3133,8 +3161,15 @@ export function Breakout() {
         </div>
 
         {ui.status === "paused" && (
-          <p className="mt-2 text-center text-[11px] text-slate-500">Press P or Esc to resume.</p>
+          <p className="mt-2 text-center text-[11px] text-slate-500">
+            {padConnected ? "Press P or Esc, or Start on the controller, to resume." : "Press P or Esc to resume."}
+          </p>
         )}
+        <p className="mt-2 text-center text-[11px] text-slate-500">
+          {padConnected
+            ? "Controller ready: stick or D-pad moves the paddle, A or X launches the ball, Start pauses."
+            : "On a controller, the stick or D-pad moves the paddle, A or X launches the ball, Start pauses."}
+        </p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <label className="block">

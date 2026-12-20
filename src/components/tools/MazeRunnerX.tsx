@@ -80,6 +80,8 @@ import {
 } from "@/lib/mazerunnerx/progress";
 import { ensureAudio, playSfx, setMusic, setMusicWorld } from "./mazerunnerx/audio";
 import { drawGame } from "./mazerunnerx/render";
+import { PAD_HELP } from "@/lib/gamepad";
+import { useGamepad } from "@/lib/use-gamepad";
 
 const PROGRESS_KEY = "tt-maze-runner-x-progress-v1";
 const SOUND_KEY = "tt-maze-runner-x-sound-v1";
@@ -149,6 +151,7 @@ function GuideContent() {
       <div>
         <p className="font-semibold text-white">Controls</p>
         <p>Desktop: WASD or arrow keys to move. Space to dash. E for pulse. Shift for phase. M for the map. P or Escape to pause.</p>
+        <p>Gamepad: D-pad or left stick moves. A dashes and confirms menus. X fires the pulse. Y activates phase. Start pauses or resumes, and B pauses too. {PAD_HELP}</p>
         <p>Fight back: dash into an enemy to knock it out. Pulse stuns nearby enemies first so the hit is easy.</p>
         <p>Phone: drag inside the maze to steer. Use the buttons below the game for Dash, Pulse, Phase and Map.</p>
         <p>Input is buffered: press a turn just before a corner and the robot takes it.</p>
@@ -299,6 +302,25 @@ export default function MazeRunnerX() {
   const [boardNotice, setBoardNotice] = useState("");
   const [boardVersion, setBoardVersion] = useState(0);
   const [bankInfo, setBankInfo] = useState<{ xp: number; coins: number } | null>(null);
+
+  // Gamepad: D-pad or stick moves, A dashes (or confirms menus), X fires the
+  // pulse, Y activates phase, Start pauses or resumes, B pauses or goes back.
+  const { padRef } = useGamepad((action) => {
+    const g = gameRef.current;
+    if (!g) return;
+    if (action === "confirm") {
+      ensureAudio();
+      if (g.status === "playing") dashRef.current();
+      else primaryRef.current();
+    } else if (action === "fire") {
+      if (g.status === "playing") pulseRef.current();
+    } else if (action === "aux") {
+      if (g.status === "playing") phaseRef.current();
+    } else if (action === "start" || action === "back") {
+      if (g.status === "playing" || g.status === "paused") pauseRef.current();
+      else if (action === "start") primaryRef.current();
+    }
+  });
 
   function setStartLevel(value: number): void {
     const next = clampNum(Math.round(value), 1, progressRef.current.maxLevel || 1);
@@ -822,6 +844,16 @@ export default function MazeRunnerX() {
         const keys = keysRef.current;
         let mx = (keys.has("arrowright") || keys.has("d") ? 1 : 0) - (keys.has("arrowleft") || keys.has("a") ? 1 : 0);
         let my = (keys.has("arrowdown") || keys.has("s") ? 1 : 0) - (keys.has("arrowup") || keys.has("w") ? 1 : 0);
+        const pad = padRef.current;
+        if (mx === 0 && my === 0) {
+          if (pad.left || pad.right || pad.up || pad.down) {
+            mx = (pad.right ? 1 : 0) - (pad.left ? 1 : 0);
+            my = (pad.down ? 1 : 0) - (pad.up ? 1 : 0);
+          } else if (pad.x !== 0 || pad.y !== 0) {
+            mx = pad.x;
+            my = pad.y;
+          }
+        }
         const j = joystickRef.current;
         if (j.active) {
           const dx = (j.x - j.ox) / 34;
@@ -1264,7 +1296,7 @@ export default function MazeRunnerX() {
             onPointerCancel={onPointerEnd}
             onLostPointerCapture={onPointerEnd}
             onContextMenu={(event) => event.preventDefault()}
-            aria-label="Maze Runner X 2030 game field. Move with WASD, arrow keys or a finger drag inside the maze. Space dashes, E fires the pulse, Shift activates phase, M shows the map and P pauses."
+            aria-label="Maze Runner X 2030 game field. Move with WASD, arrow keys, a gamepad stick or D-pad, or a finger drag inside the maze. Space or gamepad A dashes, E or gamepad X fires the pulse, Shift or gamepad Y activates phase, M shows the map and P or Start pauses."
             className="block h-auto w-full touch-none outline-none select-none"
           />
 
@@ -1842,6 +1874,7 @@ export default function MazeRunnerX() {
 
         <p className="mt-3 text-center text-[11px] text-slate-500">
           Desktop: WASD or arrows to move, Space dash into enemies to knock them out, E pulse, Shift phase, M map, P pause.
+          Gamepad: stick or D-pad moves, A dashes, X pulse, Y phase, Start pauses.{" "}
           Phone: drag inside the maze to move, or use the buttons. Progress saves in this browser.{" "}
           {LOCK_HINT}
         </p>

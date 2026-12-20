@@ -11,6 +11,7 @@ import {
   type GameState,
 } from "@/lib/game2048/engine";
 import { loadGame, storeGame } from "@/lib/solitaire/save";
+import { useGamepad } from "@/lib/use-gamepad";
 import WinCelebration from "./WinCelebration";
 
 const GAME_KEY = "tt-2048-game-v1";
@@ -221,6 +222,30 @@ export function Game2048() {
     else play(dy > 0 ? "down" : "up");
   }
 
+  // Controller: D-pad or left stick slides the board one step per press.
+  // A keeps playing after a win, B undoes a move, Start starts a new board
+  // when the board is full or the win panel is open.
+  useGamepad((action) => {
+    if (!game) return;
+    if (action === "left" || action === "right" || action === "up" || action === "down") {
+      play(action);
+      return;
+    }
+    if (action === "confirm") {
+      if (game.over) startNew();
+      else if (game.won && !game.wonSeen) keepPlaying();
+      return;
+    }
+    if (action === "start") {
+      if (game.over || (game.won && !game.wonSeen)) startNew();
+      return;
+    }
+    if (action === "back" || action === "fire") {
+      if (history.length > 0) undo();
+      return;
+    }
+  });
+
   if (!game) {
     return (
       <div className="card p-10 text-center">
@@ -358,7 +383,9 @@ export function Game2048() {
           </div>
           <p className="max-w-xs text-[11.5px] leading-5 text-slate-500">
             Use the arrow keys, swipe the board or tap the arrows. Equal tiles join and add their
-            value to your score. The board saves in this browser.
+            value to your score. The board saves in this browser. Gamepad: D-pad or left stick
+            moves, A keeps playing after a win, B undoes a move, Start starts a new game when the
+            board is full.
           </p>
         </div>
 

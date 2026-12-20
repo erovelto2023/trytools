@@ -16,12 +16,12 @@ import {
   VIEW_H,
   VIEW_W,
   WEAPONS,
-  type BossKind,
   type PickupKind,
   type ThemeDef,
 } from "@/lib/federationquest/content";
 import { tileAtLevel, themeForLevelData } from "@/lib/federationquest/levels";
-import { beamLit, bossBox, bossCenterY, visibleRange, type EnemyState, type PlayerState, type RunState } from "@/lib/federationquest/engine";
+import { beamLit, visibleRange, type EnemyState, type PlayerState, type RunState } from "@/lib/federationquest/engine";
+import { BOSS_LOOK, drawBoss } from "./bosses";
 
 const SCALE = 2;
 const TAU = Math.PI * 2;
@@ -1653,21 +1653,6 @@ function drawPickup(ctx: CanvasRenderingContext2D, kind: PickupKind, x: number, 
 
 /* --------------------------- beams, orbs and bosses -------------------------- */
 
-const BOSS_LOOK: Record<BossKind, { hull: string; plate: string; eye: string; glow: string }> = {
-  command: { hull: "#475569", plate: "#94a3b8", eye: "#fde047", glow: "#f97316" },
-  drill: { hull: "#57534e", plate: "#a8a29e", eye: "#fbbf24", glow: "#fb923c" },
-  guardian: { hull: "#334155", plate: "#94a3b8", eye: "#22d3ee", glow: "#38bdf8" },
-  inferno: { hull: "#7f1d1d", plate: "#f97316", eye: "#fde047", glow: "#fb923c" },
-  magma: { hull: "#7c2d12", plate: "#fb923c", eye: "#fde047", glow: "#fdba74" },
-  reactor: { hull: "#713f12", plate: "#fbbf24", eye: "#22d3ee", glow: "#f59e0b" },
-  hive: { hull: "#7c2d12", plate: "#d97706", eye: "#a3e635", glow: "#84cc16" },
-  crystal: { hull: "#5b21b6", plate: "#c4b5fd", eye: "#f0abfc", glow: "#e879f9" },
-  commander: { hull: "#4c1d95", plate: "#a78bfa", eye: "#f43f5e", glow: "#c084fc" },
-  armada: { hull: "#1e3a8a", plate: "#7dd3fc", eye: "#fbbf24", glow: "#38bdf8" },
-  fortress: { hull: "#44191f", plate: "#f87171", eye: "#fef08a", glow: "#ef4444" },
-  overlord: { hull: "#3b0764", plate: "#c084fc", eye: "#fde047", glow: "#e879f9" },
-};
-
 /** Timed energy columns: emitters, an idle marker line and the lit beam. */
 function drawBeams(ctx: CanvasRenderingContext2D, g: RunState, time: number, calm: boolean): void {
   for (const bm of g.beams) {
@@ -1758,228 +1743,6 @@ function drawFoes(ctx: CanvasRenderingContext2D, g: RunState, time: number, calm
     circle(ctx, cx, cy + wob, 9.6);
     ctx.stroke();
   }
-}
-
-/** The level boss: a common armoured hull with a reactor eye, plus a shape for each boss kind. */
-function drawBoss(ctx: CanvasRenderingContext2D, g: RunState, time: number, calm: boolean): void {
-  const b = g.boss;
-  if (!b) return;
-  if (b.x < g.cameraX - 280 || b.x > g.cameraX + VIEW_W + 280) return;
-  const look = BOSS_LOOK[b.kind];
-  const restY = bossCenterY({ baseY: b.baseY, h: b.h, t: 0 });
-
-  // Dead: one short burst of fire, then nothing.
-  if (b.state === "dead") {
-    if (b.t < 1.1) {
-      const k = b.t / 1.1;
-      const cx = b.x + Math.sin(b.t * 41) * 6;
-      const cy = restY;
-      ctx.save();
-      ctx.globalAlpha = 1 - k;
-      glow(ctx, cx, cy, 90 * (0.5 + k), look.glow, 0.7);
-      for (let i = 0; i < 6; i++) {
-        const a = i * 1.05 + b.t * 2;
-        const rad = 20 + k * 90;
-        circle(ctx, cx + Math.cos(a) * rad, cy + Math.sin(a) * rad * 0.7, 16 * (1 - k) + 3);
-        ctx.fillStyle = i % 2 === 0 ? "#fde047" : look.glow;
-        ctx.fill();
-      }
-      ctx.strokeStyle = hexA("#ffffff", 0.8 * (1 - k));
-      ctx.lineWidth = 4 * (1 - k) + 1;
-      circle(ctx, cx, cy, 30 + k * 130);
-      ctx.stroke();
-      ctx.restore();
-    }
-    return;
-  }
-
-  const box = bossBox(b);
-  const cx = b.x;
-  const cy = bossCenterY(b);
-  const x0 = box.x;
-  const y0 = box.y;
-  const W = box.w;
-  const H = box.h;
-  const awake = b.state === "active";
-  const bob = b.t;
-
-  ctx.save();
-  glow(ctx, cx, cy, W * 0.62, look.glow, awake ? 0.32 : 0.16);
-
-  // Kind shapes behind the hull.
-  if (b.kind === "magma") {
-    // Horns on the top corners.
-    for (const s of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(cx + s * W * 0.34, y0 + 12);
-      ctx.lineTo(cx + s * W * 0.48, y0 - 26);
-      ctx.lineTo(cx + s * W * 0.2, y0 + 2);
-      ctx.closePath();
-      ctx.fillStyle = look.plate;
-      ctx.fill();
-    }
-  } else if (b.kind === "crystal") {
-    // Floating crystal shards around the hull.
-    for (let i = 0; i < 5; i++) {
-      const a = i * 1.256 + bob * 0.6;
-      const rx = cx + Math.cos(a) * (W * 0.56);
-      const ry = cy + Math.sin(a) * (H * 0.52);
-      diamond(ctx, rx, ry, 10, 20);
-      ctx.fillStyle = hexA(look.plate, 0.85);
-      ctx.fill();
-    }
-  } else if (b.kind === "hive" || b.kind === "commander") {
-    // Hanging tentacles that sway under the hull.
-    ctx.strokeStyle = look.plate;
-    ctx.lineWidth = 7;
-    for (let i = 0; i < 4; i++) {
-      const tx = x0 + 24 + i * ((W - 48) / 3);
-      const sway = Math.sin(bob * 2.4 + i * 1.3) * 10;
-      ctx.beginPath();
-      ctx.moveTo(tx, y0 + H - 6);
-      ctx.quadraticCurveTo(tx + sway, y0 + H + 16, tx + sway * 0.4, y0 + H + 30);
-      ctx.stroke();
-    }
-  } else if (b.kind === "drill") {
-    // A big drill cone on the front (left) edge.
-    ctx.beginPath();
-    ctx.moveTo(x0 + 6, cy - H * 0.3);
-    ctx.lineTo(x0 - 46, cy);
-    ctx.lineTo(x0 + 6, cy + H * 0.3);
-    ctx.closePath();
-    ctx.fillStyle = look.plate;
-    ctx.fill();
-    ctx.strokeStyle = hexA("#1c1917", 0.7);
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 4; i++) {
-      const px = x0 - 8 - i * 9;
-      ctx.beginPath();
-      ctx.moveTo(px, cy - H * 0.3 * (1 - (i + 1) / 6));
-      ctx.lineTo(px, cy + H * 0.3 * (1 - (i + 1) / 6));
-      ctx.stroke();
-    }
-  } else if (b.kind === "overlord" && b.phase >= 1) {
-    // Mechanical arms unfold on phase 2 and 3.
-    ctx.strokeStyle = look.plate;
-    ctx.lineWidth = 12;
-    for (const s of [-1, 1]) {
-      const ang = Math.sin(bob * 1.8 + (s > 0 ? 0 : Math.PI)) * 0.4;
-      const ex = cx + s * (W * 0.5 + 44);
-      const ey = cy + 26 + Math.cos(ang) * 18;
-      ctx.beginPath();
-      ctx.moveTo(cx + s * W * 0.42, cy + 8);
-      ctx.lineTo(ex, ey);
-      ctx.stroke();
-      circle(ctx, ex, ey, 12);
-      ctx.fillStyle = look.eye;
-      ctx.fill();
-    }
-  } else if (b.kind === "guardian" || b.kind === "reactor" || b.kind === "fortress") {
-    // Rotating cannon ring behind the hull.
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(bob * 0.9);
-    ctx.strokeStyle = hexA(look.plate, 0.8);
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, W * 0.6, H * 0.36, 0, 0, TAU);
-    ctx.stroke();
-    for (let i = 0; i < 4; i++) {
-      const a = (i * TAU) / 4;
-      rr(ctx, Math.cos(a) * W * 0.6 - 7, Math.sin(a) * H * 0.36 - 5, 14, 10, 3);
-      ctx.fillStyle = look.plate;
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  // Overlord phase 3: legs of the battle suit under the hull.
-  if (b.kind === "overlord" && b.phase >= 2) {
-    for (const s of [-1, 1]) {
-      rr(ctx, cx + s * 34 - 15, y0 + H - 8, 30, 30, 8);
-      ctx.fillStyle = look.hull;
-      ctx.fill();
-      ctx.strokeStyle = look.plate;
-      ctx.lineWidth = 3;
-      ctx.stroke();
-    }
-  }
-
-  // Main hull.
-  rr(ctx, x0, y0, W, H, 24);
-  ctx.fillStyle = look.hull;
-  ctx.fill();
-  ctx.strokeStyle = hexA(look.plate, 0.9);
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  rr(ctx, x0 + 12, y0 + 12, W - 24, H * 0.3, 12);
-  ctx.fillStyle = hexA(look.plate, 0.3);
-  ctx.fill();
-  rr(ctx, x0 + 12, y0 + H - H * 0.28 - 12, W - 24, H * 0.28, 12);
-  ctx.fillStyle = "rgba(0,0,0,0.22)";
-  ctx.fill();
-
-  // Front cannons on the ship-like bosses.
-  if (b.kind === "command" || b.kind === "armada" || b.kind === "inferno") {
-    for (let i = 0; i < 3; i++) {
-      const cyy = y0 + 22 + i * ((H - 60) / 2);
-      rr(ctx, x0 - 24, cyy, 34, 16, 5);
-      ctx.fillStyle = look.plate;
-      ctx.fill();
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(x0 - 26, cyy + 4, 8, 8);
-    }
-  }
-
-  // Side shield arcs on the fortress and crystal bosses.
-  if (b.kind === "fortress" || b.kind === "crystal" || b.kind === "guardian") {
-    ctx.strokeStyle = hexA(look.glow, 0.55 + 0.25 * Math.sin(time * 4));
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, W * 0.62, H * 0.56, 0, 0, TAU);
-    ctx.stroke();
-  }
-
-  // Central reactor eye: the weak point.
-  const eyeX = cx;
-  const eyeY = cy + 2;
-  const pulse = 0.8 + 0.2 * Math.sin(time * (awake ? 7 : 2.4));
-  glow(ctx, eyeX, eyeY, 42, look.glow, 0.6 * pulse);
-  circle(ctx, eyeX, eyeY, 21);
-  ctx.fillStyle = "#0f172a";
-  ctx.fill();
-  ctx.strokeStyle = look.plate;
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  circle(ctx, eyeX, eyeY, 12 * pulse + 3);
-  ctx.fillStyle = look.eye;
-  ctx.fill();
-  circle(ctx, eyeX - 4, eyeY - 4, 4);
-  ctx.fillStyle = "rgba(255,255,255,0.9)";
-  ctx.fill();
-
-  // Hit flash.
-  if (b.hurt > 0) {
-    ctx.globalAlpha = 0.3;
-    rr(ctx, x0, y0, W, H, 24);
-    ctx.fillStyle = "#ffffff";
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  }
-
-  // One pip per phase, lit while that phase is still ahead.
-  if (!calm) {
-    const phases = BOSSES[b.kind].intervals.length;
-    for (let i = 0; i < phases; i++) {
-      circle(ctx, cx - (phases - 1) * 8 + i * 16, y0 - 12, 4.5);
-      ctx.fillStyle = i >= b.phase ? look.eye : "rgba(15,23,42,0.75)";
-      ctx.fill();
-      ctx.strokeStyle = look.plate;
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
 }
 
 function drawHud(ctx: CanvasRenderingContext2D, g: RunState, w: ThemeDef, time: number, calm: boolean): void {

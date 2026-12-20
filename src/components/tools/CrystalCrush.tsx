@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Crown, Maximize2, Minimize2, Pause, Sparkles, X } from "lucide-react";
+import { useGamepad, type PadAction } from "@/lib/use-gamepad";
 import {
   BOOSTERS,
   BOOSTER_INFO,
@@ -781,6 +782,86 @@ export default function CrystalCrush() {
   };
   togglePauseRef.current = togglePause;
 
+  /* -------------------------- gamepad controls -------------------------- */
+
+  // D-pad or left stick moves the cursor tile by tile. A selects or swaps
+  // (and presses the main button on the pause and result cards). B cancels
+  // the booster, the selection or the cursor. Start pauses and resumes.
+  const { padConnected } = useGamepad((action: PadAction) => {
+    if (screenRef.current !== "play") return;
+    const g = gameRef.current;
+    if (!g) return;
+    if (result) {
+      if (action !== "confirm") return;
+      ensureAudio();
+      sfx("click");
+      if (result.kind === "campaign") {
+        if (!result.won) retryCurrent();
+        else if (result.def.number < CAMPAIGN_LEVELS) startCampaign(result.def.number + 1);
+      } else if (result.kind === "endless") {
+        if (result.won) nextDepth();
+        else startEndlessRun();
+      } else {
+        retryCurrent();
+      }
+      return;
+    }
+    const active = g.status === "playing" && endedRef.current !== g;
+    if (action === "start") {
+      if (active) togglePauseRef.current();
+      return;
+    }
+    if (pausedRef.current) {
+      if (active && action === "confirm") togglePauseRef.current();
+      return;
+    }
+    if (!active) return;
+    if (action === "left" || action === "right" || action === "up" || action === "down") {
+      const cur = cursorRef.current ?? centerCursor(g);
+      const col = cur % COLS;
+      const row = Math.floor(cur / COLS);
+      let next = cur;
+      if (cursorRef.current !== null) {
+        if (action === "left" && col > 0) next = cur - 1;
+        else if (action === "right" && col < COLS - 1) next = cur + 1;
+        else if (action === "up" && row > 0) next = cur - COLS;
+        else if (action === "down" && row < ROWS - 1) next = cur + COLS;
+      }
+      cursorRef.current = next;
+      setCursor(next);
+      idleRef.current = 0;
+      sfx("click");
+      return;
+    }
+    if (action === "confirm") {
+      if (cursorRef.current === null) {
+        const next = centerCursor(g);
+        cursorRef.current = next;
+        setCursor(next);
+        idleRef.current = 0;
+        sfx("click");
+        return;
+      }
+      interactRef.current(cursorRef.current);
+      return;
+    }
+    if (action === "back") {
+      if (armedRef.current !== null) {
+        armedRef.current = null;
+        setArmedBooster(null);
+        sfx("click");
+      } else if (selectedRef.current !== null) {
+        selectedRef.current = null;
+        setSelected(null);
+        sfx("click");
+      } else if (cursorRef.current !== null) {
+        cursorRef.current = null;
+        setCursor(null);
+        sfx("click");
+      }
+    }
+  });
+
   const toggleFullscreen = () => {
     const el = rootRef.current;
     if (!el) return;
@@ -1139,7 +1220,8 @@ export default function CrystalCrush() {
         <div className="cc-screen max-w-[700px] !px-3 !py-4 sm:!px-5 sm:!py-5">
           <p id="cc-board-help" className="sr-only">
             Use the arrow keys to move the cursor. Press Enter to select a crystal or swap two crystals. Swipe or tap
-            with touch or mouse.
+            with touch or mouse. On a gamepad, the D-pad or left stick moves the cursor, A selects or swaps, B cancels
+            and Start pauses.
           </p>
           <p id="cc-board-desc" className="sr-only">
             {describeBoard(g)}
@@ -1423,6 +1505,11 @@ export default function CrystalCrush() {
                 );
               })}
             </div>
+            {padConnected ? (
+              <p className="mt-2 text-center text-[10px] leading-snug text-slate-300">
+                Gamepad: D-pad or left stick moves the cursor. A selects or swaps. B cancels. Start pauses.
+              </p>
+            ) : null}
             {g.def.boss ? (
               <p className="mt-2 text-center text-[11px] text-slate-200">
                 Match crystals next to {g.def.boss.name} or use specials to deal more damage.

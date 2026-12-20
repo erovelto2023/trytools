@@ -64,6 +64,7 @@ import {
 } from "@/lib/neonshift/engine";
 import { ensureAudio, playSfx, resetMusic, tickMusic } from "./neonshift/audio";
 import { RENDER_SCALE, drawGame, type StaticCache, type TouchView } from "./neonshift/render";
+import { useGamepad } from "@/lib/use-gamepad";
 
 const PROGRESS_KEY = "tt-neon-shift-progress-v1";
 const SAVE_KEY = "tt-neon-shift-save-v1";
@@ -163,6 +164,7 @@ function GuideContent() {
         <p>Use held power-up: Space or the Ability button.</p>
         <p>Dash: Shift or the Dash button. Open a cache: E or the Cache button.</p>
         <p>Pause or resume: P or Esc. A new sector starts when every shard is gone.</p>
+        <p>Gamepad: D-pad or left stick moves, A or X uses the held power-up, Y dashes, B opens a cache, Start pauses. A starts and confirms menus.</p>
       </div>
       <div>
         <p className="font-semibold text-white">Goal</p>
@@ -277,6 +279,36 @@ export default function NeonShift() {
   const abilityRef = useRef<() => void>(() => {});
   const dashRef = useRef<() => void>(() => {});
   const interactRef = useRef<() => void>(() => {});
+
+  // Controller: D-pad or left stick moves, A or X uses the held power-up (or
+  // confirms menus), Y dashes, B opens a cache, Start pauses.
+  useGamepad((action) => {
+    const g = gameRef.current;
+    if (!g) return;
+    if (action === "left" || action === "right" || action === "up" || action === "down") {
+      if (g.status === "playing") {
+        ensureAudio();
+        queueDir(g, action);
+      }
+      return;
+    }
+    if (action === "confirm" || action === "fire") {
+      ensureAudio();
+      if (g.status === "playing") abilityRef.current();
+      else primaryRef.current();
+      return;
+    }
+    if (action === "aux") {
+      if (g.status === "playing") dashRef.current();
+      return;
+    }
+    if (action === "back") {
+      if (g.status === "playing") interactRef.current();
+      else pauseRef.current();
+      return;
+    }
+    if (action === "start") pauseRef.current();
+  });
 
   /* ----------------------------- storage ----------------------------- */
 
@@ -1690,6 +1722,7 @@ export default function NeonShift() {
             <p>Move: arrow keys, WASD or drag on the maze.</p>
             <p>Ability: Space · Dash: Shift · Cache: E</p>
             <p>Pause: P or Esc. A new sector starts when every shard is gone.</p>
+            <p>Gamepad: D-pad or left stick moves, A or X uses the power-up, Y dashes, B opens a cache, Start pauses.</p>
             <p className="mt-1 font-semibold text-slate-700">Maze layouts</p>
             {(Object.keys(PATTERN_INFO) as (keyof typeof PATTERN_INFO)[]).map((pattern) => (
               <p key={pattern}>

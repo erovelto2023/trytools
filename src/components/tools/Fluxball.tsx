@@ -65,6 +65,8 @@ import {
 } from "@/lib/fluxball/engine";
 import { ensureAudio, playSfx, setMasterVolume, setMusic as setBackgroundMusic } from "./fluxball/audio";
 import { drawGame } from "./fluxball/render";
+import { PAD_HELP, type PadState } from "@/lib/gamepad";
+import { useGamepad, type PadAction } from "@/lib/use-gamepad";
 
 const PROFILE_KEY = "tt-fluxball-profile-v1";
 const SETTINGS_KEY = "tt-fluxball-settings-v1";
@@ -680,6 +682,73 @@ export default function Fluxball() {
   startRef.current = handleStart;
   pauseRef.current = handlePause;
 
+  // Gamepad. A click on a pad button is a one-shot action; held buttons
+  // (flippers and plunger) are read every frame from padRef in the game loop.
+  const onPadAction = (action: PadAction) => {
+    const g = runRef.current;
+    if (!g) return;
+    if (g.status === "ready") {
+      if (action === "confirm" || action === "start" || action === "fire") startRef.current();
+      return;
+    }
+    if (g.status === "paused") {
+      if (action === "confirm" || action === "start" || action === "fire" || action === "back") pauseRef.current();
+      return;
+    }
+    if (g.status === "over") {
+      if (action === "confirm" || action === "start" || action === "fire") handleNewGame();
+      else if (action === "back") setOverlayDismissed(true);
+      return;
+    }
+    if (g.status !== "playing") return;
+    if (action === "confirm" || action === "aux") {
+      ensureAudio();
+      if (activateFlux(g)) {
+        setUi(snapshotHud(g));
+        buzz(12);
+      }
+    }
+  };
+  const { padRef, padConnected } = useGamepad(onPadAction);
+  const padHeldRef = useRef({ left: false, right: false, plunger: false });
+
+  // Stick or D-pad left/right holds the flippers. X, LB or RT holds the plunger.
+  const applyPadHold = (pad: PadState) => {
+    const g = runRef.current;
+    if (!g) return;
+    const held = padHeldRef.current;
+    const playing = g.status === "playing";
+    const wantLeft = playing && pad.left;
+    const wantRight = playing && pad.right;
+    const wantPlunger = playing && pad.fire;
+    if (wantLeft !== held.left) {
+      held.left = wantLeft;
+      pressFlipper(g, "left", wantLeft);
+      if (wantLeft) {
+        ensureAudio();
+        buzz(8);
+      }
+    }
+    if (wantRight !== held.right) {
+      held.right = wantRight;
+      pressFlipper(g, "right", wantRight);
+      if (wantRight) {
+        ensureAudio();
+        buzz(8);
+      }
+    }
+    if (wantPlunger !== held.plunger) {
+      held.plunger = wantPlunger;
+      if (wantPlunger) {
+        ensureAudio();
+        setPlunger(g, true);
+        buzz(12);
+      } else {
+        setPlunger(g, false);
+      }
+    }
+  };
+
   const handleSelectMode = (next: ModeId) => {
     if (busy) return;
     setMode(next);
@@ -749,6 +818,7 @@ export default function Fluxball() {
       last = now;
       const g = runRef.current;
       if (!g) return;
+      applyPadHold(padRef.current);
       if (g.status === "playing") {
         updateRun(g, dt);
         const sounds = drainSounds(g);
@@ -1345,6 +1415,9 @@ export default function Fluxball() {
                   <p className="mt-3 text-[11px] leading-4 text-slate-400">
                     {keyText(keys, "left")} / {keyText(keys, "right")} flippers · {keyText(keys, "launch")} launch ·{" "}
                     {keyText(keys, "flux")} Flux · {keyText(keys, "nudgeLeft")} / {keyText(keys, "nudgeRight")} nudge
+                  </p>
+                  <p className="mt-1 text-[11px] leading-4 text-slate-400">
+                    Gamepad: stick flips, X pulls the plunger, A fires Flux, Start pauses.
                   </p>
                 </div>
               </div>
@@ -2052,7 +2125,10 @@ export default function Fluxball() {
                   <li><span className="font-semibold text-slate-800">{keyText(keys, "nudgeLeft")} / {keyText(keys, "nudgeRight")}</span> nudge. Too many quick nudges cause a tilt lock.</li>
                   <li><span className="font-semibold text-slate-800">{keyText(keys, "pause")}</span> pause</li>
                   <li><span className="font-semibold text-slate-800">Touch</span> tap the left or right half of the table, or use the buttons.</li>
+                  <li><span className="font-semibold text-slate-800">Gamepad</span> stick or D-pad works the flippers, X / LB / RT pulls the plunger, A or Y fires Flux, A confirms menus, B closes the score card, Start pauses.</li>
                 </ul>
+                <p className="mt-2 text-[11px] leading-4 text-slate-500">{PAD_HELP}</p>
+                {padConnected && <p className="mt-1 text-[11px] font-semibold text-emerald-600">Gamepad connected.</p>}
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-3">
                 <h4 className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Scoring</h4>

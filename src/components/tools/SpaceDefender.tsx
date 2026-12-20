@@ -80,6 +80,8 @@ import {
 } from "@/lib/spacedefender/progress";
 import { ensureAudio, playSfx, setMusic } from "./spacedefender/audio";
 import { drawGame } from "./spacedefender/render";
+import { PAD_HELP } from "@/lib/gamepad";
+import { useGamepad } from "@/lib/use-gamepad";
 
 const PROGRESS_KEY = "tt-space-defender-progress-v1";
 const SAVE_KEY = "tt-space-defender-save-v1";
@@ -217,6 +219,7 @@ function GuideContent() {
         <p>Move: arrow keys or WASD. Fire: hold Space. On a phone, drag on the sky to move and fire.</p>
         <p>Missiles: Shift or the Missiles button. Ship ability: E or the Ability button.</p>
         <p>Pause or resume: P or Esc. On a computer you can also steer with the mouse and hold the mouse button to fire.</p>
+        <p>{PAD_HELP} On the ready screen, left/right picks a mission (or a mode), Y changes mode, A starts the run.</p>
       </div>
       <div>
         <p className="font-semibold text-white">Score and combos</p>
@@ -294,6 +297,42 @@ export default function SpaceDefender() {
   const pauseRef = useRef<() => void>(() => {});
   const abilityRef = useRef<() => void>(() => {});
   const specialRef = useRef<() => void>(() => {});
+
+  // Controller: D-pad or stick flies, X/LB/RT fires, Y missiles, B ability,
+  // A starts or confirms, Start pauses. Left/right picks a mission or mode on the ready screen.
+  const { padRef, padConnected, padName } = useGamepad((action) => {
+    const g = gameRef.current;
+    if (!g) return;
+    if (g.status === "playing") {
+      if (action === "start") pauseRef.current();
+      else if (action === "aux") specialRef.current();
+      else if (action === "back") abilityRef.current();
+      return;
+    }
+    if (g.status === "paused") {
+      if (action === "confirm" || action === "start" || action === "back" || action === "fire") primaryRef.current();
+      return;
+    }
+    if (action === "confirm" || action === "start" || action === "fire") {
+      primaryRef.current();
+      return;
+    }
+    if (g.status !== "ready") return;
+    if (action === "aux") {
+      const idx = MODE_ORDER.indexOf(g.mode);
+      selectMode(MODE_ORDER[(idx + 1) % MODE_ORDER.length]);
+      return;
+    }
+    if (action === "left" || action === "right") {
+      const step = action === "right" ? 1 : -1;
+      if (g.mode === "campaign") {
+        missionStep(step);
+      } else {
+        const idx = MODE_ORDER.indexOf(g.mode);
+        selectMode(MODE_ORDER[(idx + step + MODE_ORDER.length) % MODE_ORDER.length]);
+      }
+    }
+  });
 
   const [ui, setUi] = useState<HudState | null>(null);
   const [progress, setProgress] = useState<Progress>(() => defaultProgress());
@@ -893,10 +932,20 @@ export default function SpaceDefender() {
       const g = gameRef.current;
       if (g) {
         const keys = keysRef.current;
+        const pad = padRef.current;
+        // The pad takes over from a mouse hover target when the player moves.
+        if (pad.left || pad.right || pad.up || pad.down) {
+          pointerRef.current.active = false;
+          pointerRef.current.dragging = false;
+        }
+        const keyMx = (keys.has("arrowright") || keys.has("d") ? 1 : 0) - (keys.has("arrowleft") || keys.has("a") ? 1 : 0);
+        const keyMy = (keys.has("arrowdown") || keys.has("s") ? 1 : 0) - (keys.has("arrowup") || keys.has("w") ? 1 : 0);
+        const padMx = (pad.right ? 1 : 0) - (pad.left ? 1 : 0) + pad.x;
+        const padMy = (pad.down ? 1 : 0) - (pad.up ? 1 : 0) + pad.y;
         const input = {
-          mx: (keys.has("arrowright") || keys.has("d") ? 1 : 0) - (keys.has("arrowleft") || keys.has("a") ? 1 : 0),
-          my: (keys.has("arrowdown") || keys.has("s") ? 1 : 0) - (keys.has("arrowup") || keys.has("w") ? 1 : 0),
-          fire: keys.has(" ") || fireHeldRef.current || pointerRef.current.dragging,
+          mx: clampNum(keyMx + padMx, -1, 1),
+          my: clampNum(keyMy + padMy, -1, 1),
+          fire: keys.has(" ") || fireHeldRef.current || pointerRef.current.dragging || pad.fire,
         };
         if (g.status === "playing") {
           if (pointerRef.current.active) {
@@ -1278,7 +1327,7 @@ export default function SpaceDefender() {
             onLostPointerCapture={onPointerEnd}
             onPointerLeave={onPointerLeave}
             onContextMenu={(event) => event.preventDefault()}
-            aria-label="Space Defender 2030 game field. Move with the arrow keys, WASD, mouse or a finger drag. Hold Space or the Fire button to shoot. Press Shift for missiles, E for your ship ability and P to pause."
+            aria-label="Space Defender 2030 game field. Move with the arrow keys, WASD, mouse, a finger drag or a gamepad stick. Hold Space, the Fire button or the gamepad X button to shoot. Press Shift or Y for missiles, E or B for your ship ability and P or Start to pause."
             className="block h-auto w-full touch-none outline-none select-none"
           />
 
@@ -1848,8 +1897,10 @@ export default function SpaceDefender() {
         )}
 
         <p className="mt-3 text-center text-[11px] text-slate-500">
-          Desktop: arrows/WASD, Space to fire, Shift for missiles, E for ability, P to pause. Phone: drag to move and
-          fire. Progress saves in this browser.
+          Desktop: arrows/WASD, Space to fire, Shift for missiles, E for ability, P to pause. Gamepad: stick or D-pad to
+          move, X to fire, Y for missiles, B for ability, Start to pause. Choose a mode or mission on the ready screen with
+          left/right and Y. Phone: drag to move and fire. Progress saves in this browser.
+          {padConnected && padName ? ` Controller ready: ${padName}.` : ""}
         </p>
       </div>
     </div>
