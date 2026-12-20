@@ -1435,6 +1435,33 @@ export const tools: Tool[] = [
     status: "new",
   },
   {
+    slug: "federation-quest",
+    name: "Federation Quest — Space Adventure",
+    description:
+      "Play a side-scrolling space adventure. Visit 10 planets with 5 levels each, meet the planet leaders, collect 10 device parts and save Earth from the Planet Killer.",
+    about:
+      "Federation Quest is a side-scrolling space adventure. You are Nova, a pilot of the Earth Federation. An evil machine called the Planet Killer is coming to destroy Earth. Ten planets stand in its way, and each planet leader holds one part of a powerful device called the Nova Lance. Visit all 10 planets. Each planet is a new world with its own sky, terrain, colours and enemies. Each planet has 5 levels. Run and jump to the beacon at the end of each level. On level 5, talk to the planet leader. The leader gives you that planet's component. With all 10 components, the Nova Lance is ready. Level 51 takes you to Earth orbit, where you reach the console and fire the device to save Earth. Nova has a pulse blaster that stops enemies in one hit. You can also stomp normal enemies from above. Collect gold shards, find one hidden Stellar Core on each level, grab shields that block one hit, and save your spot at checkpoints. Stars reward the clear, the par time and 70% of the shards. Controls: A and D or the arrow keys move, Space, W or the up arrow jumps, and F, X or J fires the blaster. On a phone, use the Left, Blaster, Jump and Right buttons below the game. Your progress saves in this browser. Sound, music, pause and a reduce-motion switch are included. Nothing is uploaded.",
+    category: "Games",
+    icon: "Rocket",
+    gameGroup: "Play now",
+    difficulty: "Easy to learn",
+    gameLength: "10–30 min",
+    keywords: [
+      "federation quest",
+      "space game",
+      "space adventure",
+      "side scroller",
+      "platformer",
+      "sci fi game",
+      "planet adventure",
+      "save earth",
+      "arcade game",
+      "browser game",
+      "free game",
+    ],
+    status: "new",
+  },
+  {
     slug: "battleship",
     name: "Battleship",
     description:

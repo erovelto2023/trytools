@@ -96,6 +96,7 @@ const registry: Record<string, ComponentType> = {
   "space-defender": lazyTool(() => import("./SpaceDefender")),
   "maze-runner-x": lazyTool(() => import("./MazeRunnerX")),
   skyhopper: lazyTool(() => import("./Skyhopper")),
+  "federation-quest": lazyTool(() => import("./FederationQuest")),
   "adventure-game-studio": lazyTool(() => import("./GameTools").then((m) => ({ default: m.AdventureGameStudio }))),
   campaignlane: lazyTool(() => import("./MarketingTools").then((m) => ({ default: m.CampaignLane }))),
   "moon-ritual-planner": lazyTool(() => import("./MoonRitualPlanner")),

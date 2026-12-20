@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1568" height="672" viewBox="0 0 1568 672">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#020617"/><stop offset="0.5" stop-color="#0a1633"/><stop offset="1" stop-color="#1b1040"/></linearGradient>
+<radialGradient id="halo" cx="0.7" cy="0.46" r="0.52"><stop offset="0" stop-color="#38bdf8" stop-opacity="0.3"/><stop offset="0.55" stop-color="#a855f7" stop-opacity="0.12"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>
+<linearGradient id="space" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040719"/><stop offset="0.5" stop-color="#111f4d"/><stop offset="1" stop-color="#3a1b6b"/></linearGradient>
+<radialGradient id="nebula1" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#a855f7" stop-opacity="0.55"/><stop offset="1" stop-color="#a855f7" stop-opacity="0"/></radialGradient>
+<radialGradient id="nebula2" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#22d3ee" stop-opacity="0.4"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+<radialGradient id="planetKiller" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#4c1d95"/><stop offset="0.55" stop-color="#1e1b4b"/><stop offset="1" stop-color="#05060f"/></radialGradient>
+<radialGradient id="eyeGlow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fecaca"/><stop offset="0.45" stop-color="#f43f5e" stop-opacity="0.85"/><stop offset="1" stop-color="#f43f5e" stop-opacity="0"/></radialGradient>
+<radialGradient id="earth" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#60a5fa"/><stop offset="0.55" stop-color="#2563eb"/><stop offset="1" stop-color="#0f2a7a"/></radialGradient>
+<radialGradient id="earthGlow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#7dd3fc" stop-opacity="0.65"/><stop offset="1" stop-color="#7dd3fc" stop-opacity="0"/></radialGradient>
+<radialGradient id="sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff7cc"/><stop offset="0.55" stop-color="#fde68a" stop-opacity="0.8"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>
+<linearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#bae6fd"/><stop offset="0.5" stop-color="#fef08a"/><stop offset="1" stop-color="#f0abfc"/></linearGradient>
+<linearGradient id="rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
+<linearGradient id="rockTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#67e8f9"/><stop offset="1" stop-color="#0e7490"/></linearGradient>
+<linearGradient id="fade" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#020617" stop-opacity="0.99"/><stop offset="0.3" stop-color="#020617" stop-opacity="0.86"/><stop offset="0.58" stop-color="#020617" stop-opacity="0.14"/><stop offset="1" stop-color="#020617" stop-opacity="0"/></linearGradient>
+<clipPath id="scene"><rect x="556" y="64" width="944" height="544" rx="30"/></clipPath>
+</defs>
+<rect width="1568" height="672" fill="url(#bg)"/>
+<rect width="1568" height="672" fill="url(#halo)"/>
+<g opacity="0.7" fill="#bae6fd">
+<circle cx="70" cy="96" r="2"/><circle cx="180" cy="566" r="1.6"/><circle cx="300" cy="130" r="1.6"/><circle cx="420" cy="606" r="2"/><circle cx="470" cy="78" r="1.6"/><circle cx="520" cy="312" r="1.4"/><circle cx="240" cy="330" r="1.4"/><circle cx="110" cy="420" r="1.4"/>
+</g>
+
+<g clip-path="url(#scene)">
+<rect x="556" y="64" width="944" height="544" fill="url(#space)"/>
+<ellipse cx="1130" cy="330" rx="360" ry="190" fill="url(#nebula1)"/>
+<ellipse cx="760" cy="420" rx="260" ry="160" fill="url(#nebula2)"/>
+<!-- stars -->
+<g fill="#ffffff">
+<circle cx="600" cy="104" r="2"/><circle cx="690" cy="150" r="1.5"/><circle cx="770" cy="96" r="1.8"/><circle cx="860" cy="170" r="1.4"/><circle cx="960" cy="92" r="2"/><circle cx="1040" cy="152" r="1.5"/><circle cx="1130" cy="108" r="1.8"/><circle cx="1240" cy="180" r="1.4"/><circle cx="1340" cy="96" r="2"/><circle cx="1440" cy="150" r="1.6"/><circle cx="640" cy="230" r="1.4"/><circle cx="720" cy="300" r="1.2"/><circle cx="900" cy="250" r="1.3"/><circle cx="1010" cy="330" r="1.2"/><circle cx="1200" cy="270" r="1.4"/><circle cx="1320" cy="240" r="1.3"/><circle cx="1420" cy="330" r="1.5"/><circle cx="810" cy="360" r="1.2"/><circle cx="1110" cy="420" r="1.2"/><circle cx="1260" cy="470" r="1.3"/>
+</g>
+<g fill="#fde68a" opacity="0.85">
+<circle cx="880" cy="128" r="2.4"/><circle cx="1170" cy="196" r="2.2"/><circle cx="1372" cy="270" r="2.4"/><circle cx="618" cy="296" r="2.2"/>
+</g>
+<!-- distant sun -->
+<circle cx="1284" cy="150" r="112" fill="url(#sun)"/>
+<circle cx="1284" cy="150" r="34" fill="#fff4c2"/>
+<!-- the ten planet stops: a small parade of coloured worlds -->
+<g>
+<circle cx="1010" cy="196" r="15" fill="#34d399"/><path d="M996 190 Q1010 198 1026 188" stroke="#bbf7d0" stroke-width="4" fill="none" opacity="0.7"/>
+<circle cx="1050" cy="148" r="11" fill="#bae6fd"/><ellipse cx="1050" cy="148" rx="17" ry="5" fill="none" stroke="#e0f2fe" stroke-width="2.5" opacity="0.7"/>
+<circle cx="1084" cy="222" r="13" fill="#fb923c"/><circle cx="1079" cy="218" r="4" fill="#fde68a" opacity="0.8"/>
+<circle cx="1124" cy="170" r="10" fill="#a78bfa"/>
+<circle cx="1154" cy="242" r="12" fill="#94a3b8"/><circle cx="1150" cy="239" r="4" fill="#e2e8f0" opacity="0.75"/>
+<circle cx="1196" cy="196" r="13" fill="#22d3ee"/><path d="M1188 202 Q1196 206 1204 200" stroke="#cffafe" stroke-width="3" fill="none" opacity="0.8"/>
+<circle cx="1232" cy="252" r="10" fill="#6366f1"/>
+<circle cx="1262" cy="206" r="9" fill="#facc15"/>
+<circle cx="1302" cy="258" r="11" fill="#86efac"/><circle cx="1298" cy="255" r="3" fill="#f0abfc"/>
+<circle cx="1340" cy="210" r="12" fill="#f0abfc"/><path d="M1331 210 L1340 202 L1349 210 L1340 218 Z" fill="#fdf4ff" opacity="0.75"/>
+</g>
+<!-- Earth, bottom right -->
+<circle cx="1444" cy="470" r="112" fill="url(#earthGlow)"/>
+<circle cx="1444" cy="470" r="70" fill="url(#earth)"/>
+<g clip-path="circle(70px at 1444px 470px)">
+<path d="M1392 432 Q1418 418 1432 436 Q1452 430 1460 452 Q1436 468 1410 456 Q1392 448 1392 432 Z" fill="#34d399"/>
+<path d="M1448 476 Q1474 470 1494 490 Q1486 514 1458 514 Q1442 498 1448 476 Z" fill="#22c55e"/>
+<path d="M1408 496 Q1424 492 1430 508 Q1416 522 1402 512 Z" fill="#34d399"/>
+<path d="M1400 466 Q1460 448 1502 474" stroke="#ffffff" stroke-width="7" fill="none" opacity="0.5"/>
+<path d="M1386 496 Q1452 480 1508 502" stroke="#ffffff" stroke-width="6" fill="none" opacity="0.4"/>
+<ellipse cx="1444" cy="404" rx="42" ry="14" fill="#ffffff" opacity="0.75"/>
+</g>
+<circle cx="1444" cy="470" r="72" fill="none" stroke="#93c5fd" stroke-width="3" opacity="0.85"/>
+<!-- Planet Killer, top left of scene -->
+<g transform="translate(742 214)">
+<circle cx="0" cy="0" r="102" fill="url(#eyeGlow)" opacity="0.75"/>
+<g fill="#1e1b4b">
+<path d="M-60 -68 L-92 -118 L-34 -86 Z"/><path d="M-16 -82 L-20 -142 L14 -86 Z"/><path d="M36 -78 L70 -130 L64 -66 Z"/>
+<path d="M78 -30 L136 -44 L88 6 Z"/><path d="M-84 -24 L-142 -26 L-88 12 Z"/>
+<path d="M-72 48 L-118 86 L-48 72 Z"/><path d="M62 60 L100 100 L34 78 Z"/>
+</g>
+<circle cx="0" cy="0" r="68" fill="url(#planetKiller)" stroke="#f43f5e" stroke-width="4"/>
+<path d="M-34 -16 L-4 -6 L34 -18" stroke="#0f172a" stroke-width="6" fill="none" stroke-linecap="round"/>
+<ellipse cx="0" cy="-4" rx="26" ry="13" fill="#fee2e2"/>
+<circle cx="0" cy="-4" r="9" fill="#dc2626"/>
+<ellipse cx="0" cy="-4" rx="3.5" ry="9" fill="#111827"/>
+<g stroke="#fb7185" stroke-width="4" stroke-linecap="round">
+<path d="M-16 26 L-13 40"/><path d="M-6 28 L-4 44"/><path d="M4 28 L4 44"/><path d="M14 26 L12 40"/>
+</g>
+</g>
+<!-- pulse beam from Nova to the Planet Killer -->
+<path d="M948 420 L782 232" stroke="url(#beam)" stroke-width="24" stroke-linecap="round" opacity="0.28"/>
+<path d="M948 420 L782 232" stroke="url(#beam)" stroke-width="9" stroke-linecap="round"/>
+<path d="M948 420 L782 232" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.9"/>
+<g stroke="#fde047" stroke-width="4" fill="none" opacity="0.85">
+<circle cx="764" cy="216" r="26"/><circle cx="764" cy="216" r="44" opacity="0.5"/>
+</g>
+<!-- floating shards over the scene -->
+<g fill="#fde047">
+<path d="M1000 352 L1007 364 L1000 378 L993 364 Z"/><path d="M1034 330 L1040 341 L1034 353 L1028 341 Z"/><path d="M1062 308 L1068 318 L1062 330 L1056 318 Z"/>
+</g>
+<g fill="#f0abfc">
+<path d="M840 330 L852 342 L840 360 L828 342 Z"/><path d="M840 338 L847 343 L840 352 L833 343 Z" fill="#fdf4ff"/>
+</g>
+<!-- Nova on a ledge, firing -->
+<g transform="translate(948 500) scale(3.05)">
+<ellipse cx="0" cy="1" rx="14" ry="4" fill="#020617" opacity="0.35"/>
+<!-- jet flame -->
+<path d="M-15 -14 L-22 -2 L-10 -12 Z" fill="#38bdf8" opacity="0.85"/>
+<path d="M-14 -13 L-18 -6 L-11 -12 Z" fill="#fde047"/>
+<!-- backpack -->
+<rect x="-16" y="-28" width="9" height="16" rx="3.5" fill="#475569"/>
+<rect x="-14" y="-24" width="5" height="3" fill="#38bdf8"/>
+<rect x="-14" y="-19" width="5" height="2" fill="#fde047"/>
+<!-- legs -->
+<rect x="-8" y="-13" width="7" height="10" rx="3" fill="#e2e8f0"/>
+<rect x="1" y="-13" width="7" height="10" rx="3" fill="#e2e8f0"/>
+<rect x="-9" y="-5" width="10" height="5" rx="2.5" fill="#0f172a"/>
+<rect x="0" y="-5" width="10" height="5" rx="2.5" fill="#0f172a"/>
+<!-- torso -->
+<rect x="-9" y="-27" width="18" height="16" rx="6" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+<circle cx="3" cy="-20" r="3.2" fill="#38bdf8"/>
+<rect x="-9" y="-15" width="18" height="4" rx="2" fill="#f59e0b"/>
+<!-- blaster arm aimed up -->
+<g transform="rotate(-38 8 -21)">
+<rect x="4" y="-24" width="12" height="5" rx="2.5" fill="#334155"/>
+<rect x="13" y="-26" width="11" height="9" rx="3" fill="#475569"/>
+<rect x="22" y="-24.5" width="6" height="6" rx="2" fill="#22d3ee"/>
+</g>
+<path d="M25 -38 L36 -43 L28 -34 L37 -30 L26 -30 Z" fill="#fef08a"/>
+<!-- helmet -->
+<circle cx="1" cy="-35" r="10.5" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>
+<rect x="0" y="-40" width="12" height="9" rx="4.5" fill="#0f172a"/>
+<rect x="2" y="-38.5" width="8" height="3" rx="1.5" fill="#22d3ee"/>
+<circle cx="4.6" cy="-36.6" r="1.3" fill="#ffffff"/>
+<!-- antenna -->
+<path d="M-4 -44 L-8 -53" stroke="#94a3b8" stroke-width="1.6"/>
+<circle cx="-8" cy="-54" r="2.5" fill="#fde047"/>
+</g>
+<!-- foreground rocks and water-like glow -->
+<path d="M556 608 H1500 V640 H556 Z" fill="url(#rock)"/>
+<g fill="url(#rockTop)">
+<rect x="556" y="588" width="944" height="18"/>
+</g>
+<g fill="#22d3ee" opacity="0.35">
+<rect x="600" y="604" width="60" height="5" rx="2.5"/><rect x="760" y="612" width="44" height="5" rx="2.5"/><rect x="980" y="606" width="70" height="5" rx="2.5"/><rect x="1160" y="614" width="52" height="5" rx="2.5"/><rect x="1330" y="606" width="64" height="5" rx="2.5"/>
+</g>
+<g fill="#475569">
+<rect x="620" y="560" width="70" height="30" rx="6"/><rect x="620" y="560" width="70" height="8" rx="4" fill="#7dd3fc"/>
+<rect x="1180" y="548" width="64" height="42" rx="6"/><rect x="1180" y="548" width="64" height="8" rx="4" fill="#f0abfc"/>
+<rect x="1250" y="560" width="56" height="30" rx="6"/><rect x="1250" y="560" width="56" height="8" rx="4" fill="#67e8f9"/>
+</g>
+<g fill="#fb7185">
+<path d="M1086 590 L1096 566 L1106 590 Z"/><path d="M1106 590 L1116 566 L1126 590 Z"/>
+</g>
+<!-- little leader silhouette on the right platform -->
+<g transform="translate(1212 548)">
+<ellipse cx="0" cy="0" rx="30" ry="6" fill="#020617" opacity="0.4"/>
+<path d="M-9 -30 L9 -30 L15 0 L-15 0 Z" fill="#a855f7"/>
+<rect x="-9" y="-30" width="18" height="5" rx="2.5" fill="#fde047"/>
+<circle cx="0" cy="-38" r="8" fill="#f1dcc2"/>
+<path d="M-10 -44 L-11 -56 L-5 -49 L0 -60 L5 -49 L11 -56 L10 -44 Z" fill="#fde047"/>
+<circle cx="17" cy="-46" r="6" fill="#e9d5ff" opacity="0.9"/>
+<circle cx="17" cy="-46" r="10" fill="none" stroke="#fde047" stroke-width="2" opacity="0.7"/>
+</g>
+</g>
+
+<rect x="556" y="64" width="944" height="544" rx="30" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="2"/>
+<rect width="1568" height="672" fill="url(#fade)"/>
+</svg>
