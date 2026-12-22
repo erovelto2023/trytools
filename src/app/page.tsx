@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CalendarDays, Check, Lock, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import HeroSearch from "@/components/HeroSearch";
 import DailyStreakBadge from "@/components/word-guess/DailyStreakBadge";
+import DailyChallengeCarousel from "@/components/daily/DailyChallengeCarousel";
 import ToolCard from "@/components/ToolCard";
 import ToolLetterNav from "@/components/ToolLetterNav";
 import PostCard from "@/components/PostCard";
@@ -10,6 +11,7 @@ import RecentlyUsedTools from "@/components/RecentlyUsedTools";
 import { categories, popularTools, suggestedTools, tools } from "@/lib/tools";
 import { letterCounts } from "@/lib/tool-letter";
 import { getPublishedPosts } from "@/lib/blog";
+import { dailyChallenges } from "@/lib/daily-challenges";
 
 /* The suggestion row is picked again on each visit. */
 export const dynamic = "force-dynamic";
@@ -19,6 +21,7 @@ export default async function HomePage() {
   const popular = popularTools();
   const suggested = suggestedTools(8);
   const counts = letterCounts(tools);
+  const dailies = dailyChallenges();
 
   return (
     <>
@@ -89,6 +92,33 @@ export default async function HomePage() {
       </section>
 
       <RecentlyUsedTools framed />
+
+      <section aria-labelledby="daily-challenges-heading" className="mx-auto max-w-6xl px-5 py-12 sm:px-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">
+              Daily challenges
+            </p>
+            <h2
+              id="daily-challenges-heading"
+              className="mt-2 text-2xl font-semibold tracking-tight text-slate-900"
+            >
+              One new challenge in every game, every day
+            </h2>
+            <p className="mt-1.5 text-[13px] leading-6 text-slate-500">
+              Everyone starts with the same word, cards, maze or board. A new challenge opens in
+              each game at 00:00 UTC.
+            </p>
+          </div>
+          <Link href="/daily" className="btn-secondary">
+            Today&apos;s boards <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+
+        <div className="mt-7">
+          <DailyChallengeCarousel items={dailies} />
+        </div>
+      </section>
 
       <section
         aria-labelledby="daily-heading"

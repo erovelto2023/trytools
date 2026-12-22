@@ -673,7 +673,10 @@ export default function MazeRunnerX() {
     setReduceMotion(motion);
     startLevelRef.current = prog.maxLevel;
     setStartLevelState(prog.maxLevel);
-    const initial = createRun({ mode: "campaign", level: prog.maxLevel, upgrades: prog.upgrades });
+    const wantsDaily = new URLSearchParams(window.location.search).get("mode") === "daily";
+    const initial = wantsDaily
+      ? createRun({ mode: "daily", dailyDate: todayString(), upgrades: prog.upgrades })
+      : createRun({ mode: "campaign", level: prog.maxLevel, upgrades: prog.upgrades });
     gameRef.current = initial;
     setUi(snapshotHud(initial));
     return () => {

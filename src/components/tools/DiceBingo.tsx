@@ -1639,6 +1639,7 @@ export default function DiceBingo({
     bonus: number;
   } | null>(null);
   const dailyRngRef = useRef<(() => number) | null>(null);
+  const dailyAutoRef = useRef(false);
 
   const [joinCode, setJoinCode] = useState(initialCode);
   const [joinError, setJoinError] = useState("");
@@ -2188,6 +2189,14 @@ export default function DiceBingo({
     replaceUrl("");
     playSound("turn");
   }
+
+  /* A link with ?mode=daily starts today's daily challenge at once. */
+  useEffect(() => {
+    if (dailyAutoRef.current || view !== "menu" || !dailyToday) return;
+    if (new URLSearchParams(window.location.search).get("mode") !== "daily") return;
+    dailyAutoRef.current = true;
+    void startDaily();
+  }, [dailyToday, view]);
 
   /* Saves today's daily result one time and shows the reward. */
   async function finishDaily(date: string, won: boolean) {

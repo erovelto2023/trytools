@@ -202,6 +202,7 @@ export default function CrystalCrush() {
   const hintRef = useRef<[number, number] | null>(null);
   const armedRef = useRef<BoosterId | null>(null);
   const pausedRef = useRef(false);
+  const dailyLinkRef = useRef(false);
   const cursorRef = useRef<number | null>(null);
   const idleRef = useRef(0);
   const boardSizeRef = useRef(0);
@@ -897,6 +898,14 @@ export default function CrystalCrush() {
     setSelectedWorld(worldForLevel(loadedProgress.unlocked));
     setMounted(true);
   }, [drawNow]);
+
+  /* A link with ?mode=daily starts today's daily challenge at once. */
+  useEffect(() => {
+    if (dailyLinkRef.current || !mounted) return;
+    if (new URLSearchParams(window.location.search).get("mode") !== "daily") return;
+    dailyLinkRef.current = true;
+    startDaily();
+  }, [mounted, startDaily]);
 
   useEffect(() => {
     screenRef.current = screen;

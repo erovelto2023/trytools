@@ -2592,7 +2592,11 @@ export function Breakout() {
 
     const params = new URLSearchParams(window.location.search);
     const sharedSeed = parseSeed(params.get("seed"));
-    if (sharedSeed !== null) {
+    if (params.get("mode") === "daily") {
+      /* A ?mode=daily link loads today's daily board, ready to launch. */
+      const date = todayString();
+      startRun(g, "daily", dailySeed(date), date, 1);
+    } else if (sharedSeed !== null) {
       const sharedMode: GameMode = params.get("mode") === "endless" ? "endless" : "classic";
       const rawLevel = Number(params.get("level") ?? 1);
       const maxLevel = sharedMode === "endless" ? 999 : LEVEL_COUNT;

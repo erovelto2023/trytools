@@ -748,9 +748,14 @@ export default function Skyhopper() {
     const lvl = clampNum(saved.maxLevel, 1, LEVEL_COUNT);
     startLevelRef.current = lvl;
     setStartLevelState(lvl);
-    const g = createRun({ mode: "campaign", level: lvl, difficulty: difficultyRef.current });
-    gameRef.current = g;
-    setUi(snapshotHud(g));
+    if (new URLSearchParams(window.location.search).get("mode") === "daily") {
+      /* A ?mode=daily link loads today's daily level, ready to start. */
+      loadReadyRun("time", dailyLevelRef.current, { daily: true });
+    } else {
+      const g = createRun({ mode: "campaign", level: lvl, difficulty: difficultyRef.current });
+      gameRef.current = g;
+      setUi(snapshotHud(g));
+    }
   }, []);
 
   useEffect(() => {

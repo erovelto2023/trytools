@@ -762,13 +762,22 @@ export default function SpaceDefender() {
     setStartMissionState(prog.maxMission);
     savedRef.current = saved;
     if (saved) setSavedPreview(previewOf(saved));
-    const initial = createRun({
-      mode: "campaign",
-      shipId: prog.ship,
-      weaponId: prog.weapon,
-      upgrades: prog.upgrades,
-      level: prog.maxMission,
-    });
+    const wantsDaily = new URLSearchParams(window.location.search).get("mode") === "daily";
+    const initial = wantsDaily
+      ? createRun({
+          mode: "daily",
+          shipId: prog.ship,
+          weaponId: prog.weapon,
+          upgrades: prog.upgrades,
+          level: 1,
+        })
+      : createRun({
+          mode: "campaign",
+          shipId: prog.ship,
+          weaponId: prog.weapon,
+          upgrades: prog.upgrades,
+          level: prog.maxMission,
+        });
     gameRef.current = initial;
     setUi(snapshotHud(initial));
     return () => {
