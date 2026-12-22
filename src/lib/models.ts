@@ -1768,3 +1768,83 @@ MazeRunnerXScoreSchema.index({ mode: 1, day: 1, score: -1, maze: -1 });
 export const MazeRunnerXScore: Model<MazeRunnerXScoreDoc> =
   (models.MazeRunnerXScore as Model<MazeRunnerXScoreDoc>) ||
   model<MazeRunnerXScoreDoc>("MazeRunnerXScore", MazeRunnerXScoreSchema);
+
+export type DiceBingoRoomDoc = {
+  /** Short code in the room link, such as "k7m2pq". */
+  code: string;
+  /** The full game state. The server is the only writer. */
+  state: unknown;
+  status: "lobby" | "playing" | "finished";
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const DiceBingoRoomSchema = new Schema<DiceBingoRoomDoc>(
+  {
+    code: { type: String, required: true, unique: true, index: true, maxlength: 12 },
+    state: { type: Schema.Types.Mixed, default: null },
+    status: {
+      type: String,
+      enum: ["lobby", "playing", "finished"],
+      default: "lobby",
+      index: true,
+    },
+  },
+  { timestamps: true }
+);
+
+DiceBingoRoomSchema.index({ status: 1, updatedAt: -1 });
+/* Rooms that nobody touched for 7 days are removed, so old rooms do not pile up. */
+DiceBingoRoomSchema.index({ updatedAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 7 });
+
+export const DiceBingoRoom: Model<DiceBingoRoomDoc> =
+  (models.DiceBingoRoom as Model<DiceBingoRoomDoc>) ||
+  model<DiceBingoRoomDoc>("DiceBingoRoom", DiceBingoRoomSchema);
+
+export type DiceBingoProgressDoc = {
+  /** The signed-in account that owns this progress. */
+  userId: string;
+  /** Games won on this account. Every 5 wins opens a new set of dice. */
+  wins: number;
+  /** The chosen dice style id. */
+  dice: string;
+  /** The chosen card theme id. */
+  theme: string;
+  /** Wins in online rooms, including matches and tournaments. */
+  onlineWins: number;
+  /** Best of 3 matches won. */
+  matchWins: number;
+  /** Tournaments won. */
+  tournamentWins: number;
+  /** Date key of the last daily challenge try. */
+  dailyPlayed: string;
+  /** Date key of the last daily challenge win. */
+  dailyWon: string;
+  /** Days won in a row in the daily challenge. */
+  dailyRun: number;
+  /** The token of the last browser merge, so browser wins are added only once. */
+  lastMergeToken: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const DiceBingoProgressSchema = new Schema<DiceBingoProgressDoc>(
+  {
+    userId: { type: String, required: true, unique: true, index: true },
+    wins: { type: Number, default: 0, min: 0 },
+    dice: { type: String, default: "classic", maxlength: 24 },
+    theme: { type: String, default: "classic", maxlength: 24 },
+    onlineWins: { type: Number, default: 0, min: 0 },
+    matchWins: { type: Number, default: 0, min: 0 },
+    tournamentWins: { type: Number, default: 0, min: 0 },
+    dailyPlayed: { type: String, default: "", maxlength: 10 },
+    dailyWon: { type: String, default: "", maxlength: 10 },
+    dailyRun: { type: Number, default: 0, min: 0 },
+    lastMergeToken: { type: String, default: "", maxlength: 80 },
+  },
+  { timestamps: true }
+);
+
+export const DiceBingoProgress: Model<DiceBingoProgressDoc> =
+  (models.DiceBingoProgress as Model<DiceBingoProgressDoc>) ||
+  model<DiceBingoProgressDoc>("DiceBingoProgress", DiceBingoProgressSchema);

@@ -1218,6 +1218,33 @@ export const tools: Tool[] = [
     status: "new",
   },
   {
+    slug: "dice-bingo",
+    name: "Dice Bingo",
+    description:
+      "Roll two dice and mark your 5 by 5 card. Play with 2 to 8 players on one device, or open a private online room with a code.",
+    about:
+      "Dice Bingo is a multiplayer dice-and-bingo game for 2 to 8 players. Each player gets a different 5 by 5 card with 24 numbers and a FREE centre. On your turn, roll two six-sided dice. You can mark a face on its own, or join the two faces into a two-digit number in either order. A 1 and a 6 let you mark 1, 6, 16 or 61. You mark one matching space per roll, then the turn passes. Every card holds 24 different numbers from 1 to 66. No number appears twice on one card. If the dice make no unmarked space on your card, you can re-roll both dice. Each player gets 3 re-rolls per game. With no re-rolls left, you pass the turn. When bonus rolls are on, a double or a total of 7 on a marking roll gives one more roll. Pick the winning pattern: a line, the X, four corners or a full house. Play on one device with pass-and-play, or sign in and open a private online room. Up to 8 players join with a 6-character code or an invite link. The host sets the winning pattern, player seats, turn timer, bonus rolls, fresh cards and game type. Advanced games can add one Wild Card per player. The server rolls the dice, checks every mark and keeps each card private, so every screen sees the same game. A player who reloads keeps their seat and card. Sound effects, confetti and a winner screen are included.",
+    category: "Games",
+    icon: "Dices",
+    gameGroup: "Play now",
+    difficulty: "Easy to learn",
+    gameLength: "5–20 min",
+    keywords: [
+      "dice bingo",
+      "dice game",
+      "bingo game",
+      "multiplayer bingo",
+      "online bingo",
+      "family game",
+      "party game",
+      "roll dice",
+      "bingo card",
+      "2 player game",
+      "group game",
+    ],
+    status: "new",
+  },
+  {
     slug: "2048",
     name: "2048",
     description:
