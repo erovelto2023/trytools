@@ -39,21 +39,23 @@ test("page choices drop unknown values, duplicates and keep the standard order",
   assert.deepEqual(sanitizeAffiliatePages([]), []);
 });
 
-test("old records keep their floating card on tool pages", () => {
-  assert.deepEqual(legacyAffiliatePages("floating"), ["tool"]);
-  assert.deepEqual(legacyAffiliatePages("both"), ["tool"]);
-  assert.deepEqual(legacyAffiliatePages("inline"), []);
-  assert.deepEqual(legacyAffiliatePages(undefined), []);
+test("old records show on every page type", () => {
+  const all = [...AFFILIATE_PAGE_TYPES];
+  assert.deepEqual(legacyAffiliatePages("floating"), all);
+  assert.deepEqual(legacyAffiliatePages("both"), all);
+  assert.deepEqual(legacyAffiliatePages("inline"), all);
+  assert.deepEqual(legacyAffiliatePages(undefined), all);
 });
 
 test("saved page types win over the old placement", () => {
+  const all = [...AFFILIATE_PAGE_TYPES];
   assert.deepEqual(affiliatePagesFor({ pages: [], placement: "both" }), []);
   assert.deepEqual(affiliatePagesFor({ pages: ["home", "blog"], placement: "inline" }), [
     "home",
     "blog",
   ]);
-  assert.deepEqual(affiliatePagesFor({ placement: "both" }), ["tool"]);
-  assert.deepEqual(affiliatePagesFor({ placement: "inline" }), []);
+  assert.deepEqual(affiliatePagesFor({ placement: "both" }), all);
+  assert.deepEqual(affiliatePagesFor({ placement: "inline" }), all);
 });
 
 const offer = {

@@ -50,9 +50,9 @@ export function sanitizeAffiliatePages(value: unknown): AffiliatePageType[] {
   return AFFILIATE_PAGE_TYPES.filter((page) => value.includes(page));
 }
 
-/** Old records only had a placement. Floating cards on tool pages map to "tool". */
-export function legacyAffiliatePages(placement: unknown): AffiliatePageType[] {
-  return placement === "floating" || placement === "both" ? ["tool"] : [];
+/** Records saved before page types existed show on every page type. */
+export function legacyAffiliatePages(_placement?: unknown): AffiliatePageType[] {
+  return [...AFFILIATE_PAGE_TYPES];
 }
 
 /** The page types for an affiliate, including records saved before page types existed. */

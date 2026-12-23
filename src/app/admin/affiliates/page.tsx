@@ -18,8 +18,8 @@ export default async function AdminAffiliatesPage() {
         Add partner products and their tracked links. Pick the page types under Show as: the
         floating card appears on home, tools list, tool pages, blog list, blog posts, landing
         pages, games and planner pages. Any affiliate can also be featured inside a blog post from
-        the editor. Add a banner image to show a rotating sponsored banner above the footer on
-        every page. Clicks through{" "}
+        the editor. Upload a banner image to show a rotating sponsored banner above the footer on
+        every page. Images upload to the server and show in the previews. Clicks through{" "}
         <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px]">/go/…</code> are counted
         automatically.
       </p>

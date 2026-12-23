@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { ErrorNote, Input, TextArea } from "@/components/tools/ui";
+import ImageField from "@/components/admin/ImageField";
 import { AFFILIATE_PAGE_LABELS, AFFILIATE_PAGE_TYPES, type AffiliatePageType } from "@/lib/affiliate-pages";
 import type { AdminAffiliate } from "@/lib/serialize";
 
@@ -186,19 +187,18 @@ export default function AffiliateManager({ initialAffiliates }: { initialAffilia
           placeholder="One line about why it is worth clicking."
         />
 
-        <Input
-          label="Image URL (optional)"
+        <ImageField
+          label="Product image (optional)"
           value={form.imageUrl}
-          onChange={(event) => update("imageUrl", event.target.value)}
-          placeholder="https://…/logo.png"
+          onChange={(value) => update("imageUrl", value)}
+          hint="Small image shown on the card. Upload a file or paste a URL."
         />
 
-        <Input
-          label="Banner image URL (optional)"
+        <ImageField
+          label="Banner image (optional)"
           value={form.bannerImageUrl}
-          onChange={(event) => update("bannerImageUrl", event.target.value)}
-          placeholder="https://…/banner.jpg"
-          hint="Wide image. Shows above the footer on every page and rotates on each page load."
+          onChange={(value) => update("bannerImageUrl", value)}
+          hint="Wide image. Shows above the footer on every page and rotates on each page load. Upload a file or paste a URL."
         />
 
         <div className="grid grid-cols-2 gap-2">

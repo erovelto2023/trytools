@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowUpRight, X } from "lucide-react";
 import type { PublicAffiliate } from "@/lib/affiliates";
 import type { PublicAdvertisement } from "@/lib/ads";
-
-const STORAGE_KEY = "trytools-floating-ad-dismissed";
 
 export default function FloatingAd({
   affiliates,
@@ -14,7 +12,7 @@ export default function FloatingAd({
   affiliates: PublicAffiliate[];
   advertisements?: PublicAdvertisement[];
 }) {
-  const [visible, setVisible] = useState(false);
+  const [closed, setClosed] = useState(false);
   const [index, setIndex] = useState(0);
   const items = [
     ...advertisements.map((ad) => ({
@@ -37,40 +35,17 @@ export default function FloatingAd({
     })),
   ];
 
-  useEffect(() => {
-    if (items.length === 0) return;
-    try {
-      if (sessionStorage.getItem(STORAGE_KEY) === "1") return;
-    } catch {
-      // Storage can be blocked; showing the ad is still fine.
-    }
-    const timer = setTimeout(() => setVisible(true), 1200);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items.length]);
-
-  if (items.length === 0) return null;
+  if (closed || items.length === 0) return null;
 
   const item = items[index % items.length];
 
-  function dismiss() {
-    setVisible(false);
-    try {
-      sessionStorage.setItem(STORAGE_KEY, "1");
-    } catch {
-      // ignore
-    }
-  }
-
-  if (!visible) return null;
-
   return (
-    <aside className="fixed inset-x-4 bottom-4 z-30 mx-auto max-w-sm animate-in sm:inset-x-auto sm:right-5 sm:bottom-5 sm:mx-0">
+    <aside className="fixed inset-x-4 bottom-4 z-30 mx-auto max-w-sm animate-in sm:inset-x-auto sm:right-5 sm:bottom-5 sm:mx-0 print:hidden">
       <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white/95 shadow-2xl shadow-slate-900/15 backdrop-blur">
         <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-brand-500 to-violet-500" />
         <button
           type="button"
-          onClick={dismiss}
+          onClick={() => setClosed(true)}
           aria-label="Dismiss sponsored card"
           className="absolute top-2.5 right-2.5 grid h-7 w-7 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
         >
