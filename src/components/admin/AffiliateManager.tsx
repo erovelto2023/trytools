@@ -13,7 +13,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { ErrorNote, Input, Select, TextArea } from "@/components/tools/ui";
+import { ErrorNote, Input, TextArea } from "@/components/tools/ui";
+import { AFFILIATE_PAGE_LABELS, AFFILIATE_PAGE_TYPES, type AffiliatePageType } from "@/lib/affiliate-pages";
 import type { AdminAffiliate } from "@/lib/serialize";
 
 type FormState = {
@@ -21,8 +22,9 @@ type FormState = {
   url: string;
   description: string;
   imageUrl: string;
+  bannerImageUrl: string;
   ctaText: string;
-  placement: string;
+  pages: AffiliatePageType[];
   priority: string;
   active: boolean;
 };
@@ -32,16 +34,11 @@ const emptyForm: FormState = {
   url: "",
   description: "",
   imageUrl: "",
+  bannerImageUrl: "",
   ctaText: "Learn more",
-  placement: "both",
+  pages: ["tool"],
   priority: "0",
   active: true,
-};
-
-const placementLabels: Record<string, string> = {
-  floating: "Floating card",
-  inline: "Blog posts",
-  both: "Floating + blog",
 };
 
 export default function AffiliateManager({ initialAffiliates }: { initialAffiliates: AdminAffiliate[] }) {
@@ -57,6 +54,15 @@ export default function AffiliateManager({ initialAffiliates }: { initialAffilia
     setForm((current) => ({ ...current, [key]: value }));
   }
 
+  function togglePage(page: AffiliatePageType) {
+    setForm((current) => ({
+      ...current,
+      pages: current.pages.includes(page)
+        ? current.pages.filter((item) => item !== page)
+        : AFFILIATE_PAGE_TYPES.filter((item) => item === page || current.pages.includes(item)),
+    }));
+  }
+
   function reset() {
     setForm(emptyForm);
     setEditingId(null);
@@ -70,8 +76,9 @@ export default function AffiliateManager({ initialAffiliates }: { initialAffilia
       url: affiliate.url,
       description: affiliate.description,
       imageUrl: affiliate.imageUrl,
+      bannerImageUrl: affiliate.bannerImageUrl,
       ctaText: affiliate.ctaText,
-      placement: affiliate.placement,
+      pages: affiliate.pages,
       priority: String(affiliate.priority),
       active: affiliate.active,
     });
@@ -186,6 +193,14 @@ export default function AffiliateManager({ initialAffiliates }: { initialAffilia
           placeholder="https://…/logo.png"
         />
 
+        <Input
+          label="Banner image URL (optional)"
+          value={form.bannerImageUrl}
+          onChange={(event) => update("bannerImageUrl", event.target.value)}
+          placeholder="https://…/banner.jpg"
+          hint="Wide image. Shows above the footer on every page and rotates on each page load."
+        />
+
         <div className="grid grid-cols-2 gap-2">
           <Input
             label="Button text"
@@ -202,16 +217,42 @@ export default function AffiliateManager({ initialAffiliates }: { initialAffilia
           />
         </div>
 
-        <Select
-          label="Show as"
-          value={form.placement}
-          onChange={(event) => update("placement", event.target.value)}
-          options={[
-            { value: "both", label: "Floating card + blog posts" },
-            { value: "floating", label: "Floating card on tool pages" },
-            { value: "inline", label: "Featured card in blog posts only" },
-          ]}
-        />
+        <fieldset>
+          <legend className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+            Show as
+          </legend>
+          <p className="mt-1 text-[11px] leading-4 text-slate-400">
+            Pick every page type where the floating card can appear.
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-1.5">
+            {AFFILIATE_PAGE_TYPES.map((page) => {
+              const on = form.pages.includes(page);
+              return (
+                <button
+                  key={page}
+                  type="button"
+                  role="checkbox"
+                  aria-checked={on}
+                  onClick={() => togglePage(page)}
+                  className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-[12px] font-medium transition ${
+                    on
+                      ? "border-brand-300 bg-brand-50 text-brand-700"
+                      : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                  }`}
+                >
+                  <span
+                    className={`grid h-4 w-4 shrink-0 place-items-center rounded border ${
+                      on ? "border-brand-500 bg-brand-500 text-white" : "border-slate-300 bg-white"
+                    }`}
+                  >
+                    {on && <Check className="h-3 w-3" aria-hidden="true" />}
+                  </span>
+                  {AFFILIATE_PAGE_LABELS[page]}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
 
         <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5">
           <span className="text-[13px] text-slate-700">Active</span>
@@ -229,6 +270,20 @@ export default function AffiliateManager({ initialAffiliates }: { initialAffilia
             />
           </button>
         </label>
+
+        {form.bannerImageUrl && (
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
+            <p className="px-1 pb-1 text-[9px] font-semibold tracking-wider text-slate-400 uppercase">
+              Banner preview
+            </p>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={form.bannerImageUrl}
+              alt=""
+              className="mx-auto block h-auto max-h-24 w-auto max-w-full rounded-lg"
+            />
+          </div>
+        )}
 
         {form.name && (
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
@@ -261,8 +316,8 @@ export default function AffiliateManager({ initialAffiliates }: { initialAffilia
             </span>
             <h2 className="mt-4 text-base font-semibold text-slate-900">No affiliates yet</h2>
             <p className="mx-auto mt-1.5 max-w-sm text-sm leading-6 text-slate-500">
-              Add your first partner product. Floating cards appear on tool pages and featured
-              offers show inside blog posts.
+              Add your first partner product. Pick page types under Show as, and the floating
+              card appears on each one.
             </p>
           </div>
         ) : (
@@ -295,9 +350,25 @@ export default function AffiliateManager({ initialAffiliates }: { initialAffilia
                       >
                         {affiliate.active ? "Active" : "Paused"}
                       </span>
-                      <span className="rounded-full bg-slate-50 px-2 py-0.5 text-[10px] text-slate-500 ring-1 ring-slate-200 ring-inset">
-                        {placementLabels[affiliate.placement]}
-                      </span>
+                      {affiliate.bannerImageUrl && (
+                        <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] text-brand-700">
+                          Banner
+                        </span>
+                      )}
+                      {affiliate.pages.length === 0 ? (
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500">
+                          Not shown
+                        </span>
+                      ) : (
+                        affiliate.pages.map((page) => (
+                          <span
+                            key={page}
+                            className="rounded-full bg-slate-50 px-2 py-0.5 text-[10px] text-slate-500 ring-1 ring-slate-200 ring-inset"
+                          >
+                            {AFFILIATE_PAGE_LABELS[page]}
+                          </span>
+                        ))
+                      )}
                     </div>
 
                     <a

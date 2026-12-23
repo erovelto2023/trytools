@@ -4,10 +4,12 @@ import { ArrowRight, Lock, PenLine, Search, Share2, Tag } from "lucide-react";
 import PostCard from "@/components/PostCard";
 import Pagination from "@/components/Pagination";
 import BlogSubscribe from "@/components/BlogSubscribe";
+import FloatingAd from "@/components/FloatingAd";
 import { ToolIcon } from "@/components/ToolIcon";
 import { getAllLivePosts, queryPublishedPosts } from "@/lib/blog";
 import { collectTags, normalizeTag, type PostAccessFilter } from "@/lib/blog-query";
 import { popularTools, tools, type Tool } from "@/lib/tools";
+import { getFloatingAffiliates } from "@/lib/affiliates";
 
 export const dynamic = "force-dynamic";
 
@@ -39,9 +41,10 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
     params.access === "members" ? "members" : params.access === "free" ? "free" : "all";
   const requestedPage = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
 
-  const [result, allPosts] = await Promise.all([
+  const [result, allPosts, affiliates] = await Promise.all([
     queryPublishedPosts({ q, tag: tagSlug, access, page: requestedPage, pageSize: PAGE_SIZE }),
     getAllLivePosts(),
+    getFloatingAffiliates("blog"),
   ]);
   const tags = collectTags(allPosts).slice(0, 12);
   const filtering = Boolean(q || tagSlug || access !== "all");
@@ -282,6 +285,8 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
           )}
         </>
       )}
+
+      <FloatingAd affiliates={affiliates} />
     </div>
   );
 }

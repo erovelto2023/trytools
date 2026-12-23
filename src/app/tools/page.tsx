@@ -7,6 +7,7 @@ import ToolLetterDirectory from "@/components/ToolLetterDirectory";
 import ToolSearchInput from "@/components/ToolSearchInput";
 import ToolLetterNav from "@/components/ToolLetterNav";
 import Pagination from "@/components/Pagination";
+import FloatingAd from "@/components/FloatingAd";
 import { pageCountFor, pageFromParam } from "@/lib/pagination";
 import { categories, searchTools, sortTools, suggestSearch, tools, type ToolSort } from "@/lib/tools";
 import { letterCounts, toolLetter } from "@/lib/tool-letter";
@@ -14,6 +15,7 @@ import { accessFor, getToolAccessMap, getToolExportMapCached } from "@/lib/tool-
 import { exportRuleFor, saveLimitFor } from "@/lib/tool-exports";
 import { logSearch } from "@/lib/search-log";
 import type { PlanId } from "@/lib/plans";
+import { getFloatingAffiliates } from "@/lib/affiliates";
 
 const PAGE_SIZE = 24;
 
@@ -113,7 +115,11 @@ export default async function ToolsPage({
   const letter = /^[A-Z#]$/.test(requestedLetter) ? requestedLetter : "";
 
   const sort: ToolSort = sortParam === "popular" ? "popular" : "az";
-  const [accessMap, exportMap] = await Promise.all([getToolAccessMap(), getToolExportMapCached()]);
+  const [accessMap, exportMap, affiliates] = await Promise.all([
+    getToolAccessMap(),
+    getToolExportMapCached(),
+    getFloatingAffiliates("tools"),
+  ]);
 
   let results = searchTools(q);
   if (category) {
@@ -315,6 +321,8 @@ export default async function ToolsPage({
           Request a tool <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
+
+      <FloatingAd affiliates={affiliates} />
     </div>
   );
 }

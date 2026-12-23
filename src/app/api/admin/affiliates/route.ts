@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/auth";
 import { dbConnect } from "@/lib/mongodb";
 import { Affiliate } from "@/lib/models";
 import { serializeAffiliate } from "@/lib/serialize";
+import { legacyAffiliatePages, sanitizeAffiliatePages } from "@/lib/affiliate-pages";
 
 export async function GET() {
   if (!(await requireAdmin())) {
@@ -37,13 +38,19 @@ export async function POST(request: Request) {
     }
 
     await dbConnect();
+    const placement = ["floating", "inline", "both"].includes(body.placement) ? body.placement : "both";
+    const pages = Array.isArray(body.pages)
+      ? sanitizeAffiliatePages(body.pages)
+      : legacyAffiliatePages(placement);
     const doc = await Affiliate.create({
       name,
       url,
       description: String(body.description ?? "").slice(0, 300),
       imageUrl: String(body.imageUrl ?? ""),
+      bannerImageUrl: String(body.bannerImageUrl ?? "").trim().slice(0, 600),
       ctaText: String(body.ctaText ?? "Learn more") || "Learn more",
-      placement: ["floating", "inline", "both"].includes(body.placement) ? body.placement : "both",
+      placement,
+      pages,
       active: body.active !== false,
       priority: Number(body.priority) || 0,
     });

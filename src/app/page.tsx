@@ -8,16 +8,18 @@ import ToolCard from "@/components/ToolCard";
 import ToolLetterNav from "@/components/ToolLetterNav";
 import PostCard from "@/components/PostCard";
 import RecentlyUsedTools from "@/components/RecentlyUsedTools";
+import FloatingAd from "@/components/FloatingAd";
 import { categories, popularTools, suggestedTools, tools } from "@/lib/tools";
 import { letterCounts } from "@/lib/tool-letter";
 import { getPublishedPosts } from "@/lib/blog";
 import { dailyChallenges } from "@/lib/daily-challenges";
+import { getFloatingAffiliates } from "@/lib/affiliates";
 
 /* The suggestion row is picked again on each visit. */
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const posts = await getPublishedPosts(3);
+  const [posts, affiliates] = await Promise.all([getPublishedPosts(3), getFloatingAffiliates("home")]);
   const popular = popularTools();
   const suggested = suggestedTools(8);
   const counts = letterCounts(tools);
@@ -310,6 +312,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <FloatingAd affiliates={affiliates} />
     </>
   );
 }

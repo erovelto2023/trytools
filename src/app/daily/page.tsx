@@ -8,6 +8,8 @@ import DailyBoards from "@/components/daily/DailyBoards";
 import DailyGameBoards from "@/components/daily/DailyGameBoards";
 import DailyHistory from "@/components/daily/DailyHistory";
 import DailyHub from "@/components/daily/DailyHub";
+import FloatingAd from "@/components/FloatingAd";
+import { getFloatingAffiliates } from "@/lib/affiliates";
 
 export const metadata: Metadata = {
   title: "Daily challenge",
@@ -22,6 +24,7 @@ export default async function DailyPage() {
   const session = await getCurrentUser();
   const dailies = dailyChallenges(day);
   const dailyIds = dailies.map((item) => item.id);
+  const affiliates = await getFloatingAffiliates("games");
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-10 sm:px-6">
@@ -104,6 +107,8 @@ export default async function DailyPage() {
       <div className="mt-4">
         <DailyHistory ids={dailyIds} />
       </div>
+
+      <FloatingAd affiliates={affiliates} />
     </div>
   );
 }

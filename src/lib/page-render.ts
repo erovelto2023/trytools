@@ -1,3 +1,4 @@
+import type { AffiliateOffer, BannerAffiliate } from "./affiliate-pages";
 import type { PageBlock, PageDraft, PageItem } from "./pages";
 
 const FONT_STACK =
@@ -391,10 +392,71 @@ function injectBody(html: string, extra: string): string {
   return `${html}\n${extra}`;
 }
 
+/** Floating affiliate card HTML for landing pages, which are rendered without React. */
+export function renderAffiliateCard(affiliates: AffiliateOffer[] = []): string {
+  const items = affiliates.slice(0, 6);
+  if (items.length === 0) return "";
+
+  const cards = items
+    .map((item, index) => {
+      const href = `/go/${encodeURIComponent(item.id)}`;
+      const initial = escapeHtml((item.name.trim().charAt(0) || "?").toUpperCase());
+      const media = item.imageUrl
+        ? `<img src="${attr(item.imageUrl)}" alt="" style="width:56px;height:56px;border-radius:14px;object-fit:cover;border:1px solid #e2e8f0;flex-shrink:0" />`
+        : `<span style="display:grid;place-items:center;width:56px;height:56px;border-radius:14px;background:linear-gradient(135deg,#6366f1,#7c3aed);color:#fff;font:600 20px/1 ${FONT_STACK};flex-shrink:0">${initial}</span>`;
+      return `<div data-tt-offer style="display:${index === 0 ? "flex" : "none"};gap:14px;padding:16px 40px 16px 16px">
+        ${media}
+        <div style="min-width:0;text-align:left">
+          <p style="margin:0;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8">Sponsored</p>
+          <p style="margin:2px 0 0;font-size:14px;font-weight:600;color:#0f172a">${escapeHtml(item.name)}</p>
+          ${item.description ? `<p style="margin:2px 0 0;font-size:12px;line-height:1.45;color:#64748b">${escapeHtml(item.description)}</p>` : ""}
+          <a href="${attr(href)}" target="_blank" rel="noopener noreferrer sponsored" style="display:inline-block;margin-top:8px;font-size:12px;font-weight:600;color:#4f46e5;text-decoration:none">${escapeHtml(item.ctaText || "Learn more")} →</a>
+        </div>
+      </div>`;
+    })
+    .join("");
+
+  const nav =
+    items.length > 1
+      ? `<div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid #f1f5f9;background:#f8fafc;padding:6px 16px"><span style="font-size:10px;color:#94a3b8"><span data-tt-count>1</span> of ${items.length}</span><button type="button" data-tt-next style="background:none;border:0;cursor:pointer;font:600 10px/1 ${FONT_STACK};color:#64748b">Next offer →</button></div>`
+      : "";
+
+  return `<aside id="tt-floating-offer" aria-label="Sponsored offer" style="position:fixed;right:20px;bottom:20px;z-index:30;width:min(360px,calc(100vw - 32px));overflow:hidden;border:1px solid #e2e8f0;border-radius:18px;background:rgba(255,255,255,.97);box-shadow:0 24px 48px -12px rgba(15,23,42,.25);font-family:${FONT_STACK};line-height:1.4;color:#0f172a">
+    <button type="button" data-tt-close aria-label="Dismiss sponsored card" style="position:absolute;top:10px;right:10px;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:#94a3b8;font-size:16px;line-height:1;cursor:pointer">×</button>
+    ${cards}
+    ${nav}
+  </aside>
+  <script>(function(){var host=document.getElementById("tt-floating-offer");if(!host)return;var items=host.querySelectorAll("[data-tt-offer]");var count=host.querySelector("[data-tt-count]");var i=0;var next=host.querySelector("[data-tt-next]");if(next){next.addEventListener("click",function(){items[i].style.display="none";i=(i+1)%items.length;items[i].style.display="flex";if(count)count.textContent=String(i+1);});}var close=host.querySelector("[data-tt-close]");if(close){close.addEventListener("click",function(){host.remove();});}})();</script>`;
+}
+
+/** A slim sponsored banner for landing pages, above the page end. */
+export function renderAffiliateBanner(banners: BannerAffiliate[] = [], index = 0): string {
+  const items = banners.filter((item) => item.bannerImageUrl.trim().length > 0);
+  if (items.length === 0) return "";
+  const item = items[((index % items.length) + items.length) % items.length];
+  const href = `/go/${encodeURIComponent(item.id)}`;
+
+  return `<section aria-label="Sponsored banner" style="max-width:1080px;margin:48px auto 0;padding:0 22px;font-family:${FONT_STACK}">
+    <div style="overflow:hidden;border:1px solid var(--line,#e2e8f0);border-radius:18px;background:var(--panel,#ffffff)">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;border-bottom:1px solid var(--line,#e2e8f0)">
+        <span style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8">Sponsored</span>
+        <a href="${attr(href)}" target="_blank" rel="noopener noreferrer sponsored" style="font-size:11px;font-weight:600;color:var(--accent,#4f46e5);text-decoration:none">${escapeHtml(item.ctaText || "Learn more")} →</a>
+      </div>
+      <a href="${attr(href)}" target="_blank" rel="noopener noreferrer sponsored" style="display:flex;align-items:center;justify-content:center;padding:10px;background:var(--panel,#f8fafc)">
+        <img src="${attr(item.bannerImageUrl)}" alt="${attr(item.name)}" style="display:block;max-width:100%;height:auto;max-height:160px;border-radius:12px" />
+      </a>
+    </div>
+  </section>`;
+}
+
 /** A finished HTML document for a page, with GrowSell head/body code where it belongs. */
-export function renderPage(page: PageDraft, options: { siteUrl?: string } = {}): string {
+export function renderPage(
+  page: PageDraft,
+  options: { siteUrl?: string; affiliates?: AffiliateOffer[]; banners?: BannerAffiliate[]; bannerIndex?: number } = {}
+): string {
   const siteUrl = (options.siteUrl ?? "").replace(/\/+$/, "");
   const head = headMeta(page, siteUrl);
+  const extra = `${renderAffiliateBanner(options.banners ?? [], options.bannerIndex ?? 0)}${renderAffiliateCard(options.affiliates ?? [])}`;
 
   if (page.mode === "html") {
     const source = page.html.trim();
@@ -403,7 +465,7 @@ export function renderPage(page: PageDraft, options: { siteUrl?: string } = {}):
     }
 
     if (/<html[\s>]/i.test(source)) {
-      return injectBody(injectHead(source, page.headCode), page.bodyCode);
+      return injectBody(injectHead(source, page.headCode), `${page.bodyCode}${extra}`);
     }
 
     const shell = `<!DOCTYPE html>
@@ -418,6 +480,7 @@ export function renderPage(page: PageDraft, options: { siteUrl?: string } = {}):
 <body>
 ${source}
 ${page.bodyCode}
+${extra}
 </body>
 </html>`;
     return shell;
@@ -439,6 +502,7 @@ ${pageCss(page.accent, page.theme)}
 <body>
 ${body || `<section class="tt-section"><div class="tt-wrap tt-wrap--narrow"><h1>${escapeHtml(page.title || "Untitled page")}</h1></div></section>`}
 ${page.bodyCode}
+${extra}
 </body>
 </html>`;
 }

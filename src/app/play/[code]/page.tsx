@@ -5,6 +5,8 @@ import { ArrowLeft } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { isPlayCode } from "@/lib/play";
 import PlayRoom from "@/components/play/PlayRoom";
+import FloatingAd from "@/components/FloatingAd";
+import { getFloatingAffiliates } from "@/lib/affiliates";
 
 export const metadata: Metadata = {
   title: "Game room",
@@ -24,6 +26,7 @@ export default async function PlayRoomPage({
 
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=/play/${code}`);
+  const affiliates = await getFloatingAffiliates("games");
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-6">
@@ -46,6 +49,8 @@ export default async function PlayRoomPage({
       <div className="mt-4">
         <PlayRoom code={code} />
       </div>
+
+      <FloatingAd affiliates={affiliates} />
     </div>
   );
 }

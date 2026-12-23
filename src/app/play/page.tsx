@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Bot, MessageSquare, Users } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import PlayLobby from "@/components/play/PlayLobby";
+import FloatingAd from "@/components/FloatingAd";
+import { getFloatingAffiliates } from "@/lib/affiliates";
 
 export const metadata: Metadata = {
   title: "Play a friend or the computer",
@@ -19,6 +21,7 @@ export default async function PlayPage({
 }) {
   const user = await getCurrentUser();
   const { game, variant } = await searchParams;
+  const affiliates = await getFloatingAffiliates("games");
 
   return (
     <div className="mx-auto max-w-4xl px-5 py-10 sm:px-6">
@@ -67,6 +70,8 @@ export default async function PlayPage({
           </div>
         </div>
       )}
+
+      <FloatingAd affiliates={affiliates} />
     </div>
   );
 }

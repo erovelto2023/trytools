@@ -55,7 +55,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
 
   const related = relatedTools(tool);
   const [affiliates, advertisements, guides] = await Promise.all([
-    getFloatingAffiliates(),
+    getFloatingAffiliates("tool"),
     getFloatingAdvertisements(),
     getPostsForTool(tool.slug, 3),
   ]);

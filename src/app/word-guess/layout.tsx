@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Grid3x3 } from "lucide-react";
 import WordGuessNav from "@/components/word-guess/WordGuessNav";
+import FloatingAd from "@/components/FloatingAd";
+import { getFloatingAffiliates } from "@/lib/affiliates";
 
 export const metadata: Metadata = {
   title: { default: "Daily Word Guess", template: "%s · Daily Word Guess" },
@@ -9,7 +11,9 @@ export const metadata: Metadata = {
     "Guess a hidden word in six tries. Play the shared daily puzzle or use your own word list. Lists stay in your browser.",
 };
 
-export default function WordGuessLayout({ children }: { children: React.ReactNode }) {
+export default async function WordGuessLayout({ children }: { children: React.ReactNode }) {
+  const affiliates = await getFloatingAffiliates("games");
+
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
@@ -34,6 +38,7 @@ export default function WordGuessLayout({ children }: { children: React.ReactNod
       <WordGuessNav />
 
       <div className="mt-6">{children}</div>
+      <FloatingAd affiliates={affiliates} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { Schema, model, models, type Model } from "mongoose";
 import { PLAN_IDS, type PlanId, type PlanStatus } from "./plans";
 import type { AdPlacement } from "./ad-constants";
+import type { AffiliatePageType } from "./affiliate-pages";
 import type { PostLayout } from "./blog-query";
 import type { PostEngagement } from "./engagement";
 
@@ -182,8 +183,12 @@ export type AffiliateDoc = {
   url: string;
   description: string;
   imageUrl: string;
+  /** Wide image for the banner strip above the footer. Empty means no banner. */
+  bannerImageUrl: string;
   ctaText: string;
   placement: AffiliatePlacement;
+  /** Page types where the floating card appears. Missing on old records. */
+  pages?: AffiliatePageType[];
   active: boolean;
   priority: number;
   clicks: number;
@@ -197,8 +202,14 @@ const AffiliateSchema = new Schema<AffiliateDoc>(
     url: { type: String, required: true, trim: true },
     description: { type: String, default: "", maxlength: 300 },
     imageUrl: { type: String, default: "" },
+    bannerImageUrl: { type: String, default: "", maxlength: 600 },
     ctaText: { type: String, default: "Learn more" },
     placement: { type: String, enum: ["floating", "inline", "both"], default: "both" },
+    pages: {
+      type: [String],
+      enum: ["home", "tools", "tool", "blog", "post", "landing", "games", "planner"],
+      default: undefined,
+    },
     active: { type: Boolean, default: true, index: true },
     priority: { type: Number, default: 0 },
     clicks: { type: Number, default: 0 },

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Lock, LogIn, Network, UserPlus, Wrench } from "lucide-react";
 import AffiliateCard from "@/components/AffiliateCard";
+import FloatingAd from "@/components/FloatingAd";
 import AdvertisementCard from "@/components/AdvertisementCard";
 import PostCard from "@/components/PostCard";
 import BlogSubscribe from "@/components/BlogSubscribe";
@@ -36,6 +37,7 @@ import {
 } from "@/lib/blog";
 import { hasExplicitConnection, networkNeighbors } from "@/lib/blog-network";
 import { getInlineAdvertisement } from "@/lib/ads";
+import { getFloatingAffiliates } from "@/lib/affiliates";
 import { extractHeadings, readingTime, renderMarkdown } from "@/lib/markdown";
 import { getCurrentUserRecord } from "@/lib/auth";
 import { splitPostContent } from "@/lib/blog-preview";
@@ -124,7 +126,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     .filter((tool): tool is Tool => tool !== undefined && tool.status !== "retired")
     .slice(0, 6);
 
-  const [affiliate, advertisement, related, helpful, savedInitial, networkPosts, adjacent, accessMaps] =
+  const [affiliate, advertisement, related, helpful, savedInitial, networkPosts, adjacent, floatingAffiliates, accessMaps] =
     await Promise.all([
       restricted ? Promise.resolve(null) : getInlineAffiliate(post.affiliateId),
       restricted ? Promise.resolve(null) : getInlineAdvertisement(),
@@ -132,7 +134,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       getHelpfulCounts(post.slug),
       viewer ? getSavedPostSlugs(viewer.id).then((list) => list.includes(post.slug)) : false,
       restricted ? Promise.resolve([]) : getNetworkPosts(),
-      getAdjacentPosts(post.slug),
+                getAdjacentPosts(post.slug),
+      restricted ? Promise.resolve([]) : getFloatingAffiliates("post"),
       !restricted && tools.length > 0
         ? Promise.all([getToolAccessMap(), getToolExportMapCached()])
         : Promise.resolve(null),
@@ -622,6 +625,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </div>
         )}
       </article>
+
+      <FloatingAd affiliates={floatingAffiliates} />
     </>
   );
 }

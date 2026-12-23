@@ -1,6 +1,8 @@
 import { dbConnect } from "@/lib/mongodb";
 import { LandingPage } from "@/lib/models";
 import { renderPage, renderStatusPage } from "@/lib/page-render";
+import { getBannerAffiliates, getFloatingAffiliates } from "@/lib/affiliates";
+import { nextBannerIndex } from "@/lib/affiliate-pages";
 import { serializePage } from "@/lib/serialize";
 
 export const dynamic = "force-dynamic";
@@ -57,7 +59,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     void LandingPage.updateOne({ _id: doc._id }, { $inc: { views: 1 } }).catch(() => undefined);
 
     const page = serializePage(doc);
-    return htmlResponse(renderPage(page, { siteUrl }), 200, page.noindex ? { "x-robots-tag": "noindex" } : {});
+    const [affiliates, banners] = await Promise.all([
+      getFloatingAffiliates("landing"),
+      getBannerAffiliates(),
+    ]);
+    const bannerIndex = nextBannerIndex(banners.length);
+    return htmlResponse(
+      renderPage(page, { siteUrl, affiliates, banners, bannerIndex }),
+      200,
+      page.noindex ? { "x-robots-tag": "noindex" } : {}
+    );
   } catch (error) {
     console.error("[page by slug]", error);
     return htmlResponse(

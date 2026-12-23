@@ -10,16 +10,26 @@ import type { ReactNode } from "react";
 export default function SiteChrome({
   header,
   footer,
+  banner,
   children,
 }: {
   header: ReactNode;
   footer: ReactNode;
+  banner?: ReactNode;
   children: ReactNode;
 }) {
   const pathname = usePathname();
 
+  if (pathname?.startsWith("/planner")) {
+    return (
+      <>
+        {children}
+        {banner}
+      </>
+    );
+  }
+
   if (
-    pathname?.startsWith("/planner") ||
     pathname?.startsWith("/share") ||
     pathname?.startsWith("/rsvp") ||
     pathname?.startsWith("/blockwise")
@@ -31,6 +41,7 @@ export default function SiteChrome({
     <>
       {header}
       <main className="flex-1">{children}</main>
+      {banner}
       {footer}
     </>
   );

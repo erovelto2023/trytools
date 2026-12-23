@@ -1,4 +1,5 @@
 import type { AdPlacement } from "./ad-constants";
+import { affiliatePagesFor, type AffiliatePageType } from "./affiliate-pages";
 import { formatDateInput } from "./ad-constants";
 import type { AdvertisementDoc, AffiliateDoc, LandingPageDoc, PostDoc } from "./models";
 import {
@@ -23,8 +24,10 @@ export type AdminAffiliate = {
   url: string;
   description: string;
   imageUrl: string;
+  bannerImageUrl: string;
   ctaText: string;
   placement: "floating" | "inline" | "both";
+  pages: AffiliatePageType[];
   active: boolean;
   priority: number;
   clicks: number;
@@ -95,8 +98,10 @@ export function serializeAffiliate(doc: WithId & AffiliateDoc): AdminAffiliate {
     url: doc.url,
     description: doc.description ?? "",
     imageUrl: doc.imageUrl ?? "",
+    bannerImageUrl: doc.bannerImageUrl ?? "",
     ctaText: doc.ctaText ?? "Learn more",
     placement: doc.placement ?? "both",
+    pages: affiliatePagesFor(doc),
     active: Boolean(doc.active),
     priority: doc.priority ?? 0,
     clicks: doc.clicks ?? 0,
