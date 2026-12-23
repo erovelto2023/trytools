@@ -9,6 +9,8 @@ import { formatUtcDate, isRecentUtcDate, utcDateKey } from "@/lib/word-guess/dat
 import { normalizeWord, removeLetter, toggleLetter } from "@/lib/word-guess/engine";
 import { clearDailyState, readDailyState, writeDailyState } from "@/lib/word-guess/storage";
 import { recordDailyFinished } from "@/lib/word-guess/streak";
+import { formatResetCountdown, msToNextUtcDay, utcDayKey } from "@/lib/daily-date";
+import { markDailyResult } from "@/lib/daily-status";
 import type { DailyResponse, GameStatus, GuessRow } from "@/lib/word-guess/types";
 
 const MAX_ATTEMPTS = 6;
@@ -48,13 +50,16 @@ export default function DailyGame() {
         ...(saved.answer ? { answer: saved.answer } : {}),
       };
       setRound(restored);
-      if (restored.status !== "playing") recordDailyFinished(restored.date);
+      if (restored.status !== "playing") {
+        recordDailyFinished(restored.date);
+        if (restored.date === today) markDailyResult("word-guess", { won: restored.status === "won" });
+      }
       setMessage(
         restored.status === "playing"
           ? "Your round was restored."
           : restored.status === "won"
-            ? `You guessed it in ${restored.rows.length} ${restored.rows.length === 1 ? "try" : "tries"}.`
-            : "No more tries. The answer is shown below."
+            ? `You guessed it in ${restored.rows.length} ${restored.rows.length === 1 ? "try" : "tries"}. Next word in ${formatResetCountdown(msToNextUtcDay())}.`
+            : `No more tries. The answer is shown below. Next word in ${formatResetCountdown(msToNextUtcDay())}.`
       );
     } else {
       if (saved) clearDailyState();
@@ -134,13 +139,16 @@ export default function DailyGame() {
       setCurrent("");
       setMessage(
         result.status === "won"
-          ? `You got it in ${result.rows.length} ${result.rows.length === 1 ? "try" : "tries"}.`
+          ? `You got it in ${result.rows.length} ${result.rows.length === 1 ? "try" : "tries"}. Next word in ${formatResetCountdown(msToNextUtcDay())}.`
           : result.status === "lost"
-            ? `No more tries. The answer is ${result.answer}.`
+            ? `No more tries. The answer is ${result.answer}. Next word in ${formatResetCountdown(msToNextUtcDay())}.`
             : `Not quite — ${correct} correct, ${present} present.`
       );
       persist(next);
-      if (next.status !== "playing") recordDailyFinished(next.date);
+      if (next.status !== "playing") {
+        recordDailyFinished(next.date);
+        if (next.date === utcDayKey()) markDailyResult("word-guess", { won: next.status === "won" });
+      }
     } catch {
       setError("The puzzle service did not answer. Check your connection and try again.");
       setMessage("The guess was not sent.");

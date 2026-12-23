@@ -20,7 +20,7 @@ import {
   WEAPONS,
   ENEMY_ORDER,
   CAMPAIGN_MISSIONS,
-} from "../node_modules/.cache/spacedefender/content.js";
+} from "../node_modules/.cache/spacedefender/spacedefender/content.js";
 import {
   accuracyBonusFor,
   beginRun,
@@ -36,11 +36,10 @@ import {
   restoreRun,
   saveRun,
   snapshotHud,
-  todayString,
   updateRun,
   useAbility,
   fireSpecial,
-} from "../node_modules/.cache/spacedefender/engine.js";
+} from "../node_modules/.cache/spacedefender/spacedefender/engine.js";
 import {
   bankRun,
   buyUpgrade,
@@ -50,7 +49,8 @@ import {
   pilotLevelFor,
   sanitizeProgress,
   upgradeCost,
-} from "../node_modules/.cache/spacedefender/progress.js";
+} from "../node_modules/.cache/spacedefender/spacedefender/progress.js";
+import { utcDayKey } from "../node_modules/.cache/spacedefender/daily-date.js";
 
 function botInput(g) {
   let tx = 240;
@@ -151,8 +151,8 @@ test("combo multiplier and accuracy bonus thresholds", () => {
 });
 
 test("daily date key uses UTC so it matches the online board day", () => {
-  assert.equal(todayString(new Date("2026-12-18T23:30:00-05:00")), "2026-12-19");
-  assert.equal(todayString(new Date("2026-12-19T00:30:00+05:00")), "2026-12-18");
+  assert.equal(utcDayKey(new Date("2026-12-18T23:30:00-05:00")), "2026-12-19");
+  assert.equal(utcDayKey(new Date("2026-12-19T00:30:00+05:00")), "2026-12-18");
 });
 
 test("daily challenge seed is the same for one date and changes by date", () => {

@@ -30,6 +30,9 @@ import { CardBack, CardFace } from "./PlayingCard";
 import CardTableSettings from "./CardTableSettings";
 import WinCelebration from "./WinCelebration";
 import { useCardGame } from "@/lib/solitaire/useCardGame";
+import { isDailyDeal } from "@/lib/daily";
+import { markDailyResult } from "@/lib/daily-status";
+import ResetCountdown from "@/components/daily/ResetCountdown";
 
 const GAME_KEY = "tt-freecell-v1";
 
@@ -80,6 +83,16 @@ export function FreeCell() {
     startDeal(newFreeCellGame(value), "Daily deal. Good luck.");
     // The deal is read once, when the saved game arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game]);
+
+  /* Today's daily deal counts as done when it is won. */
+  const dailyWonRef = useRef("");
+  useEffect(() => {
+    if (!game || game.wonAt === null || !isDailyDeal(game.seed)) return;
+    const key = `${game.seed}:${game.wonAt}`;
+    if (dailyWonRef.current === key) return;
+    dailyWonRef.current = key;
+    markDailyResult("freecell", { won: true });
   }, [game]);
 
   if (!game) {
@@ -270,6 +283,11 @@ export function FreeCell() {
             </strong>
           </span>
           <span className="hidden sm:inline">Deal {game.seed % 1000000}</span>
+          {isDailyDeal(game.seed) && (
+            <span>
+              Daily deal · <ResetCountdown label="Next in" />
+            </span>
+          )}
         </div>
       </div>
 

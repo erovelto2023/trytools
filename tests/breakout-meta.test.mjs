@@ -7,13 +7,7 @@ import {
   emptyStats,
   formatDuration,
   shareResultText,
-  todayString,
 } from "../src/lib/breakout/meta.ts";
-
-test("todayString uses local calendar fields", () => {
-  assert.equal(todayString(new Date(2026, 11, 18, 23, 59)), "2026-12-18");
-  assert.equal(todayString(new Date(2027, 0, 3, 0, 1)), "2027-01-03");
-});
 
 test("dailySeed is stable, non-zero and changes with the date", () => {
   assert.equal(dailySeed("2026-12-18"), dailySeed("2026-12-18"));

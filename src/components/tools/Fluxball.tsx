@@ -53,7 +53,6 @@ import {
   setPlunger,
   shareResultText,
   snapshotHud,
-  todayString,
   updateRun,
   type BallTypeId,
   type CustomChoice,
@@ -63,6 +62,9 @@ import {
   type RunState,
   type TableId,
 } from "@/lib/fluxball/engine";
+import { utcDayKey } from "@/lib/daily-date";
+import { markDailyResult } from "@/lib/daily-status";
+import ResetCountdown from "@/components/daily/ResetCountdown";
 import { ensureAudio, playSfx, setMasterVolume, setMusic as setBackgroundMusic } from "./fluxball/audio";
 import { drawGame } from "./fluxball/render";
 import { PAD_HELP, type PadState } from "@/lib/gamepad";
@@ -415,7 +417,7 @@ export default function Fluxball() {
   captureRef.current = captureAction;
 
   const busy = ui.status === "playing" || ui.status === "paused";
-  const dayString = todayString();
+  const dayString = utcDayKey();
   const best = profile.best[ui.tableId] ?? 0;
   const dailyToday = profile.dailyBest && profile.dailyBest.date === dayString ? profile.dailyBest.score : 0;
 
@@ -453,9 +455,10 @@ export default function Fluxball() {
       },
     };
     if (g.mode === "daily") {
-      const date = todayString();
+      const date = utcDayKey();
       const current = next.dailyBest && next.dailyBest.date === date ? next.dailyBest.score : 0;
       next.dailyBest = { date, score: Math.max(current, g.score) };
+      markDailyResult("fluxball", { score: g.score });
     }
     profileRef.current = next;
     saveProfile(next);
@@ -513,7 +516,7 @@ export default function Fluxball() {
     const savedMode: ModeId = saved.mode;
     let g: RunState;
     if (urlMode === "daily") {
-      g = createRun({ mode: "daily", ballTypeId: safeBall, date: todayString() });
+      g = createRun({ mode: "daily", ballTypeId: safeBall, date: utcDayKey() });
       setMode("daily");
       setTableId(g.tableId);
       setCustomChoice(null);
@@ -538,7 +541,7 @@ export default function Fluxball() {
           : savedMode !== "daily" && savedMode !== "endless"
             ? savedMode
             : "classic";
-      g = createRun({ tableId: urlTable, mode: tableMode, ballTypeId: safeBall, date: todayString() });
+      g = createRun({ tableId: urlTable, mode: tableMode, ballTypeId: safeBall, date: utcDayKey() });
       setMode(g.mode);
       setTableId(urlTable as TableId);
       setCustomChoice(null);
@@ -547,7 +550,7 @@ export default function Fluxball() {
         tableId: saved.tableId,
         mode: saved.mode,
         ballTypeId: safeBall,
-        date: todayString(),
+        date: utcDayKey(),
         custom: saved.custom ?? undefined,
       });
       setMode(g.mode);
@@ -605,7 +608,7 @@ export default function Fluxball() {
       tableId: nextTable,
       mode: nextMode,
       ballTypeId: nextBall,
-      date: todayString(),
+      date: utcDayKey(),
       custom: nextCustom ?? undefined,
     });
     if (nextMode === "daily") setTableId(g.tableId);
@@ -641,7 +644,7 @@ export default function Fluxball() {
       setUi(snapshotHud(g));
       return;
     }
-    const fresh = createRun({ tableId, mode, ballTypeId, date: todayString(), custom: customChoice ?? undefined });
+    const fresh = createRun({ tableId, mode, ballTypeId, date: utcDayKey(), custom: customChoice ?? undefined });
     if (mode === "daily") setTableId(fresh.tableId);
     beginRun(fresh);
     runRef.current = fresh;
@@ -1191,7 +1194,7 @@ export default function Fluxball() {
   const loadBoard = useCallback(async (which: "daily" | "endless") => {
     setBoard((prev) => ({ ...prev, loading: true, error: "" }));
     try {
-      const query = which === "daily" ? `?mode=daily&day=${todayString()}` : "?mode=endless";
+      const query = which === "daily" ? `?mode=daily&day=${utcDayKey()}` : "?mode=endless";
       const res = await fetch(`/api/fluxball/scores${query}`, { cache: "no-store" });
       if (!res.ok) throw new Error("load failed");
       const data = await res.json();
@@ -1290,7 +1293,11 @@ export default function Fluxball() {
                 </button>
               );
             })}
-            {mode === "daily" && <span className="ml-1 text-[11px] text-slate-500">{dayString}</span>}
+            {mode === "daily" && (
+              <span className="ml-1 text-[11px] text-slate-500">
+                {dayString} · <ResetCountdown label="Next in" />
+              </span>
+            )}
           </div>
 
           <div className="ml-auto flex flex-wrap items-center gap-2">

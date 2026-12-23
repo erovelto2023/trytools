@@ -29,9 +29,11 @@ import {
   buildCampaignLevel,
   buildDailyLevel,
   buildEndlessLevel,
-  todayKey,
   worldForLevel,
 } from "@/lib/crystalcrush/levels";
+import { utcDayKey } from "@/lib/daily-date";
+import { markDailyResult } from "@/lib/daily-status";
+import ResetCountdown from "@/components/daily/ResetCountdown";
 import {
   applyProgress,
   countClearedLevels,
@@ -357,7 +359,7 @@ export default function CrystalCrush() {
         update = applyProgress(progressRef.current, {
           mode: "daily",
           won,
-          date: dailyDateRef.current ?? todayKey(),
+          date: dailyDateRef.current ?? utcDayKey(),
           level: 1,
           stars: g.stars,
           score: g.score,
@@ -366,6 +368,9 @@ export default function CrystalCrush() {
         });
       }
       commitProgress(update.progress);
+      if (kind === "daily" && (dailyDateRef.current ?? utcDayKey()) === utcDayKey()) {
+        markDailyResult("crystal-crush", { ...(won ? { won: true } : {}), score: g.score });
+      }
       sfx(won ? "win" : "lose");
       setResult({
         kind,
@@ -420,7 +425,7 @@ export default function CrystalCrush() {
 
   const startDaily = useCallback(() => {
     ensureAudio();
-    const date = todayKey();
+    const date = utcDayKey();
     setToday(date);
     const def = buildDailyLevel(date);
     const g = createGame(def, { evolved: progressRef.current.evolved });
@@ -894,7 +899,7 @@ export default function CrystalCrush() {
     };
     const savedResume = readResume();
     setResumeSave(savedResume);
-    setToday(todayKey());
+    setToday(utcDayKey());
     setSelectedWorld(worldForLevel(loadedProgress.unlocked));
     setMounted(true);
   }, [drawNow]);
@@ -1249,7 +1254,12 @@ export default function CrystalCrush() {
                   ? `World ${g.def.world + 1} · ${g.def.worldName}`
                   : g.def.mode === "endless"
                     ? "Infinite Crush"
-                    : `Daily Challenge · ${dailyDateRef.current ?? today}`}
+                    : (
+                      <>
+                        Daily Challenge · {dailyDateRef.current ?? today} ·{" "}
+                        <ResetCountdown label="Next in" />
+                      </>
+                    )}
               </p>
               <h1 className="truncate text-base font-extrabold text-white sm:text-lg">{modeTitle}</h1>
             </div>

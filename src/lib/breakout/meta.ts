@@ -22,14 +22,6 @@ export function emptyStats(): RunStats {
   };
 }
 
-/** Local date as YYYY-MM-DD. */
-export function todayString(now = new Date()): string {
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 /** Turns a date into the board number for the daily puzzle. */
 export function dailySeed(date: string): number {
   let hash = 2166136261;

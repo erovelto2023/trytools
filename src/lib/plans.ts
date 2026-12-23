@@ -68,6 +68,7 @@ export const TOOL_MIN_PLAN: Record<string, PlanId> = {
   "unit-converter": "pro",
   "images-to-pdf": "free",
   "pdf-to-images": "free",
+  "html-to-exe": "free",
   "image-compressor": "pro",
   "image-resizer": "pro",
   "image-to-base64": "pro",

@@ -1346,7 +1346,6 @@ test("rumble picks the strongest effect and asks the pad to shake", () => {
 /* ------------------------------ daily and ghost ----------------------------- */
 
 test("the daily level is stable per day, and ghost helpers round-trip a run", () => {
-  assert.equal(G.dayKey(new Date(2026, 11, 19)), "2026-12-19");
   const a = G.dailyLevel("2026-12-19", C.LEVEL_COUNT);
   assert.ok(a >= 1 && a <= C.LEVEL_COUNT);
   assert.equal(G.dailyLevel("2026-12-19", C.LEVEL_COUNT), a, "same day, same level");

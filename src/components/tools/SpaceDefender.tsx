@@ -61,11 +61,13 @@ import {
   shipById,
   snapshotHud,
   statusTitle,
-  todayString,
   updateRun,
   useAbility,
   type SavedRun,
 } from "@/lib/spacedefender/engine";
+import { utcDayKey } from "@/lib/daily-date";
+import { markDailyResult } from "@/lib/daily-status";
+import ResetCountdown from "@/components/daily/ResetCountdown";
 import {
   bankRun,
   buyUpgrade,
@@ -903,7 +905,7 @@ export default function SpaceDefender() {
   const loadBoard = useCallback(async (which: BoardMode) => {
     setBoard((prev) => ({ ...prev, loading: true, error: "" }));
     try {
-      const query = which === "daily" ? `?mode=daily&day=${todayString()}` : "?mode=endless";
+      const query = which === "daily" ? `?mode=daily&day=${utcDayKey()}` : "?mode=endless";
       const res = await fetch(`/api/space-defender/scores${query}`, { cache: "no-store" });
       if (!res.ok) throw new Error("load failed");
       const data = await res.json();
@@ -987,6 +989,12 @@ export default function SpaceDefender() {
           }
           savedRef.current = null;
           setSavedPreview(null);
+          if (g.mode === "daily") {
+            markDailyResult("space-defender", {
+              ...(g.status === "victory" ? { won: true } : {}),
+              score: Math.floor(g.score),
+            });
+          }
           if (g.mode === "daily" || g.mode === "endless") {
             void postOnlineScore(g).then((message) => {
               if (message) setBoardNotice(message);
@@ -1040,7 +1048,7 @@ export default function SpaceDefender() {
     );
   }
 
-  const today = todayString();
+  const today = utcDayKey();
   const modeDef = MODES_BY_ID[ui.mode];
   const best = Math.max(
     progress.best[ui.mode] ?? 0,
@@ -1208,7 +1216,7 @@ export default function SpaceDefender() {
           )}
           {ui.mode === "daily" && ui.dailyDate && (
             <span className="rounded-full border border-fuchsia-300 bg-fuchsia-50 px-2.5 py-1 font-semibold text-fuchsia-700">
-              Daily seed · {ui.dailyDate}
+              Daily seed · {ui.dailyDate} · <ResetCountdown label="Next in" />
             </span>
           )}
           {showStationChip && (

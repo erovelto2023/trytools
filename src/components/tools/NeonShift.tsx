@@ -47,7 +47,6 @@ import {
   shareResultText,
   skinById,
   snapshotHud,
-  todayString,
   triggerDash,
   updateRun,
   upgradeCost,
@@ -62,6 +61,9 @@ import {
   type SavedRun,
   type UpgradeId,
 } from "@/lib/neonshift/engine";
+import { utcDayKey } from "@/lib/daily-date";
+import { markDailyResult } from "@/lib/daily-status";
+import ResetCountdown from "@/components/daily/ResetCountdown";
 import { ensureAudio, playSfx, resetMusic, tickMusic } from "./neonshift/audio";
 import { RENDER_SCALE, drawGame, type StaticCache, type TouchView } from "./neonshift/render";
 import { useGamepad } from "@/lib/use-gamepad";
@@ -347,7 +349,7 @@ export default function NeonShift() {
     const p = progressRef.current;
     const next = { ...p };
     let changed = false;
-    const today = todayString();
+    const today = utcDayKey();
     if (g.mode === "daily" && next.dailyDate !== today) {
       next.dailyDate = today;
       next.dailyBest = 0;
@@ -411,7 +413,7 @@ export default function NeonShift() {
       mode,
       seed,
       level: startLevel,
-      dailyDate: mode === "daily" ? todayString() : null,
+      dailyDate: mode === "daily" ? utcDayKey() : null,
       upgrades: p.upgrades,
       skin: p.skin,
     });
@@ -788,7 +790,7 @@ export default function NeonShift() {
       } catch {
         prog = defaultProgress();
       }
-      const today = todayString();
+      const today = utcDayKey();
       if (prog.dailyDate !== today) prog = { ...prog, dailyDate: today, dailyBest: 0 };
 
       let sound = true;
@@ -995,6 +997,12 @@ export default function NeonShift() {
         if (g.status === "level-clear" || g.status === "game-over" || g.status === "victory") {
           if (clearedSaveRef.current !== g) {
             clearedSaveRef.current = g;
+            if (g.mode === "daily" && g.dailyDate) {
+              markDailyResult("neon-shift", {
+                ...(g.status === "victory" ? { won: true } : {}),
+                score: g.score,
+              });
+            }
             savedRef.current = null;
             try {
               localStorage.removeItem(SAVE_KEY);
@@ -1091,7 +1099,7 @@ export default function NeonShift() {
     );
   }
 
-  const today = todayString();
+  const today = utcDayKey();
   const modeInfo = MODE_INFO[ui.mode];
   const best =
     ui.mode === "classic"
@@ -1182,7 +1190,9 @@ export default function NeonShift() {
               );
             })}
             {ui.mode === "daily" && ui.dailyDate && (
-              <span className="ml-1 text-[11px] text-slate-500">{ui.dailyDate}</span>
+              <span className="ml-1 text-[11px] text-slate-500">
+                {ui.dailyDate} · <ResetCountdown label="Next in" />
+              </span>
             )}
           </div>
 

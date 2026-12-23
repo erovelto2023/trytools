@@ -12,14 +12,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { CAMPAIGN_LEVELS, WORLDS } from "../node_modules/.cache/crystalcrush/content.js";
-import { createGame, drainFx, findValidMoves, tickTime, trySwap } from "../node_modules/.cache/crystalcrush/engine.js";
+import { CAMPAIGN_LEVELS, WORLDS } from "../node_modules/.cache/crystalcrush/crystalcrush/content.js";
+import { createGame, drainFx, findValidMoves, tickTime, trySwap } from "../node_modules/.cache/crystalcrush/crystalcrush/engine.js";
 import {
   buildCampaignLevel,
   buildDailyLevel,
   buildEndlessLevel,
-} from "../node_modules/.cache/crystalcrush/levels.js";
-import { cloneGame } from "../node_modules/.cache/crystalcrush/snapshot.js";
+} from "../node_modules/.cache/crystalcrush/crystalcrush/levels.js";
+import { cloneGame } from "../node_modules/.cache/crystalcrush/crystalcrush/snapshot.js";
 
 /** The bot spends about one second on each move on timed levels. */
 const SECONDS_PER_MOVE = 1.0;

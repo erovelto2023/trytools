@@ -27,7 +27,6 @@ import {
   worldLevelFor,
   dailySeed,
   dailyLevelFor,
-  todayString,
   formatTime,
   boardLink,
   parseSharedLink,
@@ -183,7 +182,6 @@ test("pathfinding reaches every floor", () => {
 });
 
 test("daily helpers, dates and links are stable", () => {
-  assert.equal(todayString(new Date(2026, 11, 18, 23, 59)), "2026-12-18");
   assert.equal(dailySeed("2026-12-18"), dailySeed("2026-12-18"));
   assert.notEqual(dailySeed("2026-12-18"), dailySeed("2026-12-19"));
   for (let day = 1; day <= 28; day++) {

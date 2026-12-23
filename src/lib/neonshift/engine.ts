@@ -5,6 +5,8 @@
  * rule can be tested with Node.
  */
 
+import { utcDayKey } from "../daily-date.ts";
+
 export const COLS = 23;
 export const ROWS = 21;
 export const TILE = 32;
@@ -730,14 +732,6 @@ export function hashText(text: string): number {
   return hash >>> 0;
 }
 
-/** Local date as YYYY-MM-DD. */
-export function todayString(now = new Date()): string {
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 export function dailySeed(date: string): number {
   return hashText(`neon-shift-daily:${date}`) || 1;
 }
@@ -847,7 +841,7 @@ export function boardLink(
   url.hash = "";
   if (mode === "daily") {
     url.searchParams.set("mode", "daily");
-    url.searchParams.set("date", dailyDate || todayString());
+    url.searchParams.set("date", dailyDate || utcDayKey());
     return url.toString();
   }
   url.searchParams.set("seed", String((seed >>> 0) || 1));
@@ -863,7 +857,7 @@ export function parseSharedLink(search: string, now = new Date()): SharedLink | 
   const modeParam = params.get("mode");
   if (modeParam === "daily") {
     const raw = params.get("date") || params.get("daily");
-    const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : todayString(now);
+    const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : utcDayKey(now);
     return { mode: "daily", seed: dailySeed(date), level: dailyLevelFor(date), dailyDate: date, board: null };
   }
   const rawBoard = params.get("board");
@@ -2298,11 +2292,11 @@ function setupLevel(g: RunState, level: number): void {
 
 export function createRun(input: RunInput): RunState {
   const mode = input.mode;
-  const dailyDate = mode === "daily" ? input.dailyDate || todayString() : null;
+  const dailyDate = mode === "daily" ? input.dailyDate || utcDayKey() : null;
   const seed =
-    mode === "daily" ? dailySeed(dailyDate || todayString()) : (Number(input.seed) >>> 0) || 1;
+    mode === "daily" ? dailySeed(dailyDate || utcDayKey()) : (Number(input.seed) >>> 0) || 1;
   let level = input.level ?? 1;
-  if (mode === "daily") level = dailyLevelFor(dailyDate || todayString());
+  if (mode === "daily") level = dailyLevelFor(dailyDate || utcDayKey());
   else if (mode === "classic") level = clamp(Math.floor(level), 1, CAMPAIGN_LEVELS);
   else level = Math.max(1, Math.floor(level));
   const board = input.board ? sanitizeBoard(input.board) : null;
@@ -3316,7 +3310,7 @@ export function parseSavedRun(raw: string | null, now = new Date()): SavedRun | 
     if (!Number.isFinite(Number(data.seed)) || Number(data.seed) <= 0) return null;
     if (!Number.isFinite(Number(data.level)) || Number(data.level) < 1) return null;
     if (!Number.isFinite(Number(data.shields)) || Number(data.shields) < 1) return null;
-    if (data.mode === "daily" && data.dailyDate !== todayString(now)) return null;
+    if (data.mode === "daily" && data.dailyDate !== utcDayKey(now)) return null;
     if (!Array.isArray(data.shardsLeft)) return null;
     return data as SavedRun;
   } catch {
@@ -3326,7 +3320,7 @@ export function parseSavedRun(raw: string | null, now = new Date()): SavedRun | 
 
 export function restoreRun(saved: SavedRun, now = new Date()): RunState | null {
   if (!saved || saved.v !== 1) return null;
-  if (saved.mode === "daily" && saved.dailyDate !== todayString(now)) return null;
+  if (saved.mode === "daily" && saved.dailyDate !== utcDayKey(now)) return null;
   if (saved.mode === "time" && (!Number.isFinite(saved.timeLeft) || saved.timeLeft <= 0)) return null;
   const g = createRun({
     mode: saved.mode,
@@ -3336,7 +3330,7 @@ export function restoreRun(saved: SavedRun, now = new Date()): RunState | null {
     upgrades: saved.upgrades,
     skin: saved.skin,
   });
-  if (saved.mode === "daily" && g.maze.level !== dailyLevelFor(saved.dailyDate || todayString())) return null;
+  if (saved.mode === "daily" && g.maze.level !== dailyLevelFor(saved.dailyDate || utcDayKey())) return null;
   if (saved.mode !== "daily" && g.level !== saved.level) {
     if (saved.mode === "classic" && (saved.level < 1 || saved.level > CAMPAIGN_LEVELS)) return null;
   }

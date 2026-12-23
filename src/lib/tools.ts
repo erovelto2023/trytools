@@ -329,6 +329,29 @@ export const tools: Tool[] = [
     status: "new",
   },
   {
+    slug: "html-to-exe",
+    name: "HTML to EXE",
+    description:
+      "Turn a folder with index.html, CSS and images into a downloadable Windows app (EXE).",
+    about:
+      "Turn a website folder into a Windows app in your browser. Add the folder that holds index.html, your CSS, JavaScript, images, fonts and other files, or add a .zip file, a single .html page, or the built-in sample site. The tool checks the folder for missing local files, links to the internet and large files before you build. Give the app a name, pick an icon or keep the site favicon, set the window size, start full screen, block right-click and F12, and add Start menu or desktop shortcuts. Press Build EXE. The file packs your files with a small launcher that shows index.html in its own clean window, with no address bar or tabs. The app keeps the same local address and its saved data between launches, and a secret link guards its local files from other programs. It runs offline on Windows 10 and 11 and uses the Microsoft Edge or Google Chrome already on the computer. Your files are packed on your device and are never uploaded. The EXE shows the app name and version in File properties, and can be reset with the --reset option to remove its app folder and saved data. The EXE is not code-signed with a trusted certificate, so Windows may show a SmartScreen note the first time it runs; choose More info and Run anyway if you trust the file. A certificate you make yourself does not remove that warning. Only a paid certificate from a trusted certificate authority can.",
+    category: "Converters",
+    icon: "Boxes",
+    status: "new",
+    keywords: [
+      "html to exe",
+      "website to exe",
+      "folder to exe",
+      "html to app",
+      "web app to desktop app",
+      "website to windows app",
+      "zip to exe",
+      "html to desktop app",
+      "convert html",
+      "exe maker",
+    ],
+  },
+  {
     slug: "pdf-to-images",
     name: "PDF to Images",
     description: "Save each page of a PDF as a PNG or JPG image. Pick the resolution and download pages one by one or as a ZIP.",

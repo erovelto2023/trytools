@@ -9,14 +9,6 @@ export const GHOST_MAX_SAMPLES = 4000; // 200 seconds at 20 samples per second
 export type Ghost = { date: string; level: number; time: number; samples: number[] };
 export type GhostPose = { x: number; y: number; big: boolean; facing: 1 | -1; onGround: boolean };
 
-/** Local date key in YYYY-MM-DD form. */
-export function dayKey(now: Date): string {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
 /** Whole days since 1970-01-01 for a YYYY-MM-DD key. */
 export function dayNumber(key: string): number {
   const parts = key.split("-").map((n) => Math.round(Number(n)));

@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
+import { formatResetCountdown, msToNextUtcDay } from "@/lib/daily-date";
+import { markDailyResult } from "@/lib/daily-status";
 import {
   ArrowLeft,
   ArrowRight,
@@ -182,9 +184,11 @@ function readGuest(): GuestSave | null {
 
 /** Toast text for a finished daily challenge. */
 function dailyNotice(won: boolean, run: number, bonus: number): { title: string; lines: string[] } {
-  if (!won) return { title: "Daily challenge done", lines: ["Come back tomorrow for a new game."] };
+  const next = `Next daily challenge in ${formatResetCountdown(msToNextUtcDay())} (00:00 UTC).`;
+  if (!won) return { title: "Daily challenge done", lines: ["Come back tomorrow for a new game.", next] };
   const lines = [`${run}-day run`];
   if (bonus > 0) lines.push(`+${bonus} bonus ${bonus === 1 ? "win" : "wins"}`);
+  lines.push(next);
   return { title: "Daily challenge won!", lines };
 }
 
@@ -2177,6 +2181,7 @@ export default function DiceBingo({
       writeGuest({ progress: next, token: readGuest()?.token ?? "" });
       applyProgress(next, false);
     }
+    markDailyResult("dice-bingo", {}, new Date(`${date}T12:00:00Z`));
     const game = createDailyGame(date, Date.now());
     dailyRngRef.current = dailyRollRng(date);
     localRef.current = game;
@@ -2218,6 +2223,7 @@ export default function DiceBingo({
           return;
         }
         setDailyOutcome({ date, won, run: data.run, bonus: data.bonus });
+        markDailyResult("dice-bingo", { won }, new Date(`${date}T12:00:00Z`));
         applyProgress(data.progress, true, dailyNotice(won, data.run, data.bonus));
       } catch {
         setBadgeNotice({
@@ -2230,6 +2236,7 @@ export default function DiceBingo({
     const outcome = dailyResult(progressRef.current, date, won);
     writeGuest({ progress: outcome.progress, token: readGuest()?.token ?? "" });
     setDailyOutcome({ date, won, run: outcome.run, bonus: outcome.bonus });
+    markDailyResult("dice-bingo", { won }, new Date(`${date}T12:00:00Z`));
     applyProgress(outcome.progress, true, dailyNotice(won, outcome.run, outcome.bonus));
   }
 
@@ -2891,7 +2898,7 @@ export default function DiceBingo({
               ? `Daily run: ${dailyOutcome.run} ${dailyOutcome.run === 1 ? "day" : "days"}${
                   dailyOutcome.bonus > 0 ? ` · +${dailyOutcome.bonus} bonus win!` : ""
                 }`
-              : "Today's try is used. Come back tomorrow."
+              : `Today's try is used. Next game in ${formatResetCountdown(msToNextUtcDay())}.`
             : ""
         }
         wins={wins}

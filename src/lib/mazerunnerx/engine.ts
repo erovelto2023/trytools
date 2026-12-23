@@ -3,6 +3,7 @@
  * Pure TypeScript, no DOM: the UI and tests both drive this module.
  */
 
+import { utcDayKey } from "../daily-date";
 import {
   CAMPAIGN_LEVELS,
   CHALLENGES_BY_ID,
@@ -57,14 +58,6 @@ import {
 export type HudEffect = { id: string; name: string; remaining: number; color: string };
 
 /* ------------------------------- date helpers ------------------------------ */
-
-/** UTC date key YYYY-MM-DD, shared with the online leaderboard server. */
-export function todayString(now: Date = new Date()): string {
-  const y = now.getUTCFullYear();
-  const m = String(now.getUTCMonth() + 1).padStart(2, "0");
-  const d = String(now.getUTCDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
 
 export function dailySeed(date: string): number {
   return hashText(`maze-runner-x-daily:${date}`) >>> 0 || 1;
@@ -897,7 +890,7 @@ export function createRun(opts: CreateRunOptions): RunState {
   if (opts.mode === "campaign") cfg = levelConfig(opts.level ?? 1);
   else if (opts.mode === "challenge") cfg = modeConfig({ mode: "challenge", challengeId: opts.challengeId ?? null });
   else if (opts.mode === "daily") {
-    dailyDate = opts.dailyDate ?? todayString();
+    dailyDate = opts.dailyDate ?? utcDayKey();
     cfg = modeConfig({ mode: "daily", seed: dailySeed(dailyDate), dailyDate });
   } else if (opts.mode === "bossrush") {
     bossRushIndex = 0;

@@ -10,10 +10,12 @@ import {
   emptyStats,
   formatDuration,
   shareResultText,
-  todayString,
   type GameMode,
   type RunStats,
 } from "@/lib/breakout/meta";
+import { utcDayKey } from "@/lib/daily-date";
+import { markDailyResult } from "@/lib/daily-status";
+import ResetCountdown from "@/components/daily/ResetCountdown";
 import { useGamepad } from "@/lib/use-gamepad";
 
 const W = 880;
@@ -538,7 +540,7 @@ function readSavedRun(): SavedRun | null {
     const valid =
       data.v === 1 &&
       (data.mode === "classic" || data.mode === "endless" || data.mode === "daily") &&
-      (data.mode !== "daily" || data.dailyDate === todayString()) &&
+      (data.mode !== "daily" || data.dailyDate === utcDayKey()) &&
       (data.status === "ready" ||
         data.status === "playing" ||
         data.status === "paused" ||
@@ -555,7 +557,7 @@ function readSavedRun(): SavedRun | null {
       !!data.timers &&
       !!data.stats;
     if (!valid) {
-      if (data.mode === "daily" && data.dailyDate !== todayString()) localStorage.removeItem(SAVE_KEY);
+      if (data.mode === "daily" && data.dailyDate !== utcDayKey()) localStorage.removeItem(SAVE_KEY);
       return null;
     }
     return data as SavedRun;
@@ -817,7 +819,7 @@ function startRun(
 ): void {
   g.mode = mode;
   g.seed = seed >>> 0;
-  g.dailyDate = mode === "daily" ? (dailyDate ?? todayString()) : null;
+  g.dailyDate = mode === "daily" ? (dailyDate ?? utcDayKey()) : null;
   g.best = readBest(mode, g.dailyDate);
   g.score = 0;
   g.lives = 3;
@@ -835,7 +837,7 @@ function startRun(
 function restartCurrent(g: Game): void {
   clearSavedRun();
   if (g.mode === "daily") {
-    const date = todayString();
+    const date = utcDayKey();
     startRun(g, "daily", dailySeed(date), date, 1);
   } else {
     startRun(g, g.mode, randomSeed(), null, 1);
@@ -1092,6 +1094,7 @@ function damageBrick(
     if (g.mode !== "endless" && g.level >= LEVEL_COUNT) {
       g.status = "victory";
       g.message = `All ${LEVEL_COUNT} levels cleared! Score ${g.score}.`;
+      if (g.mode === "daily") markDailyResult("breakout", { won: true, score: g.score });
       playSfx(g, "victory");
     } else {
       g.status = "level-clear";
@@ -1115,6 +1118,7 @@ function loseLife(g: Game): void {
     g.lives = 0;
     g.status = "game-over";
     g.message = `Game over. Score ${g.score}.`;
+    if (g.mode === "daily") markDailyResult("breakout", { score: g.score });
     clearSavedRun();
     playSfx(g, "over");
     g.notify();
@@ -2594,7 +2598,7 @@ export function Breakout() {
     const sharedSeed = parseSeed(params.get("seed"));
     if (params.get("mode") === "daily") {
       /* A ?mode=daily link loads today's daily board, ready to launch. */
-      const date = todayString();
+      const date = utcDayKey();
       startRun(g, "daily", dailySeed(date), date, 1);
     } else if (sharedSeed !== null) {
       const sharedMode: GameMode = params.get("mode") === "endless" ? "endless" : "classic";
@@ -2888,7 +2892,7 @@ export function Breakout() {
     clearSavedRun();
     setSavedPreview(null);
     if (mode === "daily") {
-      const date = todayString();
+      const date = utcDayKey();
       startRun(g, "daily", dailySeed(date), date, 1);
     } else {
       startRun(g, mode, randomSeed(), null, 1);
@@ -3057,7 +3061,9 @@ export function Breakout() {
               );
             })}
             {ui.mode === "daily" && ui.dailyDate && (
-              <span className="ml-1 text-[11px] text-slate-500">{ui.dailyDate}</span>
+              <span className="ml-1 text-[11px] text-slate-500">
+                {ui.dailyDate} · <ResetCountdown label="Next in" />
+              </span>
             )}
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">

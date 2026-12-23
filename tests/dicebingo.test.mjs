@@ -67,7 +67,7 @@ import {
   unlockedDiceCount,
   unlockedThemeCount,
   winningCellsFor,
-} from "../node_modules/.cache/dicebingo/engine.js";
+} from "../node_modules/.cache/dicebingo/dicebingo/engine.js";
 
 /** A fixed random source that gives the wanted dice faces in order. */
 function faces(...values) {

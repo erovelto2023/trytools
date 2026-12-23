@@ -58,12 +58,14 @@ import {
   pauseRun,
   resumeRun,
   snapshotHud,
-  todayString,
   tryDash,
   updateRun,
   usePhase,
   usePulse,
 } from "@/lib/mazerunnerx/engine";
+import { utcDayKey } from "@/lib/daily-date";
+import { markDailyResult } from "@/lib/daily-status";
+import ResetCountdown from "@/components/daily/ResetCountdown";
 import {
   achievementList,
   bankRun,
@@ -355,7 +357,7 @@ export default function MazeRunnerX() {
   function freshRunFor(mode: ModeId, levelOverride?: number, challengeOverride?: string | null): RunState {
     const p = progressRef.current;
     if (mode === "daily") {
-      return createRun({ mode, dailyDate: todayString(), upgrades: p.upgrades });
+      return createRun({ mode, dailyDate: utcDayKey(), upgrades: p.upgrades });
     }
     if (mode === "challenge") {
       return createRun({ mode, challengeId: challengeOverride ?? challengeRef.current, upgrades: p.upgrades });
@@ -675,7 +677,7 @@ export default function MazeRunnerX() {
     setStartLevelState(prog.maxLevel);
     const wantsDaily = new URLSearchParams(window.location.search).get("mode") === "daily";
     const initial = wantsDaily
-      ? createRun({ mode: "daily", dailyDate: todayString(), upgrades: prog.upgrades })
+      ? createRun({ mode: "daily", dailyDate: utcDayKey(), upgrades: prog.upgrades })
       : createRun({ mode: "campaign", level: prog.maxLevel, upgrades: prog.upgrades });
     gameRef.current = initial;
     setUi(snapshotHud(initial));
@@ -807,7 +809,7 @@ export default function MazeRunnerX() {
   const loadBoard = useCallback(async (which: BoardMode) => {
     setBoard((prev) => ({ ...prev, loading: true, error: "" }));
     try {
-      const query = which === "daily" ? `?mode=daily&day=${todayString()}` : "?mode=endless";
+      const query = which === "daily" ? `?mode=daily&day=${utcDayKey()}` : "?mode=endless";
       const res = await fetch(`/api/maze-runner-x/scores${query}`, { cache: "no-store" });
       if (!res.ok) throw new Error("load failed");
       const data = await res.json();
@@ -882,6 +884,12 @@ export default function MazeRunnerX() {
             toastTimer.current = setTimeout(() => setToast(""), 4200);
           }
           const cleared = g.status === "level-clear" || g.status === "victory";
+          if (g.mode === "daily") {
+            markDailyResult("maze-runner-x", {
+              ...(cleared ? { won: true } : {}),
+              score: Math.floor(g.score),
+            });
+          }
           if ((g.mode === "daily" && cleared) || (g.mode === "endless" && g.status === "game-over")) {
             void postOnlineScore(g).then((message) => {
               if (message) setBoardNotice(message);
@@ -938,7 +946,7 @@ export default function MazeRunnerX() {
     );
   }
 
-  const today = todayString();
+  const today = utcDayKey();
   const modeDef = MODES_BY_ID[ui.mode];
   const best = Math.max(
     progress.best[ui.mode] ?? 0,
@@ -1179,7 +1187,7 @@ export default function MazeRunnerX() {
           )}
           {ui.mode === "daily" && ui.dailyDate && (
             <span className="rounded-full border border-fuchsia-300 bg-fuchsia-50 px-2.5 py-1 font-semibold text-fuchsia-700">
-              Daily seed · {ui.dailyDate} (UTC)
+              Daily seed · {ui.dailyDate} (UTC) · <ResetCountdown label="Next in" />
             </span>
           )}
           {ui.mode === "challenge" && (

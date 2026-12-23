@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const require = createRequire(import.meta.url);
-const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../node_modules/.cache/mazerunnerx");
+const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../node_modules/.cache/mazerunnerx/mazerunnerx");
+const D = require(path.join(dir, "..", "daily-date.js"));
 const C = require(path.join(dir, "content.js"));
 const M = require(path.join(dir, "maze.js"));
 const E = require(path.join(dir, "engine.js"));
@@ -262,9 +263,9 @@ test("modes: classic, endless, time, survival, daily and challenge configs are v
 });
 
 test("UTC daily key and deterministic daily maze", () => {
-  assert.equal(E.todayString(new Date("2026-12-19T00:30:00Z")), "2026-12-19");
-  assert.equal(E.todayString(new Date("2026-12-19T23:59:59Z")), "2026-12-19");
-  assert.equal(E.todayString(new Date("2026-12-20T00:00:00Z")), "2026-12-20");
+  assert.equal(D.utcDayKey(new Date("2026-12-19T00:30:00Z")), "2026-12-19");
+  assert.equal(D.utcDayKey(new Date("2026-12-19T23:59:59Z")), "2026-12-19");
+  assert.equal(D.utcDayKey(new Date("2026-12-20T00:00:00Z")), "2026-12-20");
   const a = E.createRun({ mode: "daily", dailyDate: "2026-12-19" });
   const b = E.createRun({ mode: "daily", dailyDate: "2026-12-19" });
   const c = E.createRun({ mode: "daily", dailyDate: "2026-12-20" });

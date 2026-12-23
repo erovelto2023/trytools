@@ -4,6 +4,7 @@
  * power-ups, scoring, modes and HUD snapshots. No browser code lives here.
  */
 
+import { utcDayKey } from "../daily-date";
 import {
   ACHIEVEMENTS,
   BOSSES,
@@ -83,14 +84,6 @@ export function hashText(text: string): number {
     hash = Math.imul(hash, 16777619);
   }
   return hash >>> 0;
-}
-
-/** The UTC calendar date as YYYY-MM-DD. It matches the day key of the online Daily board. */
-export function todayString(date = new Date()): string {
-  const y = date.getUTCFullYear();
-  const m = String(date.getUTCMonth() + 1).padStart(2, "0");
-  const d = String(date.getUTCDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
 }
 
 export function dailySeed(date: string): number {
@@ -334,10 +327,10 @@ export function createRun(opts: CreateRunOptions): RunState {
   const ship = shipById(opts.shipId);
   const level = opts.mode === "campaign" ? clamp(Math.round(opts.level ?? 1), 1, CAMPAIGN_MISSIONS) : 1;
   const galaxy = opts.mode === "campaign" ? galaxyForMission(level) : 0;
-  const dailyDate = opts.mode === "daily" ? opts.dailyDate ?? todayString() : null;
+  const dailyDate = opts.mode === "daily" ? opts.dailyDate ?? utcDayKey() : null;
   const seed =
     opts.mode === "daily"
-      ? dailySeed(dailyDate ?? todayString())
+      ? dailySeed(dailyDate ?? utcDayKey())
       : (Number.isFinite(opts.seed) && (opts.seed ?? 0) > 0 ? Math.floor(opts.seed as number) : Math.floor(Math.random() * 0xffffffff) || 1) >>> 0;
   const maxHp = Math.round(100 * ship.armor * (1 + 0.1 * up.armor));
   const maxShield = up.shields;

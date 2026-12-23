@@ -7,7 +7,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { CAMPAIGN_LEVELS, OBSTACLE_INFO, WORLDS } from "../node_modules/.cache/crystalcrush/content.js";
+import { CAMPAIGN_LEVELS, OBSTACLE_INFO, WORLDS } from "../node_modules/.cache/crystalcrush/crystalcrush/content.js";
 import {
   cellIndex,
   classifyCluster,
@@ -26,22 +26,21 @@ import {
   tickTime,
   trySwap,
   useBooster,
-} from "../node_modules/.cache/crystalcrush/engine.js";
+} from "../node_modules/.cache/crystalcrush/crystalcrush/engine.js";
 import {
   buildCampaignLevel,
   buildDailyLevel,
   buildEndlessLevel,
   previousDateKey,
-  todayKey,
-} from "../node_modules/.cache/crystalcrush/levels.js";
+} from "../node_modules/.cache/crystalcrush/crystalcrush/levels.js";
 import {
   applyProgress,
   boosterReward,
   defaultProgress,
   keeperLevelFor,
   sanitizeProgress,
-} from "../node_modules/.cache/crystalcrush/progress.js";
-import { restoreGame, serializeGame } from "../node_modules/.cache/crystalcrush/snapshot.js";
+} from "../node_modules/.cache/crystalcrush/crystalcrush/progress.js";
+import { restoreGame, serializeGame } from "../node_modules/.cache/crystalcrush/crystalcrush/snapshot.js";
 
 const PATTERN = [
   [0, 0, 1, 2, 3, 4, 5, 0],
@@ -222,7 +221,6 @@ test("level, daily and endless seeds are stable", () => {
 });
 
 test("date helpers work across months and years", () => {
-  assert.equal(todayKey(new Date(2026, 11, 18, 23, 59)), "2026-12-18");
   assert.equal(previousDateKey("2026-12-18"), "2026-12-17");
   assert.equal(previousDateKey("2026-01-01"), "2025-12-31");
   assert.equal(previousDateKey("2024-03-01"), "2024-02-29");

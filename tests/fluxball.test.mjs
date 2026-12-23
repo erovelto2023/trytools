@@ -51,9 +51,9 @@ import {
   tableById,
   tableGeometry,
   tableLayoutIssues,
-  todayString,
   updateRun,
 } from "../src/lib/fluxball/engine.ts";
+import { utcDayKey } from "../src/lib/daily-date.ts";
 
 function newRun(overrides = {}) {
   return createRun({ tableId: "cyber-city", mode: "classic", ballTypeId: "chrome", ...overrides });
@@ -1082,7 +1082,8 @@ test("formatting and credits helpers", () => {
   assert.equal(creditsEarned(5000), 10);
   assert.equal(creditsEarned(123456), 246);
   assert.equal(clamp(5, 0, 3), 3);
-  assert.equal(todayString(new Date("2026-12-18T12:00:00Z")), "2026-12-18");
+  assert.equal(utcDayKey(new Date("2026-12-18T12:00:00Z")), "2026-12-18");
+  assert.equal(utcDayKey(new Date("2026-12-18T23:59:00-05:00")), "2026-12-19");
   assert.equal(hashText("abc"), hashText("abc"));
   assert.notEqual(hashText("abc"), hashText("abd"));
 });

@@ -77,9 +77,11 @@ import {
   totalStars,
   type Progress,
 } from "@/lib/skyhopper/progress";
+import { utcDayKey } from "@/lib/daily-date";
+import { markDailyResult } from "@/lib/daily-status";
+import ResetCountdown from "@/components/daily/ResetCountdown";
 import {
   dailyLevel,
-  dayKey,
   GHOST_HZ,
   ghostPoseAt,
   packPose,
@@ -727,7 +729,7 @@ export default function Skyhopper() {
       /* Start fresh when storage is blocked. */
     }
     // Daily challenge: one level per local day, plus today's best ghost.
-    const today = dayKey(new Date());
+    const today = utcDayKey();
     dailyDateRef.current = today;
     dailyLevelRef.current = dailyLevel(today, STANDARD_LEVELS);
     try {
@@ -992,6 +994,11 @@ export default function Skyhopper() {
         // Bank a finished or cleared run once. The coins are already saved above.
         if ((g.status === "clear" || g.status === "victory" || g.status === "game-over") && !bankedRunsRef.current.has(g)) {
           bankedRunsRef.current.add(g);
+          if (dailyActiveRef.current) {
+            markDailyResult("skyhopper", {
+              ...(g.status === "clear" || g.status === "victory" ? { won: true } : {}),
+            });
+          }
           const unbankedCoins = Math.max(0, g.coins - bankedCoinsRef.current);
           if (g.status === "game-over") {
             saveProgress(bankRun(progressRef.current, { coins: unbankedCoins, enemiesDefeated: g.enemiesDefeated }));
@@ -1209,6 +1216,11 @@ export default function Skyhopper() {
               <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
               Daily challenge
             </button>
+            {isDaily && (
+              <span className="text-[11px] text-slate-500">
+                <ResetCountdown label="Next in" />
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Difficulty">

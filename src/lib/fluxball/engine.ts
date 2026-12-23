@@ -7,6 +7,8 @@
  * bumpers, drop targets and the core target.
  */
 
+import { utcDayKey } from "../daily-date.ts";
+
 export const PLAY_W = 400;
 export const PLAY_H = 700;
 export const VIEW_W = 404;
@@ -704,10 +706,6 @@ export function creditsEarned(score: number): number {
   return Math.floor(Math.max(0, score) / 500);
 }
 
-export function todayString(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10);
-}
-
 export function hashText(text: string): number {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) {
@@ -1038,7 +1036,7 @@ export function createRun(opts: {
   custom?: CustomChoice;
 }): RunState {
   const modeId: ModeId = modeById(opts.mode ?? "")?.id ?? "classic";
-  const date = opts.date ?? todayString();
+  const date = opts.date ?? utcDayKey();
   const round = modeId === "endless" ? Math.max(1, Math.floor(Number.isFinite(opts.round) ? (opts.round as number) : 1)) : 1;
   const endlessSeed =
     modeId === "endless"

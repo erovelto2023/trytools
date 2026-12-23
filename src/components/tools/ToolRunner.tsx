@@ -41,6 +41,7 @@ const registry: Record<string, ComponentType> = {
   "unit-converter": lazyTool(() => import("./Converters").then((m) => ({ default: m.UnitConverter }))),
   "images-to-pdf": lazyTool(() => import("./ImagesToPdf")),
   "pdf-to-images": lazyTool(() => import("./PdfToImages")),
+  "html-to-exe": lazyTool(() => import("./HtmlToExe")),
   "percentage-calculator": lazyTool(() =>
     import("./Calculators").then((m) => ({ default: m.PercentageCalculator }))
   ),

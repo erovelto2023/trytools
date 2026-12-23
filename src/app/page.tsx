@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, CalendarDays, Check, Lock, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, Lock, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import HeroSearch from "@/components/HeroSearch";
 import DailyStreakBadge from "@/components/word-guess/DailyStreakBadge";
 import DailyChallengeCarousel from "@/components/daily/DailyChallengeCarousel";
@@ -93,33 +93,6 @@ export default async function HomePage() {
 
       <RecentlyUsedTools framed />
 
-      <section aria-labelledby="daily-challenges-heading" className="mx-auto max-w-6xl px-5 py-12 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">
-              Daily challenges
-            </p>
-            <h2
-              id="daily-challenges-heading"
-              className="mt-2 text-2xl font-semibold tracking-tight text-slate-900"
-            >
-              One new challenge in every game, every day
-            </h2>
-            <p className="mt-1.5 text-[13px] leading-6 text-slate-500">
-              Everyone starts with the same word, cards, maze or board. A new challenge opens in
-              each game at 00:00 UTC.
-            </p>
-          </div>
-          <Link href="/daily" className="btn-secondary">
-            Today&apos;s boards <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-
-        <div className="mt-7">
-          <DailyChallengeCarousel items={dailies} />
-        </div>
-      </section>
-
       <section
         aria-labelledby="daily-heading"
         className="relative overflow-hidden border-b border-slate-100 bg-slate-950"
@@ -127,106 +100,41 @@ export default async function HomePage() {
         <div className="pointer-events-none absolute -top-32 left-1/4 h-80 w-80 rounded-full bg-sky-500/20 blur-3xl" />
         <div className="pointer-events-none absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-orange-500/20 blur-3xl" />
 
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14 lg:py-20">
-          <Image
-            src="/daily-word-guess.webp"
-            alt="Daily Word Guess: six tries, one word and a fresh puzzle every day"
-            width={1600}
-            height={1600}
-            sizes="(max-width: 1024px) 90vw, 420px"
-            className="mx-auto w-full max-w-md rounded-3xl shadow-2xl shadow-black/50 ring-1 ring-white/15"
-          />
-
-          <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-sky-300/30 bg-sky-400/10 px-3 py-1 text-[11px] font-semibold tracking-wider text-sky-200 uppercase">
-              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" /> Play every day
-            </p>
-            <h2
-              id="daily-heading"
-              className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-4xl"
-            >
-              One word. Six tries.
-              <span className="block bg-linear-to-r from-sky-300 to-amber-300 bg-clip-text text-transparent">
-                A fresh puzzle every day.
-              </span>
-            </h2>
-            <p className="mt-4 max-w-xl text-[15px] leading-7 text-slate-300">
-              Guess today&apos;s hidden five-letter word. Every player gets the same word on the UTC
-              date, and the answer stays hidden until your round ends. Come back tomorrow for a new
-              one.
-            </p>
-
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link
-                href="/word-guess/play/daily"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#f8fafc] px-5 py-3 text-sm font-semibold text-[#0b1324] transition hover:bg-[#e2e8f0]"
-              >
-                Play today&apos;s puzzle <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/word-guess"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#ffffff33] px-5 py-3 text-sm font-semibold text-[#ffffff] transition hover:bg-[#ffffff1a]"
-              >
-                How the daily works
-              </Link>
-            </div>
-
-            <DailyStreakBadge />
-
-            <dl className="mt-7 grid gap-5 sm:grid-cols-3">
-              {[
-                { term: "New every day", detail: "A new answer at UTC midnight." },
-                { term: "Same for everyone", detail: "Every player gets the same word." },
-                { term: "No account", detail: "Start playing in one click." },
-              ].map((fact) => (
-                <div key={fact.term}>
-                  <dt className="text-[13px] font-semibold text-white">{fact.term}</dt>
-                  <dd className="mt-1 text-[12px] leading-5 text-slate-400">{fact.detail}</dd>
-                </div>
-              ))}
-            </dl>
-
-            <div className="mt-9 border-t border-white/10 pt-6">
-              <p className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                More to play
+        <div className="relative mx-auto max-w-6xl px-5 py-16 sm:px-6 lg:py-20">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div className="max-w-2xl">
+              <p className="inline-flex items-center gap-2 rounded-full border border-sky-300/30 bg-sky-400/10 px-3 py-1 text-[11px] font-semibold tracking-wider text-sky-200 uppercase">
+                <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" /> Play every day
               </p>
-              <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                {[
-                  {
-                    href: "/word-guess/play/custom",
-                    title: "Your own word lists",
-                    note: "Play private rounds as often as you like.",
-                  },
-                  {
-                    href: "/tools/adventure-game-studio",
-                    title: "Adventure games",
-                    note: "Build a point-and-click game or play a template.",
-                  },
-                  {
-                    href: "/categories/puzzles",
-                    title: "Puzzles to print",
-                    note: "Word, number and logic puzzles for any day.",
-                  },
-                ].map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="group rounded-xl border border-[#ffffff1f] bg-[#ffffff0d] p-4 transition hover:border-[#ffffff40] hover:bg-[#ffffff1a]"
-                  >
-                    <span className="flex items-start justify-between gap-2">
-                      <span className="text-[13px] font-semibold text-white">{item.title}</span>
-                      <ArrowUpRight
-                        className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:text-white"
-                        aria-hidden="true"
-                      />
-                    </span>
-                    <span className="mt-1 block text-[11.5px] leading-5 text-slate-400">
-                      {item.note}
-                    </span>
-                  </Link>
-                ))}
-              </div>
+              <h2
+                id="daily-heading"
+                className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-4xl"
+              >
+                Daily challenges
+                <span className="block bg-linear-to-r from-sky-300 to-amber-300 bg-clip-text text-transparent">
+                  A fresh challenge in every game.
+                </span>
+              </h2>
+              <p className="mt-4 max-w-xl text-[15px] leading-7 text-slate-300">
+                Everyone starts with the same word, cards, maze or board. A new challenge opens in
+                each game at 00:00 UTC. Pick one and play today&apos;s round, then come back
+                tomorrow for the next.
+              </p>
             </div>
+
+            <div className="flex flex-col items-start gap-3 sm:items-end">
+              <Link
+                href="/daily"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+              >
+                Today&apos;s boards <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <DailyStreakBadge />
+            </div>
+          </div>
+
+          <div className="mt-10">
+            <DailyChallengeCarousel items={dailies} />
           </div>
         </div>
       </section>

@@ -1,52 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CalendarCheck, Trophy } from "lucide-react";
+import { CalendarCheck, History, ListChecks, Trophy } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
-import { dailyDealNumber } from "@/lib/daily";
-import { dbConnect } from "@/lib/mongodb";
-import { DailyResult } from "@/lib/models";
+import { dailyChallenges } from "@/lib/daily-challenges";
 import { formatUtcDate, utcDateKey } from "@/lib/word-guess/date";
 import DailyBoards from "@/components/daily/DailyBoards";
+import DailyGameBoards from "@/components/daily/DailyGameBoards";
+import DailyHistory from "@/components/daily/DailyHistory";
+import DailyHub from "@/components/daily/DailyHub";
 
 export const metadata: Metadata = {
   title: "Daily challenge",
   description:
-    "One shared word and one shared card deal each UTC day. Finish it, compare your result and climb the board.",
+    "Ten daily challenges: one shared word, card deal, maze or board for every player each UTC day. Play, compare your result and keep your streak.",
 };
 
 export const dynamic = "force-dynamic";
 
-type DayRecord = { game: string; won: boolean };
-
-/** The player's own finished rounds for the day, or none when signed out. */
-async function readDayRecords(userId: string | null, day: string): Promise<Map<string, boolean>> {
-  if (!userId) return new Map();
-
-  try {
-    await dbConnect();
-    const rows = (await DailyResult.find({
-      userId,
-      day,
-      game: { $in: ["word-guess", "freecell"] },
-    })
-      .select("game won")
-      .lean()) as DayRecord[];
-
-    return new Map(rows.map((row) => [row.game, Boolean(row.won)]));
-  } catch (cause) {
-    console.error("[daily] records not read", cause);
-    return new Map();
-  }
-}
-
 export default async function DailyPage() {
   const day = utcDateKey();
-  const deal = dailyDealNumber(day);
   const session = await getCurrentUser();
-  const records = await readDayRecords(session?.id ?? null, day);
-
-  const wordDone = records.get("word-guess");
-  const cardDone = records.get("freecell");
+  const dailies = dailyChallenges(day);
+  const dailyIds = dailies.map((item) => item.id);
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-10 sm:px-6">
@@ -55,8 +30,9 @@ export default async function DailyPage() {
         Today&apos;s challenge
       </h1>
       <p className="mt-1.5 max-w-2xl text-sm text-slate-500">
-        One word and one card deal for everyone, on the same UTC date. Finish it, then compare your
-        result with the board. The first finished round of the day counts.
+        Ten daily challenges for everyone, on the same UTC date. A new challenge opens in each game
+        at 00:00 UTC. Finish one, compare your result with the board, or finish all ten for a full
+        sweep.
       </p>
       <p className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-slate-400">
         <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -68,77 +44,65 @@ export default async function DailyPage() {
           <Link href="/login?next=/daily" className="font-semibold text-brand-600 hover:underline">
             Sign in
           </Link>{" "}
-          to save your result, earn badges and appear on the board. You can play both games without
-          an account.
+          to save your results online, earn badges and appear on the boards. You can play every
+          daily challenge without an account, and this browser keeps your daily streak and history.
         </p>
       )}
 
-      <div className="mt-7 grid gap-4 sm:grid-cols-2">
-        <section className="card flex flex-col p-5">
-          <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-            Daily word
-          </p>
-          <h2 className="mt-1 text-lg font-semibold tracking-tight text-slate-900">
-            Five letters, six tries
-          </h2>
-          <p className="mt-1.5 text-[12.5px] leading-5 text-slate-500">
-            Everyone gets the same hidden word. Fewer tries breaks a tie on the board.
-          </p>
-          <p className="mt-3 text-[12px] font-medium text-slate-600">
-            {wordDone === undefined
-              ? "Not finished yet."
-              : wordDone
-                ? "Finished today. You won."
-                : "Finished today. No win this time."}
-          </p>
-          <Link href="/word-guess/play/daily" className="btn-primary mt-4 self-start">
-            {wordDone === undefined ? "Play today's word" : "Open the word game"}
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </section>
-
-        <section className="card flex flex-col p-5">
-          <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-            Daily card deal
-          </p>
-          <h2 className="mt-1 text-lg font-semibold tracking-tight text-slate-900">
-            FreeCell deal {deal}
-          </h2>
-          <p className="mt-1.5 text-[12.5px] leading-5 text-slate-500">
-            The same 52 cards for every player. A faster win with fewer moves ranks higher.
-          </p>
-          <p className="mt-3 text-[12px] font-medium text-slate-600">
-            {cardDone === undefined
-              ? "Not finished yet."
-              : cardDone
-                ? "Finished today. You won."
-                : "Finished today. No win this time."}
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Link href={`/tools/freecell?deal=${deal}`} className="btn-primary">
-              {cardDone === undefined ? "Play today's deal" : "Open the deal"}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <Link href="/tools/freecell" className="btn-secondary">
-              Free play
-            </Link>
-          </div>
-        </section>
+      <div className="mt-8 flex items-center gap-2">
+        <ListChecks className="h-4 w-4 text-slate-400" aria-hidden="true" />
+        <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase">
+          All {dailies.length} daily challenges
+        </h2>
+      </div>
+      <p className="mt-1 max-w-2xl text-[12px] text-slate-400">
+        Each card shows the rule for that daily, today&apos;s state in this browser and a direct
+        link. A win or a best score is saved for the UTC day.
+      </p>
+      <div className="mt-4">
+        <DailyHub day={day} items={dailies} />
       </div>
 
-      <div className="mt-8 flex items-center gap-2">
+      <div className="mt-10 flex items-center gap-2">
         <Trophy className="h-4 w-4 text-slate-400" aria-hidden="true" />
         <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase">
-          Today&apos;s boards
+          Today&apos;s word and card boards
         </h2>
       </div>
       <p className="mt-1 max-w-2xl text-[12px] text-slate-400">
         Boards show a short name, such as Alex B., not your full name. Choose Anonymous on your
         profile to hide your name. The results reset at midnight UTC.
       </p>
-
       <div className="mt-4">
         <DailyBoards day={day} />
+      </div>
+
+      <div className="mt-10 flex items-center gap-2">
+        <Trophy className="h-4 w-4 text-slate-400" aria-hidden="true" />
+        <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase">
+          More daily boards
+        </h2>
+      </div>
+      <p className="mt-1 max-w-2xl text-[12px] text-slate-400">
+        Today&apos;s top five for Maze Runner X, Space Defender and Fluxball 2030. Sign in in the
+        game to post your own score.
+      </p>
+      <div className="mt-4">
+        <DailyGameBoards day={day} />
+      </div>
+
+      <div className="mt-10 flex items-center gap-2">
+        <History className="h-4 w-4 text-slate-400" aria-hidden="true" />
+        <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase">
+          Your daily history
+        </h2>
+      </div>
+      <p className="mt-1 max-w-2xl text-[12px] text-slate-400">
+        Your finished daily challenges, streak and full sweeps. Play any daily challenge to add
+        today.
+      </p>
+      <div className="mt-4">
+        <DailyHistory ids={dailyIds} />
       </div>
     </div>
   );

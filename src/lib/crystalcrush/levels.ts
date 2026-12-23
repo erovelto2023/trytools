@@ -5,6 +5,7 @@
  * a depth. The board itself is placed by the engine from the level definition.
  */
 
+import { utcDayKey } from "../daily-date";
 import {
   CAMPAIGN_LEVELS,
   EVENTS,
@@ -277,7 +278,7 @@ export function buildEndlessLevel(depthInput: number, seed: number): LevelDef {
 
 /** Every player gets the same puzzle for a date. */
 export function buildDailyLevel(date: string): LevelDef {
-  const key = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : todayKey();
+  const key = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : utcDayKey();
   const seed = hashString(`crystal-crush:daily:${key}`);
   const rng = mulberry32(seed);
   const worldIndex = seed % WORLDS.length;
@@ -320,14 +321,6 @@ export function buildDailyLevel(date: string): LevelDef {
     portals,
     treasures: 0,
   };
-}
-
-/** Local date key: YYYY-MM-DD. */
-export function todayKey(date: Date = new Date()): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
 }
 
 /** The day before a YYYY-MM-DD key. Used for daily streaks. */

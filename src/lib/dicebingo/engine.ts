@@ -625,10 +625,12 @@ export const DAILY_OPPONENT = { name: "Nadia Vale", characterId: "nadia-vale" };
 /** Days in a row that earn the daily bonus win. */
 export const DAILY_RUN_FOR_BONUS = 3;
 
+import { utcDayKey } from "../daily-date";
+
 /** The UTC date key of a time, as YYYY-MM-DD. Every player has the same key. */
 export function dailyKey(now: number = Date.now()): string {
   const time = Number.isFinite(now) ? now : Date.now();
-  return new Date(time).toISOString().slice(0, 10);
+  return utcDayKey(new Date(time));
 }
 
 /** The day before a date key. */

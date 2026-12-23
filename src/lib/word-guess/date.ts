@@ -1,10 +1,10 @@
+import { utcDayKey } from "../daily-date.ts";
+
 const DAY_MS = 86_400_000;
 
 /** The UTC calendar date as YYYY-MM-DD. Local time never changes it. */
 export function utcDateKey(date: Date = new Date()): string {
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(
-    date.getUTCDate()
-  ).padStart(2, "0")}`;
+  return utcDayKey(date);
 }
 
 /** Parse YYYY-MM-DD as a UTC midnight timestamp, or null. */
