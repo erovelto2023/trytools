@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1568" height="672" viewBox="0 0 1568 672"><style>text{font-family:Inter,Arial,Helvetica,sans-serif}</style><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4c0519"/><stop offset=".55" stop-color="#be123c"/><stop offset="1" stop-color="#fb7185"/></linearGradient><radialGradient id="ga" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fda4af" stop-opacity=".42"/><stop offset="1" stop-color="#fda4af" stop-opacity="0"/></radialGradient><radialGradient id="gb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fecdd3" stop-opacity=".32"/><stop offset="1" stop-color="#fecdd3" stop-opacity="0"/></radialGradient><linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4c0519" stop-opacity=".95"/><stop offset=".45" stop-color="#4c0519" stop-opacity="0"/></linearGradient></defs><rect width="1568" height="672" fill="url(#bg)"/><circle cx="1130" cy="330" r="360" fill="url(#ga)"/><circle cx="1330" cy="210" r="260" fill="url(#gb)"/><g opacity=".18" fill="none" stroke="#fda4af" stroke-width="2"><circle cx="1020" cy="340" r="290"/><circle cx="1020" cy="340" r="220"/></g>
+  <g transform="translate(880 120)">
+    <rect width="460" height="430" rx="24" fill="#ffffff" fill-opacity=".96"/>
+    <rect x="40" y="44" width="180" height="22" rx="11" fill="#ffe4e6"/>
+    <rect x="40" y="100" width="88" height="28" rx="14" fill="#ffe4e6"/><rect x="54" y="109" width="60" height="10" rx="5" fill="#fb7185"/><rect x="148" y="106" width="250" height="16" rx="8" fill="#e2e8f0"/>
+    <rect x="40" y="162" width="88" height="28" rx="14" fill="#ffe4e6"/><rect x="54" y="171" width="60" height="10" rx="5" fill="#fb7185"/><rect x="148" y="168" width="200" height="16" rx="8" fill="#e2e8f0"/>
+    <rect x="40" y="224" width="88" height="28" rx="14" fill="#ffe4e6"/><rect x="54" y="233" width="60" height="10" rx="5" fill="#fb7185"/><rect x="148" y="230" width="270" height="16" rx="8" fill="#e2e8f0"/>
+    <rect x="40" y="286" width="88" height="28" rx="14" fill="#ffe4e6"/><rect x="54" y="295" width="60" height="10" rx="5" fill="#fb7185"/><rect x="148" y="292" width="210" height="16" rx="8" fill="#e2e8f0"/>
+    <rect x="40" y="344" width="380" height="2" fill="#e2e8f0"/>
+    <rect x="40" y="362" width="380" height="44" rx="14" fill="#ffe4e6"/>
+    <text x="60" y="391" font-size="21" font-weight="800" fill="#9f1239">35 min planned</text>
+  </g>
+  <g transform="rotate(6 1360 118)"><circle cx="1360" cy="118" r="58" fill="#fda4af"/><circle cx="1360" cy="118" r="32" fill="none" stroke="#4c0519" stroke-width="7"/><path d="M1360 98v22l15 10" fill="none" stroke="#4c0519" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <path d="M1010 96Q1010 112 1026 112Q1010 112 1010 128Q1010 112 994 112Q1010 112 1010 96Z" fill="#fff1f2" opacity=".85"/>
+  <rect width="1568" height="672" fill="url(#fade)"/>
+</svg>

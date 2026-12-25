@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1568" height="672" viewBox="0 0 1568 672"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset=".55" stop-color="#2e1065"/><stop offset="1" stop-color="#3b137a"/></linearGradient><radialGradient id="ga" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#a78bfa" stop-opacity=".42"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></radialGradient><radialGradient id="gb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f0abfc" stop-opacity=".34"/><stop offset="1" stop-color="#f0abfc" stop-opacity="0"/></radialGradient><linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1e1b4b" stop-opacity=".95"/><stop offset=".45" stop-color="#1e1b4b" stop-opacity="0"/></linearGradient></defs><rect width="1568" height="672" fill="url(#bg)"/><circle cx="1120" cy="330" r="360" fill="url(#ga)"/><circle cx="1320" cy="220" r="250" fill="url(#gb)"/><g opacity=".18" fill="none" stroke="#a78bfa" stroke-width="2"><circle cx="1010" cy="340" r="290"/><circle cx="1010" cy="340" r="220"/></g>
+    <g transform="translate(980 190)">
+      <rect width="390" height="300" rx="24" fill="#ffffff" fill-opacity=".94"/>
+      <rect x="34" y="36" width="150" height="94" rx="16" fill="#ede9fe" stroke="#a78bfa" stroke-width="5"/>
+      <circle cx="58" cy="62" r="8" fill="#7c3aed"/>
+      <path d="M50 36l30 30" stroke="#a78bfa" stroke-width="5"/>
+      <rect x="88" y="66" width="78" height="14" rx="7" fill="#7c3aed"/>
+      <rect x="88" y="90" width="52" height="10" rx="5" fill="#c4b5fd"/>
+      <g transform="translate(34 152)"><rect width="322" height="32" rx="10" fill="#ede9fe"/><text x="16" y="22" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="600" fill="#5b21b6">SH-APP-BLK-M-001</text></g><g transform="translate(34 194)"><rect width="322" height="32" rx="10" fill="#f5f3ff"/><text x="16" y="22" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="600" fill="#5b21b6">SH-APP-BLK-M-002</text></g><g transform="translate(34 236)"><rect width="322" height="32" rx="10" fill="#f5f3ff"/><text x="16" y="22" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="600" fill="#5b21b6">SH-APP-BLK-M-003</text></g>
+      <rect x="210" y="40" width="112" height="86" rx="16" fill="#a78bfa" fill-opacity=".35"/>
+      <path d="M236 84h60M246 66h40" stroke="#7c3aed" stroke-width="8" stroke-linecap="round"/>
+    </g><rect width="1568" height="672" fill="url(#fade)"/></svg>

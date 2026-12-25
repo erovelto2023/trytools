@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1568" height="672" viewBox="0 0 1568 672"><style>text{font-family:Inter,Arial,Helvetica,sans-serif}</style><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f172a"/><stop offset=".55" stop-color="#164e63"/><stop offset="1" stop-color="#0e7490"/></linearGradient><radialGradient id="ga" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#67e8f9" stop-opacity=".42"/><stop offset="1" stop-color="#67e8f9" stop-opacity="0"/></radialGradient><radialGradient id="gb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#a5f3fc" stop-opacity=".32"/><stop offset="1" stop-color="#a5f3fc" stop-opacity="0"/></radialGradient><linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f172a" stop-opacity=".95"/><stop offset=".45" stop-color="#0f172a" stop-opacity="0"/></linearGradient></defs><rect width="1568" height="672" fill="url(#bg)"/><circle cx="1130" cy="330" r="360" fill="url(#ga)"/><circle cx="1330" cy="210" r="260" fill="url(#gb)"/><g opacity=".18" fill="none" stroke="#67e8f9" stroke-width="2"><circle cx="1020" cy="340" r="290"/><circle cx="1020" cy="340" r="220"/></g>
+  <g transform="translate(850 140)">
+    <rect width="540" height="396" rx="24" fill="#ffffff" fill-opacity=".96"/>
+    <circle cx="36" cy="34" r="8" fill="#f87171"/><circle cx="60" cy="34" r="8" fill="#fbbf24"/><circle cx="84" cy="34" r="8" fill="#34d399"/>
+    <text x="280" y="40" text-anchor="middle" font-size="18" font-weight="700" fill="#64748b">styles.css</text>
+    <text x="34" y="102" font-family="Consolas,monospace" font-size="26" fill="#0f172a">.card {</text>
+    <text x="64" y="144" font-family="Consolas,monospace" font-size="26" fill="#334155">padding: 16px;</text>
+    <text x="64" y="186" font-family="Consolas,monospace" font-size="26" fill="#334155">color: #1e293b;</text>
+    <text x="34" y="228" font-family="Consolas,monospace" font-size="26" fill="#0f172a">}</text>
+    <rect x="34" y="264" width="472" height="72" rx="16" fill="#cffafe"/>
+    <text x="52" y="307" font-family="Consolas,monospace" font-size="21" fill="#0e7490">.card{padding:16px;color:#1e293b}</text>
+  </g>
+  <g transform="rotate(-5 1360 140)"><rect x="1262" y="106" width="196" height="68" rx="34" fill="#67e8f9"/><text x="1360" y="151" text-anchor="middle" font-weight="800" font-size="32" fill="#083344">-64%</text></g>
+  <path d="M1350 300Q1350 316 1366 316Q1350 316 1350 332Q1350 316 1334 316Q1350 316 1350 300Z" fill="#e0f2fe" opacity=".85"/>
+  <rect width="1568" height="672" fill="url(#fade)"/>
+</svg>

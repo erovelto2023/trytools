@@ -107,9 +107,9 @@ function liveFilter(placement: "floating" | "inline") {
   };
 }
 
-export async function getFloatingAdvertisements(): Promise<PublicAdvertisement[]> {
+async function listAdvertisements(placement: "floating" | "inline"): Promise<PublicAdvertisement[]> {
   return safeDb(async () => {
-    const docs = await Advertisement.find(liveFilter("floating"))
+    const docs = await Advertisement.find(liveFilter(placement))
       .sort({ priority: -1, createdAt: -1 })
       .limit(6)
       .lean();
@@ -117,11 +117,11 @@ export async function getFloatingAdvertisements(): Promise<PublicAdvertisement[]
   }, []);
 }
 
-export async function getInlineAdvertisement(): Promise<PublicAdvertisement | null> {
-  return safeDb(async () => {
-    const doc = await Advertisement.findOne(liveFilter("inline"))
-      .sort({ priority: -1, createdAt: -1 })
-      .lean();
-    return doc ? toPublicAdvertisement(doc) : null;
-  }, null);
+export function getFloatingAdvertisements(): Promise<PublicAdvertisement[]> {
+  return listAdvertisements("floating");
+}
+
+/** Live featured blog cards, in display order. Each page load shows the next one. */
+export function getInlineAdvertisements(): Promise<PublicAdvertisement[]> {
+  return listAdvertisements("inline");
 }

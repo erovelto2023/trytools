@@ -1,0 +1,74 @@
+"use client";
+
+import { Camera, ChevronRight, Clapperboard, Download, Film, Layers, MonitorPlay } from "lucide-react";
+
+/** The three steps inside the Editor. */
+export type EditorStep = "media" | "edit" | "export";
+
+/** The six steps of one video, in order. */
+export type WorkflowStepId = "storyboard" | "prompter" | "recorder" | "cuts" | "edit" | "export";
+
+export type WorkflowStep = {
+  id: WorkflowStepId;
+  number: number;
+  label: string;
+  hint: string;
+  icon: typeof Clapperboard;
+};
+
+export const WORKFLOW_STEPS: WorkflowStep[] = [
+  { id: "storyboard", number: 1, label: "Storyboard", hint: "Plan the story scene by scene.", icon: Clapperboard },
+  { id: "prompter", number: 2, label: "Prompter", hint: "Read the script aloud and record your voice.", icon: MonitorPlay },
+  { id: "recorder", number: 3, label: "Recorder", hint: "Capture your camera, your screen, or both.", icon: Camera },
+  { id: "cuts", number: 4, label: "Cuts", hint: "Trim a long clip to the best parts.", icon: Film },
+  { id: "edit", number: 5, label: "Editor", hint: "Arrange clips, titles, looks and sound.", icon: Layers },
+  { id: "export", number: 6, label: "Export", hint: "Pick the format and save the video.", icon: Download },
+];
+
+/** A compact row of the six steps for the top of every project workspace. */
+export function WorkflowBar({
+  current,
+  onSelect,
+}: {
+  current: WorkflowStepId | null;
+  onSelect: (step: WorkflowStepId) => void;
+}) {
+  return (
+    <nav aria-label="Video steps" className="rounded-2xl border border-[#1c3049] bg-[#0e1c31] px-2 py-2">
+      <ol className="flex items-center gap-1 overflow-x-auto">
+        {WORKFLOW_STEPS.map((step, index) => {
+          const Icon = step.icon;
+          const active = step.id === current;
+          return (
+            <li key={step.id} className="flex shrink-0 items-center gap-1">
+              {index > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#3a567c]" aria-hidden="true" />}
+              <button
+                type="button"
+                onClick={() => onSelect(step.id)}
+                aria-current={active ? "step" : undefined}
+                aria-label={`Step ${step.number}: ${step.label}`}
+                title={step.hint}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] ${
+                  active
+                    ? "bg-[#142d4d] text-[#f2f7ff] shadow-[inset_0_0_0_1px_#5aa9ff66]"
+                    : "text-[#9db4d2] hover:bg-[#102036] hover:text-[#e6effc]"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`grid h-5 w-5 place-items-center rounded-full text-[10px] font-semibold ${
+                    active ? "bg-[#5aa9ff] text-[#061326]" : "bg-[#152a47] text-[#9db4d2]"
+                  }`}
+                >
+                  {step.number}
+                </span>
+                <Icon className={`h-3.5 w-3.5 ${active ? "text-[#5aa9ff]" : ""}`} aria-hidden="true" />
+                {step.label}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}

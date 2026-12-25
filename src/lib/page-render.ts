@@ -1,3 +1,4 @@
+import { adRotationKey } from "./ad-rotation.ts";
 import type { AffiliateOffer, BannerAffiliate } from "./affiliate-pages";
 import type { PageBlock, PageDraft, PageItem } from "./pages";
 
@@ -420,13 +421,14 @@ export function renderAffiliateCard(affiliates: AffiliateOffer[] = []): string {
     items.length > 1
       ? `<div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid #f1f5f9;background:#f8fafc;padding:6px 16px"><span style="font-size:10px;color:#94a3b8"><span data-tt-count>1</span> of ${items.length}</span><button type="button" data-tt-next style="background:none;border:0;cursor:pointer;font:600 10px/1 ${FONT_STACK};color:#64748b">Next offer →</button></div>`
       : "";
+  const rotationKey = JSON.stringify(adRotationKey("floating"));
 
   return `<aside id="tt-floating-offer" aria-label="Sponsored offer" style="position:fixed;right:20px;bottom:20px;z-index:30;width:min(360px,calc(100vw - 32px));overflow:hidden;border:1px solid #e2e8f0;border-radius:18px;background:rgba(255,255,255,.97);box-shadow:0 24px 48px -12px rgba(15,23,42,.25);font-family:${FONT_STACK};line-height:1.4;color:#0f172a">
     <button type="button" data-tt-close aria-label="Dismiss sponsored card" style="position:absolute;top:10px;right:10px;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:#94a3b8;font-size:16px;line-height:1;cursor:pointer">×</button>
     ${cards}
     ${nav}
   </aside>
-  <script>(function(){var host=document.getElementById("tt-floating-offer");if(!host)return;var items=host.querySelectorAll("[data-tt-offer]");var count=host.querySelector("[data-tt-count]");var i=0;var next=host.querySelector("[data-tt-next]");if(next){next.addEventListener("click",function(){items[i].style.display="none";i=(i+1)%items.length;items[i].style.display="flex";if(count)count.textContent=String(i+1);});}var close=host.querySelector("[data-tt-close]");if(close){close.addEventListener("click",function(){host.remove();});}})();</script>`;
+  <script>(function(){var host=document.getElementById("tt-floating-offer");if(!host)return;var items=host.querySelectorAll("[data-tt-offer]");var count=host.querySelector("[data-tt-count]");var key=${rotationKey};var i=0;if(items.length>1){try{var raw=localStorage.getItem(key);var last=raw===null?NaN:parseInt(raw,10);if(isFinite(last)){i=((last+1)%items.length+items.length)%items.length;}localStorage.setItem(key,String(i));}catch(e){}for(var k=0;k<items.length;k++){items[k].style.display=k===i?"flex":"none";}if(count){count.textContent=String(i+1);}}var next=host.querySelector("[data-tt-next]");if(next){next.addEventListener("click",function(){if(items.length<2)return;items[i].style.display="none";i=(i+1)%items.length;items[i].style.display="flex";if(count)count.textContent=String(i+1);try{localStorage.setItem(key,String(i));}catch(e){}});}var close=host.querySelector("[data-tt-close]");if(close){close.addEventListener("click",function(){host.remove();});}})();</script>`;
 }
 
 /** A slim sponsored banner for landing pages, above the page end. */

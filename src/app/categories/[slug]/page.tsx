@@ -38,6 +38,61 @@ export async function generateMetadata({
 
 const PAGE_SIZE = 24;
 const GROUPED_CATEGORIES = ["Puzzles", "Cards", "Boards", "Games"];
+const PLANNER_GUIDE = [
+  {
+    slug: "productivity-dashboard",
+    name: "Productivity Dashboard",
+    text: "Start here. See your tasks, goals, time and habits for today.",
+  },
+  {
+    slug: "goal-tracker",
+    name: "Goal Tracker",
+    text: "Set goals with steps and target dates. Progress shows on the dashboard.",
+  },
+  {
+    slug: "priority-matrix",
+    name: "Priority Matrix",
+    text: "Sort tasks by urgent and important. Do-first tasks show on the dashboard.",
+  },
+  {
+    slug: "time-blocking-planner",
+    name: "Time-Blocking Planner",
+    text: "Plan your week in time blocks. Today's blocks show on the dashboard.",
+  },
+  {
+    slug: "time-tracker",
+    name: "Time Tracker & Weekly Time Audit",
+    text: "Track your time and review the week. Your total shows on the dashboard.",
+  },
+];
+
+const SALES_GUIDE = [
+  {
+    slug: "customer-clarity-map",
+    name: "Customer Clarity Map",
+    text: "Write the one-page brief first. The other Sales tools can read it.",
+  },
+  {
+    slug: "sales-conversation-planner",
+    name: "Sales Conversation Planner",
+    text: "Plan the stages, with the brief loaded and stage times set.",
+  },
+  {
+    slug: "objection-rehearsal",
+    name: "Objection Rehearsal",
+    text: "Practise the objection you expect, or one of your own.",
+  },
+  {
+    slug: "sales-meeting-review",
+    name: "Meeting Mirror",
+    text: "Review the call, compare it with your plan, and practise the weakest stage.",
+  },
+  {
+    slug: "sales-voice-check",
+    name: "Sales Voice Check",
+    text: "Check your selling style and how to adapt it for other buyers.",
+  },
+];
 
 export default async function CategoryPage({
   params,
@@ -91,6 +146,52 @@ export default async function CategoryPage({
         {total} {total === 1 ? "tool" : "tools"}
         {pageCount > 1 && ` · page ${page} of ${pageCount}`}
       </p>
+
+      {category.name === "Sales" && (
+        <section className="card mt-6 p-5" aria-label="How to use the Sales tools together">
+          <h2 className="text-base font-semibold tracking-tight text-slate-900">How to use these together</h2>
+          <p className="mt-1 text-[13px] leading-6 text-slate-600">
+            Each tool saves your work in this browser, so the next step can pick it up.
+          </p>
+          <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {SALES_GUIDE.map((step, index) => (
+              <li key={step.slug} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                <p className="text-[11px] font-semibold text-brand-700">Step {index + 1}</p>
+                <Link
+                  href={`/tools/${step.slug}`}
+                  className="mt-0.5 block text-sm font-medium text-slate-900 hover:text-brand-600"
+                >
+                  {step.name}
+                </Link>
+                <p className="mt-1 text-[12px] leading-5 text-slate-500">{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {category.name === "Planner" && (
+        <section className="card mt-6 p-5" aria-label="How to use the Productivity tools together">
+          <h2 className="text-base font-semibold tracking-tight text-slate-900">How to use these together</h2>
+          <p className="mt-1 text-[13px] leading-6 text-slate-600">
+            The five productivity tools save your work in this browser, and the dashboard reads it all.
+          </p>
+          <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {PLANNER_GUIDE.map((step, index) => (
+              <li key={step.slug} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                <p className="text-[11px] font-semibold text-brand-700">Step {index + 1}</p>
+                <Link
+                  href={`/tools/${step.slug}`}
+                  className="mt-0.5 block text-sm font-medium text-slate-900 hover:text-brand-600"
+                >
+                  {step.name}
+                </Link>
+                <p className="mt-1 text-[12px] leading-5 text-slate-500">{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {category.name === "Puzzles" ? (
         <PuzzleGroupSections tools={categoryTools} accessMap={accessMap} />

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1568" height="672" viewBox="0 0 1568 672"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#052e16"/><stop offset=".55" stop-color="#14532d"/><stop offset="1" stop-color="#166534"/></linearGradient><radialGradient id="ga" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#4ade80" stop-opacity=".42"/><stop offset="1" stop-color="#4ade80" stop-opacity="0"/></radialGradient><radialGradient id="gb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#bbf7d0" stop-opacity=".34"/><stop offset="1" stop-color="#bbf7d0" stop-opacity="0"/></radialGradient><linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#052e16" stop-opacity=".95"/><stop offset=".45" stop-color="#052e16" stop-opacity="0"/></linearGradient></defs><rect width="1568" height="672" fill="url(#bg)"/><circle cx="1120" cy="330" r="360" fill="url(#ga)"/><circle cx="1320" cy="220" r="250" fill="url(#gb)"/><g opacity=".18" fill="none" stroke="#4ade80" stroke-width="2"><circle cx="1010" cy="340" r="290"/><circle cx="1010" cy="340" r="220"/></g>
+    <g transform="translate(950 176)">
+      <rect x="220" y="0" width="250" height="300" rx="24" fill="#ffffff" fill-opacity=".96"/>
+      <rect x="244" y="24" width="202" height="150" rx="16" fill="#86efac"/>
+      <circle cx="296" cy="76" r="22" fill="#ffffff" fill-opacity=".9"/>
+      <path d="M256 162l54-56 40 38 30-28 42 46z" fill="#15803d"/>
+      <rect x="244" y="192" width="150" height="18" rx="9" fill="#14532d"/>
+      <rect x="244" y="222" width="110" height="14" rx="7" fill="#86efac"/>
+      <rect x="244" y="254" width="70" height="22" rx="11" fill="#15803d"/>
+      <rect x="0" y="70" width="190" height="200" rx="24" fill="#ffffff" fill-opacity=".9"/>
+      <rect x="24" y="94" width="142" height="92" rx="14" fill="#bbf7d0"/>
+      <path d="M34 178l38-40 28 28 26-24 28 30z" fill="#15803d"/>
+      <rect x="24" y="204" width="110" height="14" rx="7" fill="#14532d"/>
+      <rect x="24" y="228" width="74" height="12" rx="6" fill="#86efac"/>
+      <circle cx="446" cy="18" r="48" fill="#4ade80"/>
+      <path d="M428 20a20 20 0 0 1 40 0c0 16-20 26-20 26s-20-10-20-26z" fill="#052e16"/>
+      <circle cx="448" cy="18" r="7" fill="#4ade80"/>
+    </g><rect width="1568" height="672" fill="url(#fade)"/></svg>

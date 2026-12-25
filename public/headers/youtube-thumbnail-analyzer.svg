@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1568" height="672" viewBox="0 0 1568 672"><style>text{font-family:Inter,Arial,Helvetica,sans-serif}</style><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7f1d1d"/><stop offset=".55" stop-color="#dc2626"/><stop offset="1" stop-color="#fca5a5"/></linearGradient><radialGradient id="ga" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fecaca" stop-opacity=".42"/><stop offset="1" stop-color="#fecaca" stop-opacity="0"/></radialGradient><radialGradient id="gb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fee2e2" stop-opacity=".32"/><stop offset="1" stop-color="#fee2e2" stop-opacity="0"/></radialGradient><linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7f1d1d" stop-opacity=".95"/><stop offset=".45" stop-color="#7f1d1d" stop-opacity="0"/></linearGradient></defs><rect width="1568" height="672" fill="url(#bg)"/><circle cx="1130" cy="330" r="360" fill="url(#ga)"/><circle cx="1330" cy="210" r="260" fill="url(#gb)"/><g opacity=".18" fill="none" stroke="#fecaca" stroke-width="2"><circle cx="1020" cy="340" r="290"/><circle cx="1020" cy="340" r="220"/></g>
+  <g transform="translate(850 170)">
+    <rect width="520" height="380" rx="24" fill="#ffffff" fill-opacity=".96"/>
+    <rect x="40" y="40" width="160" height="22" rx="11" fill="#fee2e2"/>
+    <rect x="40" y="92" width="320" height="180" rx="14" fill="#fee2e2"/>
+    <g stroke="#fca5a5" stroke-width="3" opacity=".7"><line x1="147" y1="92" x2="147" y2="272"/><line x1="253" y1="92" x2="253" y2="272"/><line x1="40" y1="152" x2="360" y2="152"/><line x1="40" y1="212" x2="360" y2="212"/></g>
+    <rect x="160" y="144" width="80" height="56" rx="14" fill="#dc2626"/><polygon points="190,160 190,184 212,172" fill="#ffffff"/>
+    <rect x="380" y="104" width="100" height="14" rx="7" fill="#fca5a5"/><rect x="380" y="131" width="76" height="14" rx="7" fill="#fca5a5"/><rect x="380" y="158" width="100" height="14" rx="7" fill="#fca5a5"/><rect x="380" y="185" width="60" height="14" rx="7" fill="#fecaca"/><rect x="380" y="212" width="88" height="14" rx="7" fill="#fecaca"/><rect x="380" y="239" width="70" height="14" rx="7" fill="#fecaca"/>
+    <rect x="40" y="292" width="440" height="20" rx="10" fill="#fee2e2"/><rect x="40" y="324" width="300" height="14" rx="7" fill="#fecaca"/>
+  </g>
+  <g><circle cx="1385" cy="240" r="60" fill="#fecaca"/><polygon points="1370,224 1370,256 1400,240" fill="#7f1d1d"/></g>
+  <path d="M760 230Q760 246 776 246Q760 246 760 262Q760 246 744 246Q760 246 760 230Z" fill="#fee2e2" opacity=".85"/>
+  <rect width="1568" height="672" fill="url(#fade)"/>
+</svg>

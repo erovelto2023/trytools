@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1568" height="672" viewBox="0 0 1568 672"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c2a3e"/><stop offset=".55" stop-color="#0b3a52"/><stop offset="1" stop-color="#0e4f6b"/></linearGradient><radialGradient id="ga" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#38bdf8" stop-opacity=".42"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient><radialGradient id="gb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#bae6fd" stop-opacity=".34"/><stop offset="1" stop-color="#bae6fd" stop-opacity="0"/></radialGradient><linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0c2a3e" stop-opacity=".95"/><stop offset=".45" stop-color="#0c2a3e" stop-opacity="0"/></linearGradient></defs><rect width="1568" height="672" fill="url(#bg)"/><circle cx="1120" cy="330" r="360" fill="url(#ga)"/><circle cx="1320" cy="220" r="250" fill="url(#gb)"/><g opacity=".18" fill="none" stroke="#38bdf8" stroke-width="2"><circle cx="1010" cy="340" r="290"/><circle cx="1010" cy="340" r="220"/></g>
+    <g transform="translate(990 190)">
+      <rect width="380" height="300" rx="24" fill="#ffffff" fill-opacity=".95"/>
+      <rect x="30" y="30" width="320" height="80" rx="18" fill="#0ea5e9"/>
+      <circle cx="76" cy="70" r="14" fill="#e0f2fe"/><circle cx="190" cy="70" r="14" fill="#e0f2fe"/><circle cx="304" cy="70" r="14" fill="#e0f2fe"/>
+      <text x="190" y="216" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="92" font-weight="700" fill="#0c4a6e">36</text>
+      <text x="190" y="262" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="22" font-weight="600" letter-spacing="3" fill="#38bdf8">YEARS OLD</text>
+      <circle cx="338" cy="-18" r="52" fill="#38bdf8"/>
+      <path d="M314 -18h48M338 -42v48" stroke="#0c2a3e" stroke-width="8" stroke-linecap="round"/>
+    </g><rect width="1568" height="672" fill="url(#fade)"/></svg>

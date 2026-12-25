@@ -80,6 +80,10 @@
 [data-theme="dark"] .hover\:text-brand-700:hover {
   color: #8fb0ff;
 }
+[data-theme="dark"] .text-brand-800,
+[data-theme="dark"] .text-brand-900 {
+  color: #f4f6fa;
+}
 
 /* White text stays white on brand colours and dark panels. */
 [data-theme="dark"] .text-white,
@@ -216,7 +220,8 @@
 [data-theme="dark"] .bg-emerald-50 {
   background-color: #062a1f;
 }
-[data-theme="dark"] .text-emerald-700 {
+[data-theme="dark"] .text-emerald-700,
+[data-theme="dark"] .text-emerald-800 {
   color: #7ce3b0;
 }
 [data-theme="dark"] .bg-green-50 {
@@ -228,7 +233,8 @@
 [data-theme="dark"] .bg-rose-50 {
   background-color: #2d1017;
 }
-[data-theme="dark"] .text-rose-700 {
+[data-theme="dark"] .text-rose-700,
+[data-theme="dark"] .text-rose-600 {
   color: #ffa6b8;
 }
 [data-theme="dark"] .bg-red-50 {

@@ -1,7 +1,15 @@
+"use client";
+
 import { ArrowUpRight } from "lucide-react";
 import type { PublicAdvertisement } from "@/lib/ads";
+import { useAdRotation } from "./useAdRotation";
 
-export default function AdvertisementCard({ advertisement }: { advertisement: PublicAdvertisement }) {
+export default function AdvertisementCard({ advertisements }: { advertisements: PublicAdvertisement[] }) {
+  const [index] = useAdRotation("inline", advertisements.length);
+  if (index === null) return null;
+  const advertisement = advertisements[index % advertisements.length];
+  if (!advertisement) return null;
+
   return (
     <aside className="not-prose my-8 overflow-hidden rounded-2xl border border-amber-100 bg-linear-to-br from-amber-50/70 to-orange-50/50 p-5">
       <div className="flex items-start gap-4">

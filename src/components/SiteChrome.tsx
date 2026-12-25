@@ -32,7 +32,8 @@ export default function SiteChrome({
   if (
     pathname?.startsWith("/share") ||
     pathname?.startsWith("/rsvp") ||
-    pathname?.startsWith("/blockwise")
+    pathname?.startsWith("/blockwise") ||
+    pathname?.startsWith("/clipwright")
   ) {
     return <>{children}</>;
   }

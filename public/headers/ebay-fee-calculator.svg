@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1568" height="672" viewBox="0 0 1568 672"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#04231a"/><stop offset=".55" stop-color="#063b2b"/><stop offset="1" stop-color="#0a4a35"/></linearGradient><radialGradient id="ga" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#34d399" stop-opacity=".42"/><stop offset="1" stop-color="#34d399" stop-opacity="0"/></radialGradient><radialGradient id="gb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#a7f3d0" stop-opacity=".34"/><stop offset="1" stop-color="#a7f3d0" stop-opacity="0"/></radialGradient><linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#04231a" stop-opacity=".95"/><stop offset=".45" stop-color="#04231a" stop-opacity="0"/></linearGradient></defs><rect width="1568" height="672" fill="url(#bg)"/><circle cx="1120" cy="330" r="360" fill="url(#ga)"/><circle cx="1320" cy="220" r="250" fill="url(#gb)"/><g opacity=".18" fill="none" stroke="#34d399" stroke-width="2"><circle cx="1010" cy="340" r="290"/><circle cx="1010" cy="340" r="220"/></g>
+    <g transform="translate(990 190)">
+      <rect width="380" height="300" rx="24" fill="#ffffff" fill-opacity=".94"/>
+      <path d="M48 44h180l52 52v160a12 12 0 0 1-12 12H48a12 12 0 0 1-12-12V56a12 12 0 0 1 12-12z" fill="#ecfdf5" stroke="#34d399" stroke-width="6"/>
+      <path d="M228 44v40a12 12 0 0 0 12 12h40" fill="none" stroke="#34d399" stroke-width="6"/>
+      <rect x="64" y="96" width="150" height="14" rx="7" fill="#059669"/>
+      <rect x="64" y="134" width="120" height="10" rx="5" fill="#a7f3d0"/>
+      <rect x="64" y="160" width="160" height="10" rx="5" fill="#a7f3d0"/>
+      <rect x="64" y="200" width="140" height="14" rx="7" fill="#047857"/>
+      <circle cx="306" cy="56" r="48" fill="#34d399"/>
+      <text x="306" y="70" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="40" font-weight="700" fill="#04231a">$</text>
+    </g><rect width="1568" height="672" fill="url(#fade)"/></svg>

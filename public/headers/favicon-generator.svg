@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1568" height="672" viewBox="0 0 1568 672"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f172a"/><stop offset=".55" stop-color="#1e293b"/><stop offset="1" stop-color="#334155"/></linearGradient><radialGradient id="ga" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#38bdf8" stop-opacity=".42"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient><radialGradient id="gb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e0f2fe" stop-opacity=".3"/><stop offset="1" stop-color="#e0f2fe" stop-opacity="0"/></radialGradient><linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f172a" stop-opacity=".95"/><stop offset=".45" stop-color="#0f172a" stop-opacity="0"/></linearGradient></defs><rect width="1568" height="672" fill="url(#bg)"/><circle cx="1120" cy="330" r="360" fill="url(#ga)"/><circle cx="1320" cy="220" r="250" fill="url(#gb)"/><g opacity=".18" fill="none" stroke="#38bdf8" stroke-width="2"><circle cx="1010" cy="340" r="290"/><circle cx="1010" cy="340" r="220"/></g>
+    <g transform="translate(950 190)">
+      <rect x="0" y="20" width="470" height="280" rx="24" fill="#ffffff" fill-opacity=".95"/>
+      <rect x="0" y="20" width="470" height="66" rx="24" fill="#e2e8f0"/>
+      <circle cx="42" cy="53" r="10" fill="#fb7185"/><circle cx="72" cy="53" r="10" fill="#fbbf24"/><circle cx="102" cy="53" r="10" fill="#4ade80"/>
+      <rect x="40" y="112" width="140" height="44" rx="14" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="3"/>
+      <rect x="54" y="120" width="28" height="28" rx="8" fill="#0f172a"/>
+      <text x="68" y="142" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="700" fill="#ffffff">T</text>
+      <rect x="96" y="130" width="64" height="9" rx="4" fill="#94a3b8"/>
+      <g transform="translate(40 200)">
+        <rect width="52" height="52" rx="12" fill="#0f172a"/>
+        <text x="26" y="36" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="700" fill="#ffffff">T</text>
+        <text x="26" y="76" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="14" fill="#64748b">16</text>
+      </g>
+      <g transform="translate(130 190)">
+        <rect width="72" height="72" rx="16" fill="#0f172a"/>
+        <text x="36" y="50" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="36" font-weight="700" fill="#ffffff">T</text>
+        <text x="36" y="96" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="14" fill="#64748b">32</text>
+      </g>
+      <g transform="translate(246 178)">
+        <rect width="96" height="96" rx="22" fill="#0f172a"/>
+        <text x="48" y="66" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="46" font-weight="700" fill="#ffffff">T</text>
+        <text x="48" y="120" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="14" fill="#64748b">48</text>
+      </g>
+      <circle cx="440" cy="10" r="46" fill="#38bdf8"/>
+      <path d="M422 10h36M440 -8v36" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>
+    </g><rect width="1568" height="672" fill="url(#fade)"/></svg>

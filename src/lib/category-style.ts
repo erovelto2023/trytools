@@ -102,6 +102,13 @@ export const CATEGORY_STYLES: Record<ToolCategory, CategoryStyle> = {
     wash: "bg-linear-to-br from-fuchsia-50/90 via-fuchsia-50/30 to-transparent",
     border: "border-fuchsia-100",
   },
+  Sales: {
+    gradient: "from-blue-600 to-violet-600",
+    pill: "bg-blue-50 text-blue-700 ring-blue-100",
+    text: "text-blue-600",
+    wash: "bg-linear-to-br from-blue-50/90 via-blue-50/30 to-transparent",
+    border: "border-blue-100",
+  },
   Planner: {
     gradient: "from-rose-400 to-amber-400",
     pill: "bg-rose-50 text-rose-700 ring-rose-100",

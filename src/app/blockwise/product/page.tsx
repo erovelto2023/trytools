@@ -160,9 +160,9 @@ export default function ProductPage() {
       <div className="coin-showcase-copy">
       <span className="coin-eyebrow">Search and find</span>
       <h2>The right tool, before the coffee gets cold.</h2>
-      <p>Search by name, or browse 13 focused categories. Each tool does one job well, with no setup and no clutter.</p>
+      <p>Search by name, or browse 14 focused categories. Each tool does one job well, with no setup and no clutter.</p>
       <ul className="coin-check">
-      <li>13 categories, from text to printables</li>
+      <li>14 categories, from text and sales to printables</li>
       <li>Free tools need no account</li>
       <li>Pro tools open with a plan</li>
       </ul>

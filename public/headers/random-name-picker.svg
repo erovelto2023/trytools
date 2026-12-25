@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1568" height="672" viewBox="0 0 1568 672"><style>text{font-family:Inter,Arial,Helvetica,sans-serif}</style><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b0764"/><stop offset=".55" stop-color="#a21caf"/><stop offset="1" stop-color="#e879f9"/></linearGradient><radialGradient id="ga" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f0abfc" stop-opacity=".42"/><stop offset="1" stop-color="#f0abfc" stop-opacity="0"/></radialGradient><radialGradient id="gb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fae8ff" stop-opacity=".32"/><stop offset="1" stop-color="#fae8ff" stop-opacity="0"/></radialGradient><linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3b0764" stop-opacity=".95"/><stop offset=".45" stop-color="#3b0764" stop-opacity="0"/></linearGradient></defs><rect width="1568" height="672" fill="url(#bg)"/><circle cx="1130" cy="330" r="360" fill="url(#ga)"/><circle cx="1330" cy="210" r="260" fill="url(#gb)"/><g opacity=".18" fill="none" stroke="#f0abfc" stroke-width="2"><circle cx="1020" cy="340" r="290"/><circle cx="1020" cy="340" r="220"/></g>
+  <g transform="translate(860 130)">
+    <rect width="500" height="410" rx="24" fill="#ffffff" fill-opacity=".96"/>
+    <rect x="40" y="44" width="170" height="22" rx="11" fill="#fae8ff"/>
+    <rect x="40" y="94" width="420" height="48" rx="14" fill="#f0abfc"/><rect x="64" y="110" width="150" height="16" rx="8" fill="#701a75"/><circle cx="420" cy="118" r="14" fill="#701a75"/><path d="M413 118l5 5 9-10" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="40" y="150" width="420" height="48" rx="14" fill="#f8fafc"/><rect x="64" y="166" width="120" height="16" rx="8" fill="#cbd5e1"/>
+    <rect x="40" y="206" width="420" height="48" rx="14" fill="#f8fafc"/><rect x="64" y="222" width="160" height="16" rx="8" fill="#cbd5e1"/>
+    <rect x="40" y="262" width="420" height="48" rx="14" fill="#f8fafc"/><rect x="64" y="278" width="130" height="16" rx="8" fill="#cbd5e1"/>
+    <rect x="40" y="332" width="420" height="50" rx="14" fill="#fae8ff"/>
+    <text x="250" y="364" text-anchor="middle" font-size="22" font-weight="800" fill="#701a75">Winner: Chloë</text>
+  </g>
+  <g transform="rotate(6 1360 118)"><circle cx="1360" cy="118" r="58" fill="#f0abfc"/><path d="M1360 86l10 20 22 3-16 15 4 22-20-11-20 11 4-22-16-15 22-3z" fill="#3b0764"/></g>
+  <path d="M1010 96Q1010 112 1026 112Q1010 112 1010 128Q1010 112 994 112Q1010 112 1010 96Z" fill="#fdf4ff" opacity=".85"/>
+  <rect width="1568" height="672" fill="url(#fade)"/>
+</svg>

@@ -28,6 +28,203 @@ const registry: Record<string, ComponentType> = {
   "slug-generator": lazyTool(() => import("./TextTools").then((m) => ({ default: m.SlugGenerator }))),
   "lorem-ipsum": lazyTool(() => import("./TextTools").then((m) => ({ default: m.LoremIpsum }))),
   "text-to-speech": lazyTool(() => import("./TextTools").then((m) => ({ default: m.TextToSpeech }))),
+  "grammar-checker": lazyTool(() =>
+    import("./WritingTools").then((m) => ({ default: m.GrammarChecker }))
+  ),
+  "text-summarizer": lazyTool(() =>
+    import("./WritingTools").then((m) => ({ default: m.TextSummarizer }))
+  ),
+  "paraphrasing-tool": lazyTool(() =>
+    import("./WritingTools").then((m) => ({ default: m.Paraphraser }))
+  ),
+  "email-generator": lazyTool(() =>
+    import("./WritingTools").then((m) => ({ default: m.EmailGenerator }))
+  ),
+  "business-name-generator": lazyTool(() =>
+    import("./WritingTools").then((m) => ({ default: m.BusinessNameGenerator }))
+  ),
+  "slogan-generator": lazyTool(() =>
+    import("./WritingTools").then((m) => ({ default: m.SloganGenerator }))
+  ),
+  "html-formatter": lazyTool(() =>
+    import("./WebTools").then((m) => ({ default: m.HtmlFormatter }))
+  ),
+  "css-minifier": lazyTool(() =>
+    import("./WebTools").then((m) => ({ default: m.CssMinifier }))
+  ),
+  "javascript-minifier": lazyTool(() =>
+    import("./WebTools").then((m) => ({ default: m.JavaScriptMinifier }))
+  ),
+  "html-color-picker": lazyTool(() =>
+    import("./WebTools").then((m) => ({ default: m.HtmlColorPicker }))
+  ),
+  "meta-tag-generator": lazyTool(() =>
+    import("./WebTools").then((m) => ({ default: m.MetaTagGenerator }))
+  ),
+  "robots-txt-generator": lazyTool(() =>
+    import("./WebTools").then((m) => ({ default: m.RobotsTxtGenerator }))
+  ),
+  "sitemap-generator": lazyTool(() =>
+    import("./WebTools").then((m) => ({ default: m.SitemapGenerator }))
+  ),
+  "sales-tax-calculator": lazyTool(() =>
+    import("./MoneyTools").then((m) => ({ default: m.SalesTaxCalculator }))
+  ),
+  "paycheck-calculator": lazyTool(() =>
+    import("./MoneyTools").then((m) => ({ default: m.PaycheckCalculator }))
+  ),
+  "hourly-to-salary-calculator": lazyTool(() =>
+    import("./MoneyTools").then((m) => ({ default: m.HourlyToSalaryCalculator }))
+  ),
+  "budget-planner": lazyTool(() =>
+    import("./MoneyTools").then((m) => ({ default: m.BudgetPlanner }))
+  ),
+  "debt-payoff-calculator": lazyTool(() =>
+    import("./MoneyTools").then((m) => ({ default: m.DebtPayoffCalculator }))
+  ),
+  "break-even-calculator": lazyTool(() =>
+    import("./MoneyTools").then((m) => ({ default: m.BreakEvenCalculator }))
+  ),
+  "rental-property-calculator": lazyTool(() =>
+    import("./MoneyTools").then((m) => ({ default: m.RentalPropertyCalculator }))
+  ),
+  "currency-converter": lazyTool(() =>
+    import("./MoneyTools").then((m) => ({ default: m.CurrencyConverter }))
+  ),
+  "subscription-cost-calculator": lazyTool(() =>
+    import("./MoneyTools").then((m) => ({ default: m.SubscriptionCostCalculator }))
+  ),
+  "todo-list-creator": lazyTool(() =>
+    import("./ProductivityTools").then((m) => ({ default: m.TodoListCreator }))
+  ),
+  "project-timeline-generator": lazyTool(() =>
+    import("./ProductivityTools").then((m) => ({ default: m.ProjectTimelineGenerator }))
+  ),
+  "meeting-agenda-generator": lazyTool(() =>
+    import("./ProductivityTools").then((m) => ({ default: m.MeetingAgendaGenerator }))
+  ),
+  "daily-planner": lazyTool(() =>
+    import("./ProductivityTools").then((m) => ({ default: m.DailyPlanner }))
+  ),
+  "daily-habit-tracker": lazyTool(() =>
+    import("./ProductivityTools").then((m) => ({ default: m.HabitTracker }))
+  ),
+  "pomodoro-timer": lazyTool(() =>
+    import("./ProductivityTools").then((m) => ({ default: m.PomodoroTimer }))
+  ),
+  "random-decision-maker": lazyTool(() =>
+    import("./ProductivityTools").then((m) => ({ default: m.RandomDecisionMaker }))
+  ),
+  "checklist-generator": lazyTool(() =>
+    import("./ProductivityTools").then((m) => ({ default: m.ChecklistGenerator }))
+  ),
+  "password-manager": lazyTool(() =>
+    import("./ProductivityTools").then((m) => ({ default: m.PasswordManager }))
+  ),
+  "file-renaming-tool": lazyTool(() =>
+    import("./ProductivityTools").then((m) => ({ default: m.FileRenamingTool }))
+  ),
+  "productivity-dashboard": lazyTool(() =>
+    import("./ProductivityHubTools").then((m) => ({ default: m.ProductivityDashboard }))
+  ),
+  "goal-tracker": lazyTool(() =>
+    import("./ProductivityHubTools").then((m) => ({ default: m.GoalTracker }))
+  ),
+  "priority-matrix": lazyTool(() =>
+    import("./ProductivityHubTools").then((m) => ({ default: m.PriorityMatrix }))
+  ),
+  "time-tracker": lazyTool(() =>
+    import("./ProductivityTimeTools").then((m) => ({ default: m.TimeTracker }))
+  ),
+  "time-blocking-planner": lazyTool(() =>
+    import("./ProductivityTimeTools").then((m) => ({ default: m.TimeBlockingPlanner }))
+  ),
+  "paint-calculator": lazyTool(() =>
+    import("./HomeCalcTools").then((m) => ({ default: m.PaintCalculator }))
+  ),
+  "flooring-calculator": lazyTool(() =>
+    import("./HomeCalcTools").then((m) => ({ default: m.FlooringCalculator }))
+  ),
+  "tile-calculator": lazyTool(() =>
+    import("./HomeCalcTools").then((m) => ({ default: m.TileCalculator }))
+  ),
+  "concrete-calculator": lazyTool(() =>
+    import("./HomeCalcTools").then((m) => ({ default: m.ConcreteCalculator }))
+  ),
+  "mulch-calculator": lazyTool(() =>
+    import("./HomeCalcTools").then((m) => ({ default: m.MulchCalculator }))
+  ),
+  "room-layout-planner": lazyTool(() =>
+    import("./PlanTools").then((m) => ({ default: m.RoomLayoutPlanner }))
+  ),
+  "moving-cost-calculator": lazyTool(() =>
+    import("./HomeCalcTools").then((m) => ({ default: m.MovingCostCalculator }))
+  ),
+  "home-renovation-calculator": lazyTool(() =>
+    import("./HomeCalcTools").then((m) => ({ default: m.HomeRenovationCalculator }))
+  ),
+  "garden-planner": lazyTool(() => import("./PlanTools").then((m) => ({ default: m.GardenPlanner }))),
+  "recipe-converter": lazyTool(() =>
+    import("./HomeCalcTools").then((m) => ({ default: m.RecipeConverter }))
+  ),
+  "ai-chatbot-builder": lazyTool(() =>
+    import("./SiteTools").then((m) => ({ default: m.AiChatbotBuilder }))
+  ),
+  "pdf-to-excel-converter": lazyTool(() =>
+    import("./DocumentTools").then((m) => ({ default: m.PdfToExcelConverter }))
+  ),
+  "resume-builder": lazyTool(() =>
+    import("./DocumentTools").then((m) => ({ default: m.ResumeBuilder }))
+  ),
+  "business-plan-generator": lazyTool(() =>
+    import("./DocumentTools").then((m) => ({ default: m.BusinessPlanGenerator }))
+  ),
+  "qr-menu-builder": lazyTool(() =>
+    import("./DocumentTools").then((m) => ({ default: m.QrMenuBuilder }))
+  ),
+  "youtube-thumbnail-analyzer": lazyTool(() =>
+    import("./SiteTools").then((m) => ({ default: m.YoutubeThumbnailAnalyzer }))
+  ),
+  "seo-keyword-research-tool": lazyTool(() =>
+    import("./SiteTools").then((m) => ({ default: m.SeoKeywordResearchTool }))
+  ),
+  "website-speed-analyzer": lazyTool(() =>
+    import("./SiteTools").then((m) => ({ default: m.WebsiteSpeedAnalyzer }))
+  ),
+  "sales-voice-check": lazyTool(() =>
+    import("./SalesVoiceTools").then((m) => ({ default: m.SalesVoiceCheck }))
+  ),
+  "sales-conversation-planner": lazyTool(() =>
+    import("./SalesVoiceTools").then((m) => ({ default: m.SalesConversationPlanner }))
+  ),
+  "objection-rehearsal": lazyTool(() =>
+    import("./SalesPracticeTools").then((m) => ({ default: m.ObjectionRehearsal }))
+  ),
+  "sales-meeting-review": lazyTool(() =>
+    import("./SalesPracticeTools").then((m) => ({ default: m.MeetingMirror }))
+  ),
+  "customer-clarity-map": lazyTool(() =>
+    import("./SalesPracticeTools").then((m) => ({ default: m.CustomerClarityMap }))
+  ),
+  "random-number-generator": lazyTool(() =>
+    import("./FunTools").then((m) => ({ default: m.RandomNumberGenerator }))
+  ),
+  "random-name-picker": lazyTool(() =>
+    import("./FunTools").then((m) => ({ default: m.RandomNamePicker }))
+  ),
+  "trivia-quiz-generator": lazyTool(() =>
+    import("./FunTools").then((m) => ({ default: m.TriviaQuizGenerator }))
+  ),
+  "personality-quiz-creator": lazyTool(() =>
+    import("./FunTools").then((m) => ({ default: m.PersonalityQuizCreator }))
+  ),
+  "would-you-rather-generator": lazyTool(() =>
+    import("./FunTools").then((m) => ({ default: m.WouldYouRatherGenerator }))
+  ),
+  "lottery-number-generator": lazyTool(() =>
+    import("./FunTools").then((m) => ({ default: m.LotteryNumberGenerator }))
+  ),
+  "dice-roller": lazyTool(() => import("./FunTools").then((m) => ({ default: m.DiceRoller }))),
   "json-formatter": lazyTool(() => import("./DevTools").then((m) => ({ default: m.JsonFormatter }))),
   base64: lazyTool(() => import("./DevTools").then((m) => ({ default: m.Base64Tool }))),
   "url-encoder": lazyTool(() => import("./DevTools").then((m) => ({ default: m.UrlEncoder }))),
@@ -49,12 +246,83 @@ const registry: Record<string, ComponentType> = {
   "image-compressor": lazyTool(() => import("./ImageTools").then((m) => ({ default: m.ImageCompressor }))),
   "image-resizer": lazyTool(() => import("./ImageTools").then((m) => ({ default: m.ImageResizer }))),
   "image-to-base64": lazyTool(() => import("./ImageTools").then((m) => ({ default: m.ImageToBase64 }))),
+  "background-remover": lazyTool(() =>
+    import("./ImageStudio").then((m) => ({ default: m.BackgroundRemover }))
+  ),
+  "image-format-converter": lazyTool(() =>
+    import("./ImageStudio").then((m) => ({ default: m.ImageFormatConverter }))
+  ),
+  "profile-picture-generator": lazyTool(() =>
+    import("./ImageStudio").then((m) => ({ default: m.ProfilePictureGenerator }))
+  ),
+  "favicon-generator": lazyTool(() =>
+    import("./ImageStudio").then((m) => ({ default: m.FaviconGenerator }))
+  ),
+  "social-media-image-maker": lazyTool(() =>
+    import("./DesignStudio").then((m) => ({ default: m.SocialMediaImageMaker }))
+  ),
+  "logo-generator": lazyTool(() =>
+    import("./DesignStudio").then((m) => ({ default: m.LogoGenerator }))
+  ),
+  "color-palette-generator": lazyTool(() =>
+    import("./DesignStudio").then((m) => ({ default: m.ColorPaletteGenerator }))
+  ),
   "password-generator": lazyTool(() =>
     import("./SecurityTools").then((m) => ({ default: m.PasswordGenerator }))
   ),
   "qr-code": lazyTool(() => import("./GeneratorTools").then((m) => ({ default: m.QrCodeGenerator }))),
   "merge-split-pdf": lazyTool(() => import("./PdfMergeSplit")),
   "invoice-generator": lazyTool(() => import("./InvoiceGenerator")),
+  "product-description-generator": lazyTool(() =>
+    import("./SellerTools").then((m) => ({ default: m.ProductDescriptionGenerator }))
+  ),
+  "amazon-listing-generator": lazyTool(() =>
+    import("./SellerTools").then((m) => ({ default: m.AmazonListingGenerator }))
+  ),
+  "shopify-csv-converter": lazyTool(() =>
+    import("./SellerTools").then((m) => ({ default: m.ShopifyCsvConverter }))
+  ),
+  "sku-generator": lazyTool(() => import("./SellerTools").then((m) => ({ default: m.SkuGenerator }))),
+  "barcode-generator": lazyTool(() => import("./BarcodeGenerator")),
+  "profit-margin-calculator": lazyTool(() =>
+    import("./SellerCalculators").then((m) => ({ default: m.ProfitMarginCalculator }))
+  ),
+  "wholesale-pricing-calculator": lazyTool(() =>
+    import("./SellerCalculators").then((m) => ({ default: m.WholesalePricingCalculator }))
+  ),
+  "shipping-cost-calculator": lazyTool(() =>
+    import("./SellerCalculators").then((m) => ({ default: m.ShippingCostCalculator }))
+  ),
+  "ebay-fee-calculator": lazyTool(() =>
+    import("./SellerCalculators").then((m) => ({ default: m.EbayFeeCalculator }))
+  ),
+  "inventory-management-calculator": lazyTool(() =>
+    import("./SellerCalculators").then((m) => ({ default: m.InventoryManagementCalculator }))
+  ),
+  "age-calculator": lazyTool(() =>
+    import("./EverydayCalculators").then((m) => ({ default: m.AgeCalculator }))
+  ),
+  "date-difference-calculator": lazyTool(() =>
+    import("./EverydayCalculators").then((m) => ({ default: m.DateDifferenceCalculator }))
+  ),
+  "time-calculator": lazyTool(() =>
+    import("./EverydayCalculators").then((m) => ({ default: m.TimeCalculator }))
+  ),
+  "discount-calculator": lazyTool(() =>
+    import("./EverydayCalculators").then((m) => ({ default: m.DiscountCalculator }))
+  ),
+  "tip-calculator": lazyTool(() =>
+    import("./EverydayCalculators").then((m) => ({ default: m.TipCalculator }))
+  ),
+  "loan-payment-calculator": lazyTool(() =>
+    import("./EverydayCalculators").then((m) => ({ default: m.LoanPaymentCalculator }))
+  ),
+  "mortgage-calculator": lazyTool(() =>
+    import("./EverydayCalculators").then((m) => ({ default: m.MortgageCalculator }))
+  ),
+  "compound-interest-calculator": lazyTool(() =>
+    import("./EverydayCalculators").then((m) => ({ default: m.CompoundInterestCalculator }))
+  ),
   "habit-quiz": lazyTool(() => import("./HabitQuiz")),
   "habit-breaker": lazyTool(() => import("./HabitBreaker")),
   "habit-swaps": lazyTool(() => import("./HabitSwaps")),

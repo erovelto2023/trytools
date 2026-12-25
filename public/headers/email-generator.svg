@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1568" height="672" viewBox="0 0 1568 672"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1e3f"/><stop offset=".55" stop-color="#1e40af"/><stop offset="1" stop-color="#2563eb"/></linearGradient><radialGradient id="ga" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#93c5fd" stop-opacity=".42"/><stop offset="1" stop-color="#93c5fd" stop-opacity="0"/></radialGradient><radialGradient id="gb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#bfdbfe" stop-opacity=".34"/><stop offset="1" stop-color="#bfdbfe" stop-opacity="0"/></radialGradient><linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b1e3f" stop-opacity=".95"/><stop offset=".45" stop-color="#0b1e3f" stop-opacity="0"/></linearGradient></defs><rect width="1568" height="672" fill="url(#bg)"/><circle cx="1120" cy="330" r="360" fill="url(#ga)"/><circle cx="1320" cy="220" r="250" fill="url(#gb)"/><g opacity=".18" fill="none" stroke="#93c5fd" stroke-width="2"><circle cx="1010" cy="340" r="290"/><circle cx="1010" cy="340" r="220"/></g>
+    <g transform="translate(950 186)">
+      <rect width="420" height="300" rx="24" fill="#ffffff" fill-opacity=".95"/>
+      <rect x="34" y="34" width="180" height="16" rx="8" fill="#bfdbfe"/>
+      <rect x="34" y="66" width="120" height="12" rx="6" fill="#dbeafe"/>
+      <rect x="34" y="104" width="352" height="150" rx="18" fill="#eff6ff"/>
+      <path d="M52 120h316v118L210 182 52 238z" fill="#3b82f6" fill-opacity=".9"/>
+      <path d="M52 120l158 104 158-104" fill="none" stroke="#ffffff" stroke-width="6" stroke-linejoin="round"/>
+      <rect x="270" y="26" width="120" height="44" rx="22" fill="#60a5fa"/>
+      <circle cx="294" cy="48" r="10" fill="#eff6ff"/>
+      <rect x="312" y="41" width="60" height="14" rx="7" fill="#eff6ff"/>
+      <circle cx="390" cy="-14" r="50" fill="#93c5fd"/>
+      <path d="M368 -22l16 18 28-28" fill="none" stroke="#0b1e3f" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    </g><rect width="1568" height="672" fill="url(#fade)"/></svg>

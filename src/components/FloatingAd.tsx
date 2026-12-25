@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowUpRight, X } from "lucide-react";
 import type { PublicAffiliate } from "@/lib/affiliates";
 import type { PublicAdvertisement } from "@/lib/ads";
+import { useAdRotation } from "./useAdRotation";
 
 export default function FloatingAd({
   affiliates,
@@ -13,7 +14,6 @@ export default function FloatingAd({
   advertisements?: PublicAdvertisement[];
 }) {
   const [closed, setClosed] = useState(false);
-  const [index, setIndex] = useState(0);
   const items = [
     ...advertisements.map((ad) => ({
       key: `ad-${ad.id}`,
@@ -34,10 +34,12 @@ export default function FloatingAd({
       href: `/go/${affiliate.id}`,
     })),
   ];
+  const [index, advance] = useAdRotation("floating", items.length);
 
-  if (closed || items.length === 0) return null;
+  if (closed || items.length === 0 || index === null) return null;
 
-  const item = items[index % items.length];
+  const current = index % items.length;
+  const item = items[current];
 
   return (
     <aside className="fixed inset-x-4 bottom-4 z-30 mx-auto max-w-sm animate-in sm:inset-x-auto sm:right-5 sm:bottom-5 sm:mx-0 print:hidden">
@@ -92,11 +94,11 @@ export default function FloatingAd({
         {items.length > 1 && (
           <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-4 py-1.5">
             <span className="text-[10px] text-slate-400">
-              {index + 1} of {items.length}
+              {current + 1} of {items.length}
             </span>
             <button
               type="button"
-              onClick={() => setIndex((value) => (value + 1) % items.length)}
+              onClick={advance}
               className="text-[10px] font-semibold text-slate-500 hover:text-brand-600"
             >
               Next offer →

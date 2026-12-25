@@ -36,7 +36,7 @@ import {
   recordPostRead,
 } from "@/lib/blog";
 import { hasExplicitConnection, networkNeighbors } from "@/lib/blog-network";
-import { getInlineAdvertisement } from "@/lib/ads";
+import { getInlineAdvertisements } from "@/lib/ads";
 import { getFloatingAffiliates } from "@/lib/affiliates";
 import { extractHeadings, readingTime, renderMarkdown } from "@/lib/markdown";
 import { getCurrentUserRecord } from "@/lib/auth";
@@ -126,10 +126,10 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     .filter((tool): tool is Tool => tool !== undefined && tool.status !== "retired")
     .slice(0, 6);
 
-  const [affiliate, advertisement, related, helpful, savedInitial, networkPosts, adjacent, floatingAffiliates, accessMaps] =
+  const [affiliate, inlineAdvertisements, related, helpful, savedInitial, networkPosts, adjacent, floatingAffiliates, accessMaps] =
     await Promise.all([
       restricted ? Promise.resolve(null) : getInlineAffiliate(post.affiliateId),
-      restricted ? Promise.resolve(null) : getInlineAdvertisement(),
+      restricted ? Promise.resolve([]) : getInlineAdvertisements(),
       getRelatedPosts(post, 3),
       getHelpfulCounts(post.slug),
       viewer ? getSavedPostSlugs(viewer.id).then((list) => list.includes(post.slug)) : false,
@@ -567,9 +567,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             </section>
           )}
 
-          {!restricted && advertisement && (
+          {!restricted && inlineAdvertisements.length > 0 && (
             <div className="print:hidden">
-              <AdvertisementCard advertisement={advertisement} />
+              <AdvertisementCard advertisements={inlineAdvertisements} />
             </div>
           )}
           {!restricted && affiliate && (
