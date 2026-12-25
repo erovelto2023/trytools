@@ -12,6 +12,7 @@ const categoryGlyph: Record<string, string> = {
   Converters: "⇄",
   Calculators: "%",
   Images: "▣",
+  Video: "●",
   Security: "✓",
   Generators: "✦",
   Games: "▶",

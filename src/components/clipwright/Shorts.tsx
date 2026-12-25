@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Plus, Search, Upload, Wand2 } from "lucide-react";
+import { Camera, Film, Layers, Plus, Search, Upload, Wand2 } from "lucide-react";
 import {
   CLIP_TARGETS,
+  SHORT_PLATFORMS,
   clipsToText,
   findClips,
   findClipsFromSentences,
+  formatClock,
   formatTimestamp,
   narrationText,
   parseSubtitles,
@@ -19,6 +21,8 @@ import {
   type ClipCandidate,
   type Project,
   type ScriptSentence,
+  type ShortClipPick,
+  type ShortPlatformId,
 } from "@/lib/clipwright";
 import { CopyButton, Field, chipClass, inputClass, panelClass, primaryBtn, secondaryBtn } from "./ui";
 
@@ -32,11 +36,23 @@ const TIMING_LABEL: Record<TimingSource, string> = {
 
 export default function Shorts({
   project,
+  brand,
   onCreateShort,
+  onCreateClipShort,
+  onGoRecorder,
+  onGoCuts,
+  onGoEditor,
 }: {
   project: Project;
   brand?: BrandKit;
   onCreateShort: (text: string, name: string) => void;
+  onCreateClipShort?: (
+    picks: ShortClipPick[],
+    options: { name: string; platform: ShortPlatformId }
+  ) => void | Promise<void>;
+  onGoRecorder?: () => void;
+  onGoCuts?: () => void;
+  onGoEditor?: () => void;
 }) {
   const projectScript = useMemo(() => narrationText(project.scenes), [project.scenes]);
   const projectSentences = useMemo(() => sentencesFromScenes(project.scenes), [project.scenes]);
@@ -50,6 +66,59 @@ export default function Shorts({
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+
+  /* Short builder: chosen pieces of the project's clips. */
+  const [picks, setPicks] = useState<Record<string, { on: boolean; inSec: number; outSec: number }>>({});
+  const [platform, setPlatform] = useState<ShortPlatformId>("youtube-shorts");
+  const [shortName, setShortName] = useState(`${project.name} short`.slice(0, 80));
+  const [buildingShort, setBuildingShort] = useState(false);
+  const accent = brand?.accent || "#5aa9ff";
+  const platformInfo = SHORT_PLATFORMS.find((item) => item.id === platform) ?? SHORT_PLATFORMS[0];
+  const platformLimit = platform === "youtube" ? 0 : platform === "instagram-reels" ? 90 : 60;
+  const clipRows = project.clips.map((clip) => {
+    const saved = picks[clip.id];
+    const inSec = saved ? saved.inSec : 0;
+    const outSec = saved ? saved.outSec : clip.duration;
+    return { clip, on: saved?.on ?? false, inSec, outSec, length: Math.max(0, outSec - inSec) };
+  });
+  const chosenRows = clipRows.filter((row) => row.on && row.length >= 0.1);
+  const shortLength = chosenRows.reduce((sum, row) => sum + row.length, 0);
+  const overLimit = platformLimit > 0 && shortLength > platformLimit;
+
+  function togglePick(clip: Project["clips"][number]) {
+    setPicks((current) => {
+      const saved = current[clip.id];
+      const on = !(saved?.on ?? false);
+      return { ...current, [clip.id]: saved ? { ...saved, on } : { on, inSec: 0, outSec: clip.duration } };
+    });
+  }
+
+  function setPickRange(clip: Project["clips"][number], side: "inSec" | "outSec", value: number) {
+    if (!Number.isFinite(value)) return;
+    setPicks((current) => {
+      const saved = current[clip.id] ?? { on: true, inSec: 0, outSec: clip.duration };
+      const clean = Math.round(Math.max(0, value) * 10) / 10;
+      if (side === "inSec") {
+        const inSec = Math.round(Math.min(clean, Math.max(0, saved.outSec - 0.1)) * 10) / 10;
+        return { ...current, [clip.id]: { ...saved, on: true, inSec } };
+      }
+      const outSec = Math.round(Math.min(clip.duration, Math.max(clean, saved.inSec + 0.1)) * 10) / 10;
+      return { ...current, [clip.id]: { ...saved, on: true, outSec } };
+    });
+  }
+
+  async function buildShort() {
+    if (!onCreateClipShort || buildingShort || chosenRows.length === 0) return;
+    setBuildingShort(true);
+    try {
+      await onCreateClipShort(
+        chosenRows.map((row) => ({ clipId: row.clip.id, inSec: row.inSec, outSec: row.outSec })),
+        { name: shortName.trim() || `${project.name} short`, platform }
+      );
+    } finally {
+      setBuildingShort(false);
+    }
+  }
 
   const words = text.trim() ? text.trim().split(/\s+/).filter(Boolean).length : 0;
 
@@ -135,6 +204,191 @@ export default function Shorts({
 
   return (
     <div className="space-y-5">
+      <section className={`${panelClass} p-4 sm:p-5`} aria-label="Short builder">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight text-[#eaf2ff]">Build a short from your clips</h2>
+            <p className="mt-0.5 max-w-2xl text-[13px] leading-5 text-[#8fa7c7]">
+              Pick the clips to use and the part of each one to keep. The pieces go back to back on a new project for
+              the platform you choose. Then edit it and export it in the Editor.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {onGoRecorder && (
+              <button type="button" className={secondaryBtn} onClick={onGoRecorder}>
+                <Camera className="h-4 w-4" aria-hidden="true" /> Open Recorder
+              </button>
+            )}
+            {onGoCuts && (
+              <button type="button" className={secondaryBtn} onClick={onGoCuts}>
+                <Film className="h-4 w-4" aria-hidden="true" /> Open Cuts
+              </button>
+            )}
+          </div>
+        </div>
+
+        {project.clips.length === 0 ? (
+          <div className="mt-4 rounded-xl border border-dashed border-[#223650] px-4 py-6 text-center text-sm leading-6 text-[#8fa7c7]">
+            This project has no clips yet. Record one in the Recorder or add one in Cuts, then come back here to build a
+            short.
+            {(onGoRecorder || onGoCuts) && (
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
+                {onGoRecorder && (
+                  <button type="button" className={primaryBtn} onClick={onGoRecorder}>
+                    <Camera className="h-4 w-4" aria-hidden="true" /> Open Recorder
+                  </button>
+                )}
+                {onGoCuts && (
+                  <button type="button" className={secondaryBtn} onClick={onGoCuts}>
+                    <Film className="h-4 w-4" aria-hidden="true" /> Open Cuts
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
+            <ul className="mt-4 space-y-2">
+              {clipRows.map((row, index) => (
+                <li key={row.clip.id} className="rounded-xl border border-[#1b2f4a] bg-[#0a1626] p-3">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
+                      <input
+                        type="checkbox"
+                        checked={row.on}
+                        onChange={() => togglePick(row.clip)}
+                        aria-label={`Include clip ${index + 1}: ${row.clip.name}`}
+                        className="h-4 w-4 shrink-0 accent-[#5aa9ff]"
+                      />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium text-[#eaf2ff]">{row.clip.name}</span>
+                        <span className="block text-[12px] text-[#8fa7c7] tabular-nums">
+                          {formatClock(row.clip.duration)} total{row.clip.caption ? ` · ${row.clip.caption}` : ""}
+                        </span>
+                      </span>
+                    </label>
+                    <div className="flex flex-wrap items-end gap-2">
+                      <Field label="From (s)">
+                        <input
+                          type="number"
+                          min={0}
+                          max={Math.max(0, Math.round((row.outSec - 0.1) * 10) / 10)}
+                          step={0.1}
+                          value={row.inSec}
+                          onChange={(event) => setPickRange(row.clip, "inSec", Number(event.target.value))}
+                          aria-label={`Start second for clip ${index + 1}`}
+                          className={`${inputClass} w-24 py-1.5 text-[12px]`}
+                        />
+                      </Field>
+                      <Field label="To (s)">
+                        <input
+                          type="number"
+                          min={0.1}
+                          max={row.clip.duration}
+                          step={0.1}
+                          value={row.outSec}
+                          onChange={(event) => setPickRange(row.clip, "outSec", Number(event.target.value))}
+                          aria-label={`End second for clip ${index + 1}`}
+                          className={`${inputClass} w-24 py-1.5 text-[12px]`}
+                        />
+                      </Field>
+                      <span className="pb-2 text-[12px] font-semibold text-[#9fc9ff] tabular-nums">
+                        {formatClock(row.length)}
+                      </span>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-4 grid gap-4 md:grid-cols-[220px_minmax(0,1fr)]">
+              <Field label="Short platform">
+                <select
+                  aria-label="Short platform"
+                  className={inputClass}
+                  value={platform}
+                  onChange={(event) => setPlatform(event.target.value as ShortPlatformId)}
+                >
+                  {SHORT_PLATFORMS.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label} · {item.aspect}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Short title">
+                <input
+                  aria-label="Short title"
+                  className={inputClass}
+                  value={shortName}
+                  maxLength={80}
+                  onChange={(event) => setShortName(event.target.value)}
+                />
+              </Field>
+            </div>
+
+            <div
+              className="mt-3 rounded-xl border bg-[#081221] p-3"
+              style={{ borderColor: accent }}
+              aria-label="Short preview"
+            >
+              <p className="text-[12px] font-semibold text-[#eaf2ff]">
+                {platformInfo.label} · {platformInfo.aspect} · {formatClock(shortLength)} ·{" "}
+                {chosenRows.length} {chosenRows.length === 1 ? "clip" : "clips"}
+              </p>
+              <p className="mt-0.5 text-[12px] text-[#8fa7c7]">{platformInfo.hint}</p>
+              {chosenRows.length > 0 && (
+                <div aria-hidden="true" className="mt-2 flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-[#0c1729]">
+                  {chosenRows.map((row) => (
+                    <span
+                      key={row.clip.id}
+                      style={{
+                        width: `${Math.max(2, (row.length / Math.max(0.1, shortLength)) * 100)}%`,
+                        background: accent,
+                      }}
+                      className="block h-full rounded-full"
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {overLimit && (
+              <p
+                role="status"
+                className="mt-3 rounded-lg border border-[#4a4468] bg-[#1c1f3d] px-3 py-2 text-[12px] leading-5 text-[#f0d9a8]"
+              >
+                This short runs {formatClock(shortLength)}. {platformInfo.label} works best up to {platformLimit} seconds.
+                Trim some pieces or pick fewer clips.
+              </p>
+            )}
+
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                className={primaryBtn}
+                onClick={() => void buildShort()}
+                disabled={!onCreateClipShort || buildingShort || chosenRows.length === 0}
+                aria-label="Create short project"
+              >
+                <Layers className="h-4 w-4" aria-hidden="true" />{" "}
+                {buildingShort ? "Building…" : "Create short project"}
+              </button>
+              {onGoEditor && (
+                <button type="button" className={secondaryBtn} onClick={onGoEditor}>
+                  <Layers className="h-4 w-4" aria-hidden="true" /> Open Editor
+                </button>
+              )}
+              <p className="text-[12px] text-[#6f88a8]">
+                {chosenRows.length === 0
+                  ? "Pick at least one clip to build a short."
+                  : `${chosenRows.length} ${chosenRows.length === 1 ? "clip" : "clips"} · ${formatClock(shortLength)} · ${platformInfo.label}`}
+              </p>
+            </div>
+          </>
+        )}
+      </section>
+
       <section className={`${panelClass} p-4 sm:p-5`} aria-label="Clip finder">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

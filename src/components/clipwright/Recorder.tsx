@@ -10,6 +10,7 @@ import {
   formatClock,
   isLoopbackInputLabel,
   makeId,
+  narrationText,
   recordingClipName,
   recordingSoundLabel,
   type Project,
@@ -24,8 +25,8 @@ import {
   saveAudioInput,
   type AudioInputOption,
 } from "@/lib/clipwright-audio";
-import { saveClipMedia } from "@/lib/clipwright-media";
-import { ConfirmButton, dangerBtn, inputClass, panelClass, primaryBtn, safeFileName, secondaryBtn } from "./ui";
+import { loadVoiceMedia, saveClipMedia } from "@/lib/clipwright-media";
+import { ConfirmButton, dangerBtn, ghostBtn, inputClass, panelClass, primaryBtn, safeFileName, secondaryBtn } from "./ui";
 
 type Status = "idle" | "starting" | "recording";
 
@@ -114,10 +115,12 @@ export default function Recorder({
   project,
   onUpdate,
   onGoCuts,
+  onGoPrompter,
 }: {
   project: Project;
   onUpdate: (updater: (project: Project) => Project) => void;
   onGoCuts: () => void;
+  onGoPrompter?: () => void;
 }) {
   const [source, setSource] = useState<RecordingSource>("camera");
   const [withMic, setWithMic] = useState(true);
@@ -134,6 +137,10 @@ export default function Recorder({
   const [micInputs, setMicInputs] = useState<AudioInputOption[]>([]);
   const [micInputId, setMicInputId] = useState("");
   const [micInUse, setMicInUse] = useState("");
+  /* Script and voice from the Prompter, ready to read while you record. */
+  const [prompterText, setPrompterText] = useState(() => narrationText(project.scenes));
+  const [prompterSize, setPrompterSize] = useState(18);
+  const [prompterVoice, setPrompterVoice] = useState<{ url: string; size: number } | null>(null);
   const [frameInfo, setFrameInfo] = useState({
     inFrame: false,
     screenBlocked: false,
@@ -236,6 +243,23 @@ export default function Recorder({
     // The clean-up runs once, on unmount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /* The voice recording that the Prompter saved for this project. */
+  useEffect(() => {
+    let alive = true;
+    let url = "";
+    void loadVoiceMedia(project.id)
+      .then((blob) => {
+        if (!alive || !blob) return;
+        url = URL.createObjectURL(blob);
+        setPrompterVoice({ url, size: blob.size });
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [project.id]);
 
   useEffect(() => {
     if (status !== "recording") return;
@@ -797,6 +821,104 @@ export default function Recorder({
           to record.
         </p>
       )}
+
+      <section aria-label="Prompter script and voice" className={`${panelClass} p-4 sm:p-5`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold tracking-tight text-[#eaf2ff]">Read your script while you record</h2>
+            <p className="mt-0.5 max-w-2xl text-[12px] leading-5 text-[#8fa7c7]">
+              This is the script from your Storyboard, with the voice recording from the Prompter. Keep this page beside
+              the camera or on a second screen, and read it during the recording.
+            </p>
+          </div>
+          {onGoPrompter && (
+            <button type="button" className={secondaryBtn} onClick={onGoPrompter} aria-label="Open Prompter">
+              <MonitorPlay className="h-4 w-4" aria-hidden="true" /> Open Prompter
+            </button>
+          )}
+        </div>
+
+        <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="recorder-prompter-script"
+                className="text-[11px] font-semibold tracking-wider text-[#8fa7c7] uppercase"
+              >
+                Prompter script
+              </label>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  className={`${secondaryBtn} !px-2 !py-1`}
+                  aria-label="Smaller script text"
+                  onClick={() => setPrompterSize((value) => Math.max(14, value - 2))}
+                >
+                  A-
+                </button>
+                <button
+                  type="button"
+                  className={`${secondaryBtn} !px-2 !py-1`}
+                  aria-label="Larger script text"
+                  onClick={() => setPrompterSize((value) => Math.min(36, value + 2))}
+                >
+                  A+
+                </button>
+                <button
+                  type="button"
+                  className={`${ghostBtn} !px-2 !py-1`}
+                  onClick={() => setPrompterText(narrationText(project.scenes))}
+                >
+                  Use storyboard script
+                </button>
+              </div>
+            </div>
+            <textarea
+              id="recorder-prompter-script"
+              aria-label="Prompter script"
+              className={`${inputClass} mt-1.5 min-h-[150px] leading-7`}
+              style={{ fontSize: `${prompterSize}px` }}
+              value={prompterText}
+              onChange={(event) => setPrompterText(event.target.value)}
+              placeholder="No script yet. Write scenes in the Storyboard, or type the lines you want to read here."
+            />
+            <p className="mt-1.5 text-[12px] leading-5 text-[#6f88a8]">
+              {prompterText.trim()
+                ? "Edit these lines freely. Changes here stay on this page until you open the Prompter."
+                : "The Storyboard has no scenes yet. Write the script there, or paste it above."}
+            </p>
+          </div>
+
+          <div className="min-w-0 rounded-xl border border-[#1b2f4a] bg-[#0a1626] p-3">
+            <h3 className="text-[11px] font-semibold tracking-wider text-[#8fa7c7] uppercase">
+              Prompter voice recording
+            </h3>
+            {prompterVoice ? (
+              <>
+                <audio
+                  controls
+                  src={prompterVoice.url}
+                  aria-label="Prompter voice player"
+                  className="mt-2 h-9 max-w-full"
+                />
+                <p className="mt-2 text-[12px] leading-5 text-[#9db4d2]">
+                  {formatBytes(prompterVoice.size)} saved with this project. Play it to hear the pace you read at in the
+                  Prompter.
+                </p>
+                <p className="mt-1 text-[12px] leading-5 text-[#6f88a8]">
+                  Use headphones when you play it during a recording. The microphone can pick up the sound from your
+                  speakers.
+                </p>
+              </>
+            ) : (
+              <p className="mt-2 text-[12px] leading-5 text-[#9db4d2]">
+                No voice recording yet. Record your voice in the Prompter, then play it here to keep the same pace and
+                tone.
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] lg:items-start">
         <section aria-label="Recorder source" className={`${panelClass} min-w-0 p-4`}>

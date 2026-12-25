@@ -17,6 +17,7 @@ import {
   SCENE_KINDS,
   PREV_PROJECTS_KEY,
   RECORDING_SOURCES,
+  SHORT_PLATFORMS,
   TEMPLATES_KEY,
   VIDEO_TEMPLATES,
   addLocalClip,
@@ -24,6 +25,7 @@ import {
   allTemplates,
   backupText,
   buildDraft,
+  buildShortProject,
   captionChunks,
   captionCues,
   captionsSrtFromClips,
@@ -46,6 +48,7 @@ import {
   formatTimecode,
   formatTimestamp,
   isLoopbackInputLabel,
+  isShortPlatform,
   makeId,
   microphoneLabel,
   moveClip,
@@ -2204,4 +2207,66 @@ test("export options: MP4 first, frame rates and bitrates", () => {
   assert.ok(high > normal);
   assert.equal(estimateExportBytes(0, quality), 0);
   assert.deepEqual(exportFormatSupport(), { mp4: false, webm: false });
+});
+
+test("short builder: chosen pieces from clips make a new vertical project with a media copy map", () => {
+  const source = createProject({ name: "Source", templateId: BLANK_TEMPLATE_ID, aspect: "16:9" });
+  source.clips = [
+    { id: "clip-a", name: "clip-a.mp4", caption: "hello", duration: 20, inSec: 2, outSec: 12, size: 100, type: "video/mp4" },
+    { id: "clip-b", name: "clip-b.mp4", caption: "", duration: 8, inSec: 0, outSec: 8, size: 50, type: "video/mp4" },
+  ];
+  const built = buildShortProject(
+    source,
+    [
+      { clipId: "clip-a", inSec: 3, outSec: 8 },
+      { clipId: "clip-b", inSec: 1, outSec: 4.5 },
+    ],
+    { name: "My Short", platform: "tiktok", id: "proj-short", now: 1000, brand: DEFAULT_BRAND }
+  );
+  assert.ok(built);
+  assert.equal(built.project.id, "proj-short");
+  assert.equal(built.project.name, "My Short");
+  assert.equal(built.project.aspect, "9:16");
+  assert.equal(built.project.clips.length, 2);
+  assert.equal(built.project.clips[0].inSec, 3);
+  assert.equal(built.project.clips[0].outSec, 8);
+  assert.equal(clipLength(built.project.clips[0]), 5);
+  assert.equal(clipLength(built.project.clips[1]), 3.5);
+  assert.notEqual(built.project.clips[0].id, "clip-a");
+  assert.notEqual(built.project.clips[0].id, built.project.clips[1].id);
+  assert.deepEqual(built.media, [
+    { fromId: "clip-a", toId: built.project.clips[0].id },
+    { fromId: "clip-b", toId: built.project.clips[1].id },
+  ]);
+  assert.equal(built.project.timeline.clips.length, 2);
+  assert.equal(source.clips.length, 2);
+  assert.equal(source.clips[0].outSec, 12);
+});
+
+test("short builder: platform aspects, clamped ranges and empty picks", () => {
+  assert.deepEqual(
+    SHORT_PLATFORMS.map((item) => item.id),
+    ["youtube-shorts", "tiktok", "instagram-reels", "youtube"]
+  );
+  assert.equal(new Set(SHORT_PLATFORMS.map((item) => item.id)).size, 4);
+  assert.ok(isShortPlatform("tiktok"));
+  assert.equal(isShortPlatform("vimeo"), false);
+  const source = createProject({ name: "Source", templateId: BLANK_TEMPLATE_ID, aspect: "16:9" });
+  source.clips = [
+    { id: "clip-a", name: "a.mp4", caption: "", duration: 10, inSec: 0, outSec: 10, size: 10, type: "video/mp4" },
+  ];
+  const wide = buildShortProject(source, [{ clipId: "clip-a", inSec: 0, outSec: 5 }], { platform: "youtube" });
+  assert.ok(wide);
+  assert.equal(wide.project.aspect, "16:9");
+  assert.ok(wide.project.name.includes("YouTube"));
+  const clamped = buildShortProject(source, [{ clipId: "clip-a", inSec: 8, outSec: 99 }], {
+    platform: "youtube-shorts",
+  });
+  assert.ok(clamped);
+  assert.equal(clamped.project.clips[0].outSec, 10);
+  assert.equal(clipLength(clamped.project.clips[0]), 2);
+  assert.equal(buildShortProject(source, [], {}), null);
+  assert.equal(buildShortProject(source, [{ clipId: "missing", inSec: 0, outSec: 4 }], {}), null);
+  const empty = createProject({ name: "Empty", templateId: BLANK_TEMPLATE_ID, aspect: "16:9" });
+  assert.equal(buildShortProject(empty, [{ clipId: "clip-a", inSec: 0, outSec: 4 }], {}), null);
 });

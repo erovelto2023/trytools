@@ -1532,6 +1532,72 @@ export function setClipCaption(clips: readonly ClipItem[], id: string, caption: 
   return clips.map((clip) => (clip.id === id ? { ...clip, caption: text } : clip));
 }
 
+/* ------------------------------------------------------------------ */
+/* Shorts from clips                                                   */
+/* ------------------------------------------------------------------ */
+
+export const SHORT_PLATFORMS = [
+  { id: "youtube-shorts", label: "YouTube Shorts", aspect: "9:16", hint: "Vertical, up to 60 seconds" },
+  { id: "tiktok", label: "TikTok", aspect: "9:16", hint: "Vertical, hook in the first seconds" },
+  { id: "instagram-reels", label: "Instagram Reels", aspect: "9:16", hint: "Vertical, up to 90 seconds" },
+  { id: "youtube", label: "YouTube video", aspect: "16:9", hint: "Wide screen" },
+] as const;
+
+export type ShortPlatformId = (typeof SHORT_PLATFORMS)[number]["id"];
+
+export function isShortPlatform(value: unknown): value is ShortPlatformId {
+  return SHORT_PLATFORMS.some((item) => item.id === value);
+}
+
+/** One piece of a clip to put in a short, in source seconds. */
+export type ShortClipPick = { clipId: string; inSec: number; outSec: number };
+
+export type ShortBuild = {
+  project: Project;
+  /** Each copied piece and the clip id it came from, so the caller can copy its media. */
+  media: { fromId: string; toId: string }[];
+};
+
+/**
+ * Builds a new project for a short from chosen pieces of the project's clips.
+ * The pieces sit back to back on the video track of the new timeline.
+ */
+export function buildShortProject(
+  source: Project,
+  picks: readonly ShortClipPick[],
+  options: { name?: string; platform?: ShortPlatformId; id?: string; now?: number; brand?: BrandKit | null } = {}
+): ShortBuild | null {
+  if (!source || !Array.isArray(source.clips) || picks.length === 0) return null;
+  const platform = SHORT_PLATFORMS.find((item) => item.id === options.platform) ?? SHORT_PLATFORMS[0];
+  const pieces: ClipItem[] = [];
+  const media: { fromId: string; toId: string }[] = [];
+  for (const pick of picks) {
+    if (pieces.length >= MAX_CLIPS) break;
+    const clip = source.clips.find((item) => item.id === pick.clipId);
+    if (!clip) continue;
+    const range = trimLocalClip([clip], clip.id, { inSec: pick.inSec, outSec: pick.outSec })[0];
+    if (!range || range.outSec - range.inSec < 0.1) continue;
+    const toId = makeId("clip");
+    pieces.push({ ...range, id: toId });
+    media.push({ fromId: clip.id, toId });
+  }
+  if (pieces.length === 0) return null;
+  const project = createProject(
+    {
+      name: cleanLine(options.name, 80) || `Short · ${platform.label}`,
+      templateId: BLANK_TEMPLATE_ID,
+      aspect: isAspect(platform.aspect) ? platform.aspect : "9:16",
+      brief: `Short for ${platform.label} from ${source.name}`.slice(0, 600),
+      audience: source.audience,
+      tone: source.tone,
+    },
+    { id: options.id, now: options.now, brand: options.brand }
+  );
+  project.clips = pieces;
+  project.timeline = timelineFromClips(pieces);
+  return { project, media };
+}
+
 /** Sources the recorder can capture, in the order shown in the UI. */
 export type RecordingSource = "camera" | "screen" | "both";
 

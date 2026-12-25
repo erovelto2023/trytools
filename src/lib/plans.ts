@@ -80,6 +80,7 @@ export const TOOL_MIN_PLAN: Record<string, PlanId> = {
   "ritual-builder": "free",
   "altar-inventory": "free",
   "adventure-game-studio": "pro",
+  clipwright: "free",
   campaignlane: "premium",
 };
 

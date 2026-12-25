@@ -40,6 +40,7 @@ import {
   PROJECTS_KEY,
   TEMPLATES_KEY,
   VIDEO_TEMPLATES,
+  buildShortProject,
   createProject,
   customTemplatesText,
   formatClock,
@@ -57,6 +58,8 @@ import {
   type BrandKit,
   type Project,
   type ProjectDraft,
+  type ShortClipPick,
+  type ShortPlatformId,
   type VideoTemplate,
 } from "@/lib/clipwright";
 import {
@@ -64,6 +67,8 @@ import {
   copyVoiceMedia,
   deleteProjectMedia,
   deleteVoiceMedia,
+  loadClipMedia,
+  saveClipMedia,
 } from "@/lib/clipwright-media";
 
 type ViewId = "home" | "storyboard" | "prompter" | "shorts" | "cuts" | "recorder" | "editor" | "brand";
@@ -532,6 +537,36 @@ export default function StudioApp() {
     setNotice(null);
   }
 
+  async function handleCreateClipShort(picks: ShortClipPick[], options: { name: string; platform: ShortPlatformId }) {
+    if (projectsRef.current.length >= MAX_PROJECTS) {
+      setNotice({ kind: "error", text: `This browser holds up to ${MAX_PROJECTS} projects. Delete one first.` });
+      return;
+    }
+    if (!active) return;
+    const built = buildShortProject(active, picks, { name: options.name, platform: options.platform, brand });
+    if (!built) {
+      setNotice({ kind: "error", text: "Pick at least one clip with a full second or more to build a short." });
+      return;
+    }
+    if (built.media.length > 0) {
+      const blobs = await loadClipMedia(active.id);
+      for (const item of built.media) {
+        const blob = blobs[item.fromId];
+        if (blob) await saveClipMedia(built.project.id, item.toId, blob);
+      }
+    }
+    const current = projectsRef.current;
+    recordHistory(current, false);
+    applyProjects([built.project, ...current]);
+    setActiveId(built.project.id);
+    setEditorStep("edit");
+    setView("editor");
+    setNotice({
+      kind: "ok",
+      text: `Built "${built.project.name}" with ${built.project.clips.length} ${built.project.clips.length === 1 ? "clip" : "clips"}. Edit it on the timeline.`,
+    });
+  }
+
   function handleImportProject(imported: Project) {
     const current = projectsRef.current;
     if (current.length >= MAX_PROJECTS) {
@@ -945,7 +980,16 @@ export default function StudioApp() {
             )}
 
             {view === "shorts" && active && (
-              <Shorts key={active.id} project={active} brand={brand} onCreateShort={handleMakeShort} />
+              <Shorts
+                key={active.id}
+                project={active}
+                brand={brand}
+                onCreateShort={handleMakeShort}
+                onCreateClipShort={handleCreateClipShort}
+                onGoRecorder={() => setView("recorder")}
+                onGoCuts={() => setView("cuts")}
+                onGoEditor={() => setView("editor")}
+              />
             )}
 
             {view === "cuts" && active && <Cuts key={active.id} project={active} brand={brand} onUpdate={patchActive} />}
@@ -956,6 +1000,7 @@ export default function StudioApp() {
                 project={active}
                 onUpdate={patchActive}
                 onGoCuts={() => setView("cuts")}
+                onGoPrompter={() => setView("prompter")}
               />
             )}
 

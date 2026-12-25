@@ -1,7 +1,22 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { ArrowRight, Clapperboard, Copy, Download, Plus, Upload } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  Camera,
+  Clapperboard,
+  Copy,
+  Download,
+  Film,
+  Layers,
+  MonitorPlay,
+  Palette,
+  Plus,
+  Scissors,
+  Upload,
+} from "lucide-react";
+import { STUDIO_TOOLS, type StudioToolId } from "./studioTools";
 import { WORKFLOW_STEPS, type WorkflowStepId } from "./Workflow";
 import {
   ASPECTS,
@@ -27,6 +42,16 @@ import {
   safeFileName,
   secondaryBtn,
 } from "./ui";
+
+const TOOL_GLYPHS: Record<StudioToolId, typeof Clapperboard> = {
+  storyboard: Clapperboard,
+  prompter: MonitorPlay,
+  recorder: Camera,
+  cuts: Film,
+  shorts: Scissors,
+  editor: Layers,
+  brand: Palette,
+};
 
 /** One line of progress under a dashboard step card. */
 function stepState(id: WorkflowStepId, project: Project | null): string {
@@ -359,6 +384,38 @@ export default function HomeBoard({
             </button>
           </div>
         </form>
+      </section>
+
+      <section aria-label="Studio tools" className={`${panelClass} p-5`}>
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight text-[#eaf2ff]">Studio tools</h2>
+          <p className="mt-0.5 text-[13px] text-[#8fa7c7]">
+            Open each step in its own page. Every tool shares the same projects, brand kit and local media.
+          </p>
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {STUDIO_TOOLS.map((tool) => {
+            const Glyph = TOOL_GLYPHS[tool.id];
+            return (
+              <Link
+                key={tool.id}
+                href={tool.href}
+                className="group flex items-start gap-3 rounded-xl border border-[#1b2f4a] bg-[#0a1626] p-3 transition motion-reduce:transition-none hover:border-[#35557f] hover:bg-[#102036] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff]"
+              >
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#102036] text-[#5aa9ff]">
+                  <Glyph className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1 text-sm font-semibold text-[#eaf2ff]">
+                    {tool.label}
+                    <ArrowRight className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+                  </span>
+                  <span className="mt-0.5 block text-[12px] leading-5 text-[#8fa7c7]">{tool.blurb}</span>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
       </section>
 
       <section aria-label="Recent projects" className={`${panelClass} p-5`}>

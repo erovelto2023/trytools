@@ -10,6 +10,14 @@ export const TOOL_REDIRECTS: Record<string, string> = {
   "tube-atlas": "/reel-signal",
   "reel-signal": "/reel-signal",
   "daily-word-guess": "/word-guess",
+  "clipwright": "/clipwright",
+  "clipwright-storyboard": "/clipwright/storyboard",
+  "clipwright-prompter": "/clipwright/prompter",
+  "clipwright-recorder": "/clipwright/recorder",
+  "clipwright-cuts": "/clipwright/cuts",
+  "clipwright-shorts": "/clipwright/shorts",
+  "clipwright-editor": "/clipwright/editor",
+  "clipwright-brand": "/clipwright/brand",
 };
 
 /** The new destination for an old tool slug, or null. */

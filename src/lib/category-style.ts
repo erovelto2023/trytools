@@ -53,6 +53,13 @@ export const CATEGORY_STYLES: Record<ToolCategory, CategoryStyle> = {
     wash: "bg-linear-to-br from-rose-50/90 via-rose-50/30 to-transparent",
     border: "border-rose-100",
   },
+  Video: {
+    gradient: "from-sky-500 to-blue-600",
+    pill: "bg-sky-50 text-sky-700 ring-sky-100",
+    text: "text-sky-600",
+    wash: "bg-linear-to-br from-sky-50/90 via-sky-50/30 to-transparent",
+    border: "border-sky-100",
+  },
   Security: {
     gradient: "from-amber-500 to-orange-500",
     pill: "bg-amber-50 text-amber-700 ring-amber-100",
