@@ -359,6 +359,7 @@ export default function ToolApp({ tool }: { tool: StudioToolId }) {
               {tool === "editor" && (
                 <Editor
                   key={active.id}
+                  embedded
                   project={active}
                   onUpdate={store.patchActive}
                   onGoCuts={() => go("cuts", active.id)}

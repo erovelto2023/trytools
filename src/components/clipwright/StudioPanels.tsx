@@ -168,7 +168,9 @@ export function StudioTopBar({
   onPreview,
   onExport,
   onShortcuts,
+  embedded = false,
 }: {
+  embedded?: boolean;
   projectName: string;
   saved: boolean;
   storageWarning: boolean;
@@ -206,41 +208,49 @@ export function StudioTopBar({
       aria-label="Studio toolbar"
       className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#26262a] bg-[#18181b] px-2 py-1.5"
     >
-      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[#00c2c8] text-[#061415]" aria-hidden="true">
-        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="3" y="6" width="18" height="12" rx="2" />
-          <path d="M3 10h18M8 6l2 4M14 6l2 4" />
-          <path d="M11 12.2l3 1.8-3 1.8z" fill="currentColor" stroke="none" />
-        </svg>
-      </span>
-      <span className="flex min-w-0 items-center gap-2">
-        <span className="text-[13px] font-semibold tracking-tight text-[#f1f1f3]">Clipwright</span>
-        <span className="hidden max-w-[200px] truncate text-[11px] text-[#8b8b93] sm:block" title={projectName}>
-          {projectName}
-        </span>
-      </span>
-      <span
-        className="inline-flex items-center gap-1 rounded-md px-1 text-[10px]"
-        title={saved && !storageWarning ? "Every change is saved in this browser." : "The browser could not save the newest changes."}
-      >
-        <span
-          className={`h-1.5 w-1.5 rounded-full ${saved && !storageWarning ? "bg-[#2ec4a0]" : "bg-[#f2b04c]"}`}
-          aria-hidden="true"
-        />
-        <span className={saved && !storageWarning ? "text-[#2ec4a0]" : "text-[#f2b04c]"}>
-          {saved && !storageWarning ? "Saved locally" : "Not saved"}
-        </span>
-      </span>
+      {!embedded && (
+        <>
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[#00c2c8] text-[#061415]" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="6" width="18" height="12" rx="2" />
+              <path d="M3 10h18M8 6l2 4M14 6l2 4" />
+              <path d="M11 12.2l3 1.8-3 1.8z" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="text-[13px] font-semibold tracking-tight text-[#f1f1f3]">Clipwright</span>
+            <span className="hidden max-w-[200px] truncate text-[11px] text-[#8b8b93] sm:block" title={projectName}>
+              {projectName}
+            </span>
+          </span>
+          <span
+            className="inline-flex items-center gap-1 rounded-md px-1 text-[10px]"
+            title={saved && !storageWarning ? "Every change is saved in this browser." : "The browser could not save the newest changes."}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${saved && !storageWarning ? "bg-[#2ec4a0]" : "bg-[#f2b04c]"}`}
+              aria-hidden="true"
+            />
+            <span className={saved && !storageWarning ? "text-[#2ec4a0]" : "text-[#f2b04c]"}>
+              {saved && !storageWarning ? "Saved locally" : "Not saved"}
+            </span>
+          </span>
 
-      <span className="mx-1 hidden h-6 w-px bg-[#223650] sm:block" aria-hidden="true" />
+          <span className="mx-1 hidden h-6 w-px bg-[#223650] sm:block" aria-hidden="true" />
+        </>
+      )}
 
       <div className="flex items-center gap-1.5">
-        <button type="button" className={`${chip} ${idle}`} onClick={onUndo} disabled={!onUndo || !canUndo} aria-label="Undo edit" title={undoTitle}>
-          <Undo2 className="h-3.5 w-3.5" aria-hidden="true" /> Undo
-        </button>
-        <button type="button" className={`${chip} ${idle}`} onClick={onRedo} disabled={!onRedo || !canRedo} aria-label="Redo edit" title={redoTitle}>
-          <Redo2 className="h-3.5 w-3.5" aria-hidden="true" /> Redo
-        </button>
+        {!embedded && (
+          <>
+            <button type="button" className={`${chip} ${idle}`} onClick={onUndo} disabled={!onUndo || !canUndo} aria-label="Undo edit" title={undoTitle}>
+              <Undo2 className="h-3.5 w-3.5" aria-hidden="true" /> Undo
+            </button>
+            <button type="button" className={`${chip} ${idle}`} onClick={onRedo} disabled={!onRedo || !canRedo} aria-label="Redo edit" title={redoTitle}>
+              <Redo2 className="h-3.5 w-3.5" aria-hidden="true" /> Redo
+            </button>
+          </>
+        )}
         <button type="button" className={`${chip} ${idle}`} onClick={onShortcuts} aria-label="Editor shortcuts" title="Show the editor keyboard shortcuts">
           <Keyboard className="h-3.5 w-3.5" aria-hidden="true" /> Shortcuts
         </button>

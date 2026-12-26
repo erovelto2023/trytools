@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -1416,6 +1417,7 @@ export default function Editor({
   canRedo = false,
   onUndo,
   onRedo,
+  embedded = false,
 }: {
   project: Project;
   onUpdate: (updater: (project: Project) => Project) => void;
@@ -1426,6 +1428,8 @@ export default function Editor({
   canRedo?: boolean;
   onUndo?: () => void;
   onRedo?: () => void;
+  /** True when the page around the editor already shows the project name, save state and undo buttons. */
+  embedded?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -5447,6 +5451,25 @@ export default function Editor({
   const libraryVisible = editMode === "advanced" && !libraryCollapsed;
   const libraryColumn = libraryVisible ? libraryWidth : 0;
   const inspectorColumn = inspectorCollapsed ? 0 : inspectorWidth;
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [fitHeight, setFitHeight] = useState<number | null>(null);
+
+  /* In a page with its own header, the editor fills the rest of the window so the timeline stays in view. */
+  useLayoutEffect(() => {
+    if (!embedded || !editGrid) {
+      setFitHeight(null);
+      return;
+    }
+    function measure() {
+      const el = rootRef.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      setFitHeight(Math.max(620, Math.floor(window.innerHeight - top - 24)));
+    }
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  });
 
   function toggleLibraryPanel() {
     if (editMode === "simple") {
@@ -5468,15 +5491,26 @@ export default function Editor({
 
   return (
     <div
+      ref={rootRef}
       className={`cw-capcut min-w-0 ${
         editGrid
-          ? "grid h-[calc(100vh-92px)] min-h-[620px] grid-rows-[auto_auto_minmax(0,1fr)_auto_auto] items-stretch gap-2"
+          ? `grid min-h-[620px] grid-rows-[auto_auto_minmax(0,1fr)_auto_auto] items-stretch gap-2 ${
+              embedded ? "" : "h-[calc(100vh-92px)]"
+            }`
           : "space-y-4"
       }`}
-      style={editGrid ? { gridTemplateColumns: `${libraryColumn}px minmax(0, 1fr) ${inspectorColumn}px` } : undefined}
+      style={
+        editGrid
+          ? {
+              gridTemplateColumns: `${libraryColumn}px minmax(0, 1fr) ${inspectorColumn}px`,
+              ...(embedded && fitHeight !== null ? { height: fitHeight } : {}),
+            }
+          : undefined
+      }
     >
       <div style={editGrid ? { gridColumn: "1 / -1" } : undefined} className="min-w-0">
         <StudioTopBar
+          embedded={embedded}
           projectName={project.name}
           saved={!libError}
           storageWarning={Boolean(storageMessage)}
