@@ -242,6 +242,8 @@ import {
 } from "@/lib/clipwright-timeline";
 import { openMicrophone, readSavedAudioInput } from "@/lib/clipwright-audio";
 import {
+  MAX_WAVEFORM_BYTES,
+  MAX_WAVEFORM_SECONDS,
   decodeUrl,
   detectBeats,
   encodeWav,
@@ -582,16 +584,23 @@ function ClipWaveform({
   url,
   width,
   height,
+  seconds = 0,
+  bytes = 0,
   className = "pointer-events-none absolute inset-0 h-full w-full opacity-70",
 }: {
   url: string;
   width: number;
   height: number;
+  /** Length of the source media, in seconds. Long media skips the waveform to save memory. */
+  seconds?: number;
+  /** Size of the source file, in bytes. Large media skips the waveform to save memory. */
+  bytes?: number;
   className?: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let cancelled = false;
+    if (seconds > MAX_WAVEFORM_SECONDS || bytes > MAX_WAVEFORM_BYTES) return;
     const buckets = 240;
     void peaksForUrl(url, buckets).then((peaks) => {
       if (cancelled) return;
@@ -614,7 +623,7 @@ function ClipWaveform({
     return () => {
       cancelled = true;
     };
-  }, [url, width, height]);
+  }, [url, width, height, seconds, bytes]);
   return (
     <canvas
       ref={ref}
@@ -645,7 +654,8 @@ function ClipThumbnails({
     let cancelled = false;
     const canvas = ref.current;
     if (!canvas) return;
-    const w = Math.max(1, Math.round(width));
+    // Very long clips can ask for more pixels than a canvas holds. Draw smaller and let CSS stretch it.
+    const w = Math.max(1, Math.round(width * Math.min(1, 16384 / Math.max(1, width))));
     const h = Math.max(1, Math.round(height));
     canvas.width = w;
     canvas.height = h;
@@ -4195,8 +4205,8 @@ export default function Editor({
     try {
       const decoded = await decodeUrl(url);
       return { url, ...decoded };
-    } catch {
-      setNote("This clip's sound could not be read for analysis.");
+    } catch (error) {
+      setNote(error instanceof Error && error.message ? error.message : "This clip's sound could not be read for analysis.");
       return null;
     } finally {
       if (mountedRef.current) setSoundBusy("");
@@ -4369,8 +4379,12 @@ export default function Editor({
       });
       setNote(`Reversed the clip. "${name}" is a new sound file in the library.`);
       void refreshStorage();
-    } catch {
-      setNote("The clip's sound could not be read, so it was not reversed.");
+    } catch (error) {
+      setNote(
+        error instanceof Error && error.message
+          ? error.message
+          : "The clip's sound could not be read, so it was not reversed."
+      );
     } finally {
       if (mountedRef.current) setSoundBusy("");
     }
@@ -8958,6 +8972,11 @@ export default function Editor({
                       const moving = Boolean(preview);
                       const soundUrl =
                         clip.kind === "audio" || clip.kind === "video" ? engineMedia[clip.sourceId]?.url : undefined;
+                      const soundSource =
+                        clip.sourceId === VOICE_MEDIA_ID
+                          ? { duration: voice?.duration ?? 0, size: 0 }
+                          : project.clips.find((item) => item.id === clip.sourceId) ??
+                            project.media.find((item) => item.id === clip.sourceId);
                       const frameUrl =
                         clip.kind === "video" || clip.kind === "image" ? engineMedia[clip.sourceId]?.url : undefined;
                       const clipWidth = Math.max(20, lengthSec * pxPerSec);
@@ -9091,6 +9110,8 @@ export default function Editor({
                               url={soundUrl}
                               width={Math.max(24, Math.round(lengthSec * pxPerSec))}
                               height={52}
+                              seconds={soundSource?.duration ?? 0}
+                              bytes={soundSource?.size ?? 0}
                               className="pointer-events-none absolute inset-0 h-full w-full opacity-70"
                             />
                           )}

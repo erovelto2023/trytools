@@ -246,20 +246,40 @@ export function encodeWav(channels: readonly Float32Array[], sampleRate: number)
 /* Browser helpers                                                     */
 /* ------------------------------------------------------------------ */
 
+/** Files larger than this are not decoded, so a long video cannot use up the memory of the tab. */
+export const MAX_ANALYSIS_BYTES = 64 * 1024 * 1024;
+/** Timeline waveforms skip media longer than this, in seconds. */
+export const MAX_WAVEFORM_SECONDS = 120;
+/** Timeline waveforms skip media larger than this, in bytes. */
+export const MAX_WAVEFORM_BYTES = 24 * 1024 * 1024;
+/** Sample rate of the decoder. Sound analysis needs far less than full music quality. */
+const ANALYSIS_SAMPLE_RATE = 16000;
+
 let decodeCtx: AudioContext | null = null;
 
-/** Reads a media URL into decoded samples. Uses the Web Audio decoder of the browser. */
+/**
+ * Reads a media URL into decoded samples. Uses the Web Audio decoder of the browser.
+ * The whole file is decoded, so large files are refused with a message the user can read.
+ */
 export async function decodeUrl(url: string): Promise<AnalysedSamples> {
   const response = await fetch(url);
   if (!response.ok) throw new Error("Could not read the media file.");
-  const data = await response.arrayBuffer();
+  const blob = await response.blob();
+  if (blob.size > MAX_ANALYSIS_BYTES) {
+    throw new Error("This file is too large to analyse in the browser. Use a shorter clip.");
+  }
+  const data = await blob.arrayBuffer();
   if (!decodeCtx) {
     const Ctor =
       window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) throw new Error("This browser cannot read sound for analysis.");
-    decodeCtx = new Ctor();
+    try {
+      decodeCtx = new Ctor({ sampleRate: ANALYSIS_SAMPLE_RATE });
+    } catch {
+      decodeCtx = new Ctor();
+    }
   }
-  const buffer = await decodeCtx.decodeAudioData(data.slice(0));
+  const buffer = await decodeCtx.decodeAudioData(data);
   const channels: Float32Array[] = [];
   for (let c = 0; c < Math.min(2, buffer.numberOfChannels); c += 1) channels.push(buffer.getChannelData(c));
   return { channels, sampleRate: buffer.sampleRate };
