@@ -27,7 +27,7 @@ import Cuts from "./Cuts";
 import Editor from "./Editor";
 import Recorder from "./Recorder";
 import { WorkflowBar, type EditorStep, type WorkflowStepId } from "./Workflow";
-import { ghostBtn, panelClass, primaryBtn, secondaryBtn } from "./ui";
+import { ghostBtn, panelClass, primaryBtn, projectTint, secondaryBtn } from "./ui";
 import {
   ACTIVE_KEY,
   BLANK_TEMPLATE_ID,
@@ -64,8 +64,10 @@ import {
 } from "@/lib/clipwright";
 import {
   copyClipMedia,
+  copyProjectRecordings,
   copyVoiceMedia,
   deleteProjectMedia,
+  deleteProjectRecordings,
   deleteVoiceMedia,
   loadClipMedia,
   saveClipMedia,
@@ -98,6 +100,18 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 ];
 
 const NAV: NavItem[] = NAV_GROUPS.flatMap((group) => group.items);
+
+/** Icon colour for each workspace in the sidebar. */
+const NAV_TINTS: Record<ViewId, string> = {
+  home: "#5aa9ff",
+  storyboard: "#5aa9ff",
+  prompter: "#a78bfa",
+  shorts: "#f472b6",
+  recorder: "#34d399",
+  cuts: "#fbbf24",
+  editor: "#38bdf8",
+  brand: "#fb923c",
+};
 
 const SHORTCUTS: { keys: string; label: string }[] = [
   { keys: "Ctrl+Z", label: "Undo the last change" },
@@ -444,6 +458,7 @@ export default function StudioApp() {
     const ids = mediaIds(source);
     if (ids.length > 0) void copyClipMedia(source.id, copy.id, ids);
     void copyVoiceMedia(source.id, copy.id);
+    void copyProjectRecordings(source.id, copy.id);
     setNotice({ kind: "ok", text: `Duplicated "${source.name}" with its clips and media.` });
   }
 
@@ -455,6 +470,7 @@ export default function StudioApp() {
       const ids = mediaIds(target);
       if (ids.length > 0) void deleteProjectMedia(id, ids);
       void deleteVoiceMedia(id);
+      void deleteProjectRecordings(id);
     }
     const remaining = current.filter((project) => project.id !== id);
     applyProjects(remaining);
@@ -470,6 +486,7 @@ export default function StudioApp() {
       const ids = mediaIds(project);
       if (ids.length > 0) void deleteProjectMedia(project.id, ids);
       void deleteVoiceMedia(project.id);
+      void deleteProjectRecordings(project.id);
     }
     const restored = nextProjects.slice(0, MAX_PROJECTS);
     applyProjects(restored);
@@ -506,6 +523,7 @@ export default function StudioApp() {
       const ids = mediaIds(project);
       if (ids.length > 0) void deleteProjectMedia(project.id, ids);
       void deleteVoiceMedia(project.id);
+      void deleteProjectRecordings(project.id);
     }
     applyProjects([]);
     setBrand({ ...DEFAULT_BRAND });
@@ -722,13 +740,18 @@ export default function StudioApp() {
                         onClick={() => setView(item.id)}
                         aria-current={current ? "page" : undefined}
                         title={`${item.label} (${index + 1})`}
-                        className={`inline-flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] ${
+                        className={`inline-flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[13px] font-medium transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] ${
                           current
                             ? "bg-[#142d4d] text-[#f2f7ff] shadow-[inset_2px_0_0_#5aa9ff]"
                             : "text-[#9db4d2] hover:bg-[#102036] hover:text-[#e6effc]"
                         }`}
                       >
-                        <Icon className={`h-4 w-4 ${current ? "text-[#5aa9ff]" : ""}`} aria-hidden="true" />
+                        <span
+                          className="grid h-7 w-7 shrink-0 place-items-center rounded-lg"
+                          style={{ backgroundColor: `${NAV_TINTS[item.id]}1f`, color: NAV_TINTS[item.id] }}
+                        >
+                          <Icon className="h-4 w-4" aria-hidden="true" />
+                        </span>
                         {item.label}
                       </button>
                     );
@@ -777,19 +800,31 @@ export default function StudioApp() {
               )}
               {visibleProjects.map((project) => {
                 const current = active?.id === project.id;
+                const [tintA, tintB] = projectTint(project.id);
                 return (
                   <li key={project.id}>
                     <button
                       type="button"
                       onClick={() => setActiveId(project.id)}
                       aria-current={current ? "true" : undefined}
-                      className={`w-full rounded-lg px-2 py-1.5 text-left transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] ${
-                        current ? "bg-[#142d4d] text-[#f2f7ff]" : "text-[#a3bcd9] hover:bg-[#102036] hover:text-[#e6effc]"
+                      className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] ${
+                        current
+                          ? "bg-[#142d4d] text-[#f2f7ff] shadow-[inset_2px_0_0_#5aa9ff]"
+                          : "text-[#a3bcd9] hover:bg-[#102036] hover:text-[#e6effc]"
                       }`}
                     >
-                      <span className="block truncate text-[12px] font-medium">{project.name}</span>
-                      <span className="block text-[10px] text-[#6f88a8]">
-                        {project.scenes.length} scenes · {formatClock(totalSeconds(project.scenes))}
+                      <span
+                        aria-hidden="true"
+                        className="grid h-8 w-10 shrink-0 place-items-center rounded-md"
+                        style={{ backgroundImage: `linear-gradient(135deg, ${tintA}, ${tintB})` }}
+                      >
+                        <Clapperboard className="h-3.5 w-3.5 text-white/85" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[12px] font-medium">{project.name}</span>
+                        <span className="block truncate text-[10px] text-[#6f88a8]">
+                          {project.scenes.length} scenes · {formatClock(totalSeconds(project.scenes))}
+                        </span>
                       </span>
                     </button>
                   </li>
@@ -967,6 +1002,13 @@ export default function StudioApp() {
                 onUpdate={patchActive}
                 onGoPrompter={() => setView("prompter")}
                 onSaveTemplate={handleSaveTemplate}
+                onGoEditor={() => setView("editor")}
+                onDuplicateProject={() => {
+                  handleDuplicate(active.id);
+                }}
+                onDeleteProject={() => {
+                  handleDelete(active.id);
+                }}
               />
             )}
 
@@ -976,6 +1018,8 @@ export default function StudioApp() {
                 project={active}
                 onUpdate={patchActive}
                 onGoStoryboard={() => setView("storyboard")}
+                onGoCuts={() => setView("cuts")}
+                onGoEditor={() => setView("editor")}
               />
             )}
 
@@ -1012,6 +1056,10 @@ export default function StudioApp() {
                 onGoCuts={() => setView("cuts")}
                 step={editorStep}
                 onStep={setEditorStep}
+                canUndo={past.length > 0}
+                canRedo={future.length > 0}
+                onUndo={undo}
+                onRedo={redo}
               />
             )}
 

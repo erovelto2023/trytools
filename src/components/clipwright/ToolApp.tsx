@@ -314,6 +314,7 @@ export default function ToolApp({ tool }: { tool: StudioToolId }) {
                   onUpdate={store.patchActive}
                   onGoPrompter={() => go("prompter", active.id)}
                   onSaveTemplate={store.saveTemplate}
+                  onGoEditor={() => go("editor", active.id)}
                 />
               )}
 
@@ -323,6 +324,8 @@ export default function ToolApp({ tool }: { tool: StudioToolId }) {
                   project={active}
                   onUpdate={store.patchActive}
                   onGoStoryboard={() => go("storyboard", active.id)}
+                  onGoCuts={() => go("cuts", active.id)}
+                  onGoEditor={() => go("editor", active.id)}
                 />
               )}
 
@@ -361,6 +364,10 @@ export default function ToolApp({ tool }: { tool: StudioToolId }) {
                   onGoCuts={() => go("cuts", active.id)}
                   step={editorStep}
                   onStep={setEditorStep}
+                  canUndo={store.canUndo}
+                  canRedo={store.canRedo}
+                  onUndo={store.undo}
+                  onRedo={store.redo}
                 />
               )}
 

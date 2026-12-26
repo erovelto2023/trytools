@@ -9,7 +9,7 @@ import { categoryStyle } from "@/lib/category-style";
 import { ToolIcon } from "./ToolIcon";
 
 const CARD_CLASS =
-  "group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition duration-200 hover:-translate-y-1 hover:border-slate-300 hover:shadow-xl hover:shadow-slate-900/8";
+  "group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition duration-200 hover:-translate-y-1 hover:border-slate-300 hover:shadow-xl hover:shadow-slate-900/8 sm:p-5";
 
 export default async function ToolCard({
   tool,

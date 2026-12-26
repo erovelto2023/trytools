@@ -23,8 +23,8 @@ export default function Footer() {
   const topTools = popularTools().slice(0, 10);
 
   return (
-    <footer className="mt-24 border-t border-slate-200 bg-slate-50/70 print:hidden">
-      <div className="mx-auto max-w-6xl px-5 py-14 sm:px-6">
+    <footer className="mt-20 border-t border-slate-200/70 bg-slate-50/70 print:hidden">
+      <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <Link href="/" aria-label="TryTools home" className="inline-flex items-center gap-2.5">
@@ -158,7 +158,7 @@ export default function Footer() {
 
         <div className="mt-12 flex flex-col gap-3 border-t border-slate-200 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} TryTools. All rights reserved.</p>
-          <p>Built for speed. Your files never leave your browser.</p>
+          <p>Tools for a more productive day. Your files never leave your browser.</p>
         </div>
       </div>
     </footer>

@@ -16,6 +16,23 @@ export const dangerBtn = `inline-flex items-center justify-center gap-1.5 rounde
 export const chipClass =
   "inline-flex items-center gap-1 rounded-full border border-[#223650] bg-[#0a1526] px-2 py-0.5 text-[11px] font-medium text-[#9db4d2]";
 
+/** Six dark gradients for project tiles. The same project always gets the same pair. */
+const PROJECT_TINTS: [string, string][] = [
+  ["#3b82f6", "#1e3a8a"],
+  ["#8b5cf6", "#4c1d95"],
+  ["#14b8a6", "#115e59"],
+  ["#f59e0b", "#92400e"],
+  ["#ec4899", "#831843"],
+  ["#38bdf8", "#075985"],
+];
+
+/** Two-colour gradient for a project tile, picked from the project id. */
+export function projectTint(id: string): [string, string] {
+  let sum = 0;
+  for (let index = 0; index < id.length; index += 1) sum = (sum + id.charCodeAt(index)) % 997;
+  return PROJECT_TINTS[sum % PROJECT_TINTS.length];
+}
+
 export function Field({
   label,
   children,

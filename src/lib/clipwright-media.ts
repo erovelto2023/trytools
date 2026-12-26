@@ -11,6 +11,9 @@ const DB_VERSION = 3;
 const STORE = "clips";
 const VOICE_STORE = "voice";
 const THUMB_STORE = "thumbs";
+// Prompter recordings live in their own database so the shared media schema stays stable.
+const RECORDING_DB_NAME = "clipwright-prompter-media";
+const RECORDING_STORE = "recordings";
 
 function openDb(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === "undefined") return Promise.resolve(null);
@@ -266,4 +269,137 @@ export async function copyVoiceMedia(fromProjectId: string, toProjectId: string)
   if (fromProjectId === toProjectId) return;
   const blob = await loadVoiceMedia(fromProjectId);
   if (blob) await saveVoiceMedia(toProjectId, blob);
+}
+
+/* ------------------------------------------------------------------ */
+/* Prompter recordings: one blob per recording id, kept per project.   */
+/* ------------------------------------------------------------------ */
+
+function openRecordingDb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === "undefined") return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let request: IDBOpenDBRequest;
+    try {
+      request = indexedDB.open(RECORDING_DB_NAME, 1);
+    } catch {
+      resolve(null);
+      return;
+    }
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(RECORDING_STORE)) db.createObjectStore(RECORDING_STORE);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => resolve(null);
+    request.onblocked = () => resolve(null);
+  });
+}
+
+export async function saveRecordingMedia(projectId: string, recordingId: string, blob: Blob): Promise<boolean> {
+  const db = await openRecordingDb();
+  if (!db) return false;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(RECORDING_STORE, "readwrite");
+      tx.objectStore(RECORDING_STORE).put(blob, mediaKey(projectId, recordingId));
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
+    } catch {
+      resolve(false);
+    } finally {
+      db.close();
+    }
+  });
+}
+
+/** Loads every saved recording blob of one project, keyed by recording id. */
+export async function loadRecordingMedia(projectId: string): Promise<Record<string, Blob>> {
+  const db = await openRecordingDb();
+  if (!db) return {};
+  return new Promise((resolve) => {
+    const found: Record<string, Blob> = {};
+    try {
+      const prefix = `${projectId}:`;
+      const tx = db.transaction(RECORDING_STORE, "readonly");
+      const range = IDBKeyRange.bound(prefix, `${prefix}\uffff`);
+      const request = tx.objectStore(RECORDING_STORE).openCursor(range);
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) return;
+        const key = String(cursor.key);
+        if (key.startsWith(prefix) && cursor.value instanceof Blob) found[key.slice(prefix.length)] = cursor.value;
+        cursor.continue();
+      };
+      tx.oncomplete = () => resolve(found);
+      tx.onerror = () => resolve(found);
+      tx.onabort = () => resolve(found);
+    } catch {
+      resolve({});
+    } finally {
+      db.close();
+    }
+  });
+}
+
+export async function loadRecordingMediaById(projectId: string, recordingId: string): Promise<Blob | null> {
+  const db = await openRecordingDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(RECORDING_STORE, "readonly");
+      const request = tx.objectStore(RECORDING_STORE).get(mediaKey(projectId, recordingId));
+      request.onsuccess = () => resolve(request.result instanceof Blob ? request.result : null);
+      request.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    } finally {
+      db.close();
+    }
+  });
+}
+
+export async function deleteRecordingMedia(projectId: string, recordingId: string): Promise<void> {
+  const db = await openRecordingDb();
+  if (!db) return;
+  try {
+    const tx = db.transaction(RECORDING_STORE, "readwrite");
+    tx.objectStore(RECORDING_STORE).delete(mediaKey(projectId, recordingId));
+  } catch {
+    /* Storage is optional. */
+  } finally {
+    db.close();
+  }
+}
+
+/** Removes every Prompter recording blob of one project, for project delete. */
+export async function deleteProjectRecordings(projectId: string): Promise<void> {
+  const db = await openRecordingDb();
+  if (!db) return;
+  try {
+    const tx = db.transaction(RECORDING_STORE, "readwrite");
+    const store = tx.objectStore(RECORDING_STORE);
+    const prefix = `${projectId}:`;
+    const range = IDBKeyRange.bound(prefix, `${prefix}\uffff`);
+    const request = store.openCursor(range);
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) return;
+      store.delete(cursor.key);
+      cursor.continue();
+    };
+  } catch {
+    /* Storage is optional. */
+  } finally {
+    db.close();
+  }
+}
+
+/** Copies all Prompter recording blobs of one project to another, for a duplicate. */
+export async function copyProjectRecordings(fromProjectId: string, toProjectId: string): Promise<void> {
+  if (fromProjectId === toProjectId) return;
+  const blobs = await loadRecordingMedia(fromProjectId);
+  for (const [recordingId, blob] of Object.entries(blobs)) {
+    await saveRecordingMedia(toProjectId, recordingId, blob);
+  }
 }

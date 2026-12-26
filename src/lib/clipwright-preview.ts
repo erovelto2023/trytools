@@ -4,8 +4,13 @@
  * feeds the export engine, so what you preview is what you export.
  */
 import {
+  DEFAULT_FRAME,
   TEXT_FONTS,
+  frameBlendAlpha,
   layersAt,
+  motionBlurPixels,
+  pinQuad,
+  sourceCropRect,
   timelineDuration,
   type Timeline,
   type TimelineAudio,
@@ -156,6 +161,241 @@ function roundRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: n
   ctx.closePath();
 }
 
+let reflectCanvas: HTMLCanvasElement | null = null;
+let shadowCanvas: HTMLCanvasElement | null = null;
+
+/** A scratch surface at frame size for building a drop shadow without the picture clip path cutting it. */
+function shadowScratch(width: number, height: number): CanvasRenderingContext2D | null {
+  if (typeof document === "undefined") return null;
+  if (!shadowCanvas) shadowCanvas = document.createElement("canvas");
+  if (shadowCanvas.width !== width || shadowCanvas.height !== height) {
+    shadowCanvas.width = width;
+    shadowCanvas.height = height;
+  }
+  const g = shadowCanvas.getContext("2d");
+  if (!g) return null;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = "source-over";
+  g.filter = "none";
+  g.clearRect(0, 0, width, height);
+  return g;
+}
+
+let fxCanvas: HTMLCanvasElement | null = null;
+
+/** A scratch surface for transition picture effects such as pixelate and mosaic. */
+function fxScratch(width: number, height: number): CanvasRenderingContext2D | null {
+  if (typeof document === "undefined") return null;
+  if (!fxCanvas) fxCanvas = document.createElement("canvas");
+  if (fxCanvas.width !== width || fxCanvas.height !== height) {
+    fxCanvas.width = width;
+    fxCanvas.height = height;
+  }
+  const g = fxCanvas.getContext("2d");
+  if (!g) return null;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = "source-over";
+  g.filter = "none";
+  g.imageSmoothingEnabled = true;
+  g.clearRect(0, 0, width, height);
+  return g;
+}
+
+function previewRandom(seed: number): number {
+  const value = Math.sin(seed * 12.9898) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+/** Draws the picture as big square blocks for the pixelate and mosaic transitions. */
+function drawPixelImage(
+  ctx: CanvasRenderingContext2D,
+  source: CanvasImageSource,
+  sx: number,
+  sy: number,
+  sw: number,
+  sh: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  amount: number
+): void {
+  const cells = Math.max(3, Math.round(56 - 48 * Math.min(1, Math.max(0, amount))));
+  const smallW = cells;
+  const smallH = Math.max(2, Math.round(cells * (h / Math.max(1, w))));
+  const g = fxScratch(smallW, smallH);
+  if (!g) {
+    ctx.drawImage(source, sx, sy, sw, sh, x, y, w, h);
+    return;
+  }
+  g.drawImage(source, sx, sy, sw, sh, 0, 0, smallW, smallH);
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(g.canvas, 0, 0, smallW, smallH, x, y, w, h);
+  ctx.restore();
+}
+
+/** Draws the picture in strips that wave sideways for the warp and distortion transitions. */
+function drawWarpImage(
+  ctx: CanvasRenderingContext2D,
+  source: CanvasImageSource,
+  sx: number,
+  sy: number,
+  sw: number,
+  sh: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  amount: number,
+  time: number
+): void {
+  const strips = 14;
+  const strength = Math.min(1, Math.max(0, amount)) * w * 0.09;
+  for (let i = 0; i < strips; i += 1) {
+    const t0 = i / strips;
+    const t1 = (i + 1) / strips;
+    const wave = Math.sin(time * 8 + i * 1.7) * strength;
+    ctx.drawImage(source, sx, sy + sh * t0, sw, sh * (t1 - t0), x + wave, y + h * t0, w, h * (t1 - t0) + 1);
+  }
+}
+
+/** Draws the picture as tiles that drift apart for the shatter transition. */
+function drawShatterImage(
+  ctx: CanvasRenderingContext2D,
+  source: CanvasImageSource,
+  sx: number,
+  sy: number,
+  sw: number,
+  sh: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  amount: number,
+  time: number
+): void {
+  const cols = 5;
+  const rows = 5;
+  const strength = Math.min(1, Math.max(0, amount));
+  const slot = Math.floor(time * 12);
+  for (let row = 0; row < rows; row += 1) {
+    for (let col = 0; col < cols; col += 1) {
+      const seed = (row * cols + col + 1) * 7.13;
+      const rx = previewRandom(seed + slot) - 0.5;
+      const ry = previewRandom(seed * 1.7 + slot) - 0.5;
+      if (previewRandom(seed * 2.3) < strength * 0.5) continue;
+      ctx.drawImage(
+        source,
+        sx + (sw * col) / cols,
+        sy + (sh * row) / rows,
+        sw / cols,
+        sh / rows,
+        x + (w * col) / cols + rx * w * 0.22 * strength,
+        y + (h * row) / rows + ry * h * 0.22 * strength + strength * h * 0.05,
+        w / cols + 1,
+        h / rows + 1
+      );
+    }
+  }
+}
+
+/** Warm orange burn overlay for the film burn transition. */
+function drawBurn(ctx: CanvasRenderingContext2D, width: number, height: number, amount: number, time: number): void {
+  const a = Math.min(1, Math.max(0, amount));
+  if (a <= 0) return;
+  const cx = width * (0.2 + 0.15 * Math.sin(time * 1.3));
+  const gradient = ctx.createRadialGradient(cx, height * 0.15, 0, cx, height * 0.15, Math.max(width, height) * 0.95);
+  gradient.addColorStop(0, `rgba(255, 120, 30, ${0.85 * a})`);
+  gradient.addColorStop(0.4, `rgba(255, 70, 20, ${0.45 * a})`);
+  gradient.addColorStop(1, `rgba(20, 5, 0, ${0.55 * a})`);
+  ctx.save();
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, width, height);
+  ctx.restore();
+}
+
+/** Draws the picture with a corner pinned shape. Two affine triangles map the source rect onto the quad. */
+function drawTriangleMesh(
+  ctx: CanvasRenderingContext2D,
+  source: CanvasImageSource,
+  sx: number,
+  sy: number,
+  sw: number,
+  sh: number,
+  quad: { x: number; y: number }[]
+): void {
+  const pts = [
+    { sx, sy, dx: quad[0].x, dy: quad[0].y },
+    { sx: sx + sw, sy, dx: quad[1].x, dy: quad[1].y },
+    { sx: sx + sw, sy: sy + sh, dx: quad[2].x, dy: quad[2].y },
+    { sx, sy: sy + sh, dx: quad[3].x, dy: quad[3].y },
+  ];
+  for (const [i, j, k] of [[0, 1, 2], [0, 2, 3]]) {
+    const a = pts[i];
+    const b = pts[j];
+    const c = pts[k];
+    const det = (b.sx - a.sx) * (c.sy - a.sy) - (c.sx - a.sx) * (b.sy - a.sy);
+    if (Math.abs(det) < 1e-6) continue;
+    const m11 = ((b.dx - a.dx) * (c.sy - a.sy) - (c.dx - a.dx) * (b.sy - a.sy)) / det;
+    const m12 = ((c.dx - a.dx) * (b.sx - a.sx) - (b.dx - a.dx) * (c.sx - a.sx)) / det;
+    const m21 = ((b.dy - a.dy) * (c.sy - a.sy) - (c.dy - a.dy) * (b.sy - a.sy)) / det;
+    const m22 = ((c.dy - a.dy) * (b.sx - a.sx) - (b.dy - a.dy) * (c.sx - a.sx)) / det;
+    const tx = a.dx - m11 * a.sx - m12 * a.sy;
+    const ty = a.dy - m21 * a.sx - m22 * a.sy;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(a.dx, a.dy);
+    ctx.lineTo(b.dx, b.dy);
+    ctx.lineTo(c.dx, c.dy);
+    ctx.closePath();
+    ctx.clip();
+    ctx.transform(m11, m21, m12, m22, tx, ty);
+    ctx.drawImage(source, 0, 0);
+    ctx.restore();
+  }
+}
+
+/** Draws a mirrored, fading copy of the picture under its bottom edge. */
+function drawReflection(
+  ctx: CanvasRenderingContext2D,
+  source: CanvasImageSource,
+  sx: number,
+  sy: number,
+  sw: number,
+  sh: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  strength: number
+): void {
+  if (typeof document === "undefined" || w <= 1 || h <= 1) return;
+  const reflectW = 256;
+  const reflectH = Math.max(1, Math.round((reflectW * h * strength) / w));
+  if (!reflectCanvas) reflectCanvas = document.createElement("canvas");
+  reflectCanvas.width = reflectW;
+  reflectCanvas.height = reflectH;
+  const g = reflectCanvas.getContext("2d");
+  if (!g) return;
+  g.clearRect(0, 0, reflectW, reflectH);
+  g.save();
+  g.translate(0, reflectH);
+  g.scale(1, -1);
+  g.drawImage(source, sx, sy, sw, sh, 0, 0, reflectW, reflectH);
+  g.restore();
+  g.globalCompositeOperation = "destination-in";
+  const fade = g.createLinearGradient(0, 0, 0, reflectH);
+  fade.addColorStop(0, `rgba(0, 0, 0, ${Math.min(1, 0.4 + 0.4 * strength)})`);
+  fade.addColorStop(1, "rgba(0, 0, 0, 0)");
+  g.fillStyle = fade;
+  g.fillRect(0, 0, reflectW, reflectH);
+  g.globalCompositeOperation = "source-over";
+  ctx.drawImage(reflectCanvas, 0, 0, reflectW, reflectH, x, y + h, w, h * strength);
+}
+
 export type TimelinePreviewOptions = {
   /** Send sound to the speakers while previewing. Exports use false. */
   monitor?: boolean;
@@ -255,6 +495,7 @@ export class TimelinePreview {
   private timeline: Timeline = { version: 2, tracks: [], clips: [], markers: [] };
   private media: PreviewMedia = {};
   private entries = new Map<string, Entry>();
+  private blendFrames = new Map<string, HTMLCanvasElement>();
   private audioCtx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private streamDest: MediaStreamAudioDestinationNode | null = null;
@@ -262,6 +503,7 @@ export class TimelinePreview {
   private timeValue = 0;
   private startTime = 0;
   private startWall = 0;
+  private playbackRate = 1;
   private raf = 0;
   private destroyed = false;
 
@@ -281,7 +523,20 @@ export class TimelinePreview {
 
   get currentTime(): number {
     if (!this.playing) return this.timeValue;
-    return Math.min(this.duration, this.startTime + (performance.now() - this.startWall) / 1000);
+    return Math.min(this.duration, this.startTime + ((performance.now() - this.startWall) / 1000) * this.playbackRate);
+  }
+
+  /** Sets how fast the preview plays. Clip speed and exports do not change. */
+  setPlaybackRate(rate: number): void {
+    const next = Math.min(4, Math.max(0.1, finite(rate, 1)));
+    if (Math.abs(next - this.playbackRate) < 0.001) return;
+    if (this.playing) {
+      this.timeValue = this.currentTime;
+      this.startTime = this.timeValue;
+      this.startWall = performance.now();
+    }
+    this.playbackRate = next;
+    if (this.playing) this.syncForTime(this.timeValue, true);
   }
 
   get isPlaying(): boolean {
@@ -297,6 +552,7 @@ export class TimelinePreview {
     this.pause();
     this.timeline = timeline;
     this.media = media;
+    this.blendFrames.clear();
     const needed = new Set<string>();
     for (const clip of timeline.clips) {
       if (clip.kind !== "text" && clip.sourceId && media[clip.sourceId]) needed.add(clip.sourceId);
@@ -608,21 +864,54 @@ export class TimelinePreview {
   /** Lines up every media element with the timeline time. */
   private syncForTime(time: number, playing: boolean): void {
     const plan = layersAt(this.timeline, time);
-    const wants = new Map<string, { sourceTime: number; volume: number; tone: TimelineAudio | null; rate: number }>();
+    const wants = new Map<
+      string,
+      {
+        sourceTime: number;
+        volume: number;
+        tone: TimelineAudio | null;
+        rate: number;
+        reverse: boolean;
+        keepPitch: boolean;
+      }
+    >();
     for (const layer of plan.visuals) {
       if (layer.clip.kind !== "video") continue;
+      const keepPitch = layer.clip.keepPitch !== false;
       const existing = wants.get(layer.clip.sourceId);
-      if (!existing) wants.set(layer.clip.sourceId, { sourceTime: layer.sourceTime, volume: 0, tone: null, rate: layer.rate });
+      if (!existing) {
+        wants.set(layer.clip.sourceId, {
+          sourceTime: layer.sourceTime,
+          volume: 0,
+          tone: null,
+          rate: layer.rate,
+          reverse: Boolean(layer.clip.reverse),
+          keepPitch,
+        });
+      } else {
+        if (layer.clip.reverse) existing.reverse = true;
+        existing.keepPitch = existing.keepPitch && keepPitch;
+      }
     }
     for (const layer of plan.audio) {
       if (layer.clip.kind === "image" || layer.clip.kind === "text") continue;
+      const keepPitch = layer.clip.keepPitch !== false;
       const existing = wants.get(layer.clip.sourceId);
       if (existing) {
         existing.volume = Math.min(2, existing.volume + layer.volume);
         existing.tone = layer.clip.audio;
         existing.rate = layer.rate;
+        if (layer.clip.reverse) existing.reverse = true;
+        existing.keepPitch = existing.keepPitch && keepPitch;
       } else {
-        wants.set(layer.clip.sourceId, { sourceTime: layer.sourceTime, volume: layer.volume, tone: layer.clip.audio, rate: layer.rate });
+        wants.set(layer.clip.sourceId, {
+          sourceTime: layer.sourceTime,
+          volume: layer.volume,
+          tone: layer.clip.audio,
+          rate: layer.rate,
+          reverse: Boolean(layer.clip.reverse),
+          keepPitch,
+        });
       }
     }
     const ctx = this.audioCtx;
@@ -639,7 +928,7 @@ export class TimelinePreview {
         if (!element.paused) element.pause();
         continue;
       }
-      const wantRate = Math.min(4, Math.max(0.1, want.rate || 1));
+      const wantRate = Math.min(4, Math.max(0.1, (want.rate || 1) * this.playbackRate));
       if (Math.abs(element.playbackRate - wantRate) > 0.01) {
         try {
           element.playbackRate = wantRate;
@@ -647,10 +936,33 @@ export class TimelinePreview {
           /* Some browsers limit the rate for media that is still loading. */
         }
       }
+      // pitch kept: the browser keeps the original pitch at other speeds. Off lets pitch follow the speed.
+      const pitchMedia = element as HTMLMediaElement & { preservesPitch?: boolean; webkitPreservesPitch?: boolean };
+      const keepPitch = want.keepPitch !== false;
+      if (pitchMedia.preservesPitch !== keepPitch) {
+        try {
+          pitchMedia.preservesPitch = keepPitch;
+          pitchMedia.webkitPreservesPitch = keepPitch;
+        } catch {
+          /* Older browsers may not support pitch control. */
+        }
+      }
       const mediaDuration = element.duration;
       const sourceTime = Math.max(0, Math.min(want.sourceTime, Math.max(0, (mediaDuration || want.sourceTime) - 0.02)));
       // A clip that plays on past its media end (under a transition) holds its last frame instead of starting again.
       const atEnd = Number.isFinite(mediaDuration) && mediaDuration > 0 && want.sourceTime >= mediaDuration - 0.05;
+      if (want.reverse) {
+        // A browser cannot play a file backward, so a reversed clip pauses and steps back by seeking.
+        if (!element.paused) element.pause();
+        if (Math.abs(element.currentTime - sourceTime) > 0.04) {
+          try {
+            element.currentTime = sourceTime;
+          } catch {
+            /* The seek may fail before the first data arrives. */
+          }
+        }
+        continue;
+      }
       if (playing) {
         if (atEnd) {
           if (!element.paused) element.pause();
@@ -785,14 +1097,17 @@ export class TimelinePreview {
     }
     if (sourceWidth <= 0 || sourceHeight <= 0) return;
     const clip = layer.clip;
-    const crop = clip.crop ?? { left: 0, right: 0, top: 0, bottom: 0 };
-    const cropWidth = Math.max(0.1, 1 - crop.left - crop.right);
-    const cropHeight = Math.max(0.1, 1 - crop.top - crop.bottom);
+    const txFx = layer.transitionFx;
+    const frame = clip.frame ?? DEFAULT_FRAME;
+    const frameWidth = layer.frameWidth ?? frame.width;
+    const frameHeight = layer.frameHeight ?? frame.height;
+    const crop = layer.crop ?? clip.crop ?? { left: 0, right: 0, top: 0, bottom: 0 };
+    const rect = sourceCropRect(crop, frame.aspect, sourceWidth, sourceHeight);
     let drawSource: CanvasImageSource = element as CanvasImageSource;
-    let sourceX = crop.left * sourceWidth;
-    let sourceY = crop.top * sourceHeight;
-    let sourceW = cropWidth * sourceWidth;
-    let sourceH = cropHeight * sourceHeight;
+    let sourceX = rect.x * sourceWidth;
+    let sourceY = rect.y * sourceHeight;
+    let sourceW = rect.w * sourceWidth;
+    let sourceH = rect.h * sourceHeight;
     if (clip.chroma?.on) {
       const keyed = keyOutColour(drawSource, sourceX, sourceY, sourceW, sourceH, clip.chroma);
       if (keyed) {
@@ -803,31 +1118,213 @@ export class TimelinePreview {
         sourceH = keyed.height;
       }
     }
-    const cover = layer.track.kind === "video";
-    const fit = cover ? Math.max(width / sourceW, height / sourceH) : Math.min(width / sourceW, height / sourceH);
-    const drawWidth = sourceW * fit;
-    const drawHeight = sourceH * fit;
+    // Slow-motion frame blending mixes the current frame with the one drawn before it.
+    const blendAlpha = frameBlendAlpha(clip.interpolation, layer.rate);
+    if (blendAlpha > 0 && typeof document !== "undefined" && sourceW > 0 && sourceH > 0) {
+      const cacheW = Math.max(1, Math.round(Math.min(480, sourceW)));
+      const cacheH = Math.max(1, Math.round(cacheW * (sourceH / sourceW)));
+      let cache = this.blendFrames.get(clip.id);
+      if (!cache) {
+        cache = document.createElement("canvas");
+        this.blendFrames.set(clip.id, cache);
+      }
+      const g = cache.getContext("2d");
+      if (g) {
+        const fresh = cache.width !== cacheW || cache.height !== cacheH;
+        if (fresh) {
+          cache.width = cacheW;
+          cache.height = cacheH;
+        }
+        // Canvas draws the new frame over the old one: alpha 1 - blendAlpha leaves blendAlpha of the old frame.
+        g.globalAlpha = fresh ? 1 : 1 - blendAlpha;
+        g.drawImage(drawSource, sourceX, sourceY, sourceW, sourceH, 0, 0, cacheW, cacheH);
+        g.globalAlpha = 1;
+        drawSource = cache;
+        sourceX = 0;
+        sourceY = 0;
+        sourceW = cacheW;
+        sourceH = cacheH;
+      }
+    } else if (blendAlpha <= 0) {
+      this.blendFrames.delete(clip.id);
+    }
+    // Fit sets the starting size in the frame. Width and height then stretch that size.
+    const fitMode = frame.fit || (layer.track.kind === "video" ? "fill" : "fit");
+    let baseWidth: number;
+    let baseHeight: number;
+    if (fitMode === "stretch") {
+      baseWidth = width;
+      baseHeight = height;
+    } else {
+      const fit =
+        fitMode === "fill" ? Math.max(width / sourceW, height / sourceH) : Math.min(width / sourceW, height / sourceH);
+      baseWidth = sourceW * fit;
+      baseHeight = sourceH * fit;
+    }
+    const drawWidth = baseWidth * frameWidth;
+    const drawHeight = baseHeight * frameHeight;
+    const scale = layer.scale;
+    const scaledWidth = drawWidth * scale;
+    const scaledHeight = drawHeight * scale;
+    const minSide = Math.min(width, height);
+    let centerX = width / 2 + layer.x * width;
+    let centerY = height / 2 + layer.y * height;
+    if (frame.alignX === "left") centerX -= (width - scaledWidth) / 2;
+    else if (frame.alignX === "right") centerX += (width - scaledWidth) / 2;
+    if (frame.alignY === "top") centerY -= (height - scaledHeight) / 2;
+    else if (frame.alignY === "bottom") centerY += (height - scaledHeight) / 2;
+    // The anchor point of the picture sits at the clip position when the picture turns or scales.
+    const drawX = -frame.anchorX * drawWidth;
+    const drawY = -frame.anchorY * drawHeight;
     const ctx = this.ctx;
-    const grade = clip.grade;
-    const filter = buildGradeFilter(grade);
-    const drawX = -drawWidth / 2;
-    const drawY = -drawHeight / 2;
+    const grade = layer.grade ?? clip.grade;
+    const fxAmount = layer.fxAmount ?? clip.fxAmount;
+    const blurPx = motionBlurPixels(frame.motionBlur, layer.rate);
+    const clipBlurPx = layer.blur > 0 ? layer.blur * 0.05 * Math.min(width, height) : 0;
+    const txBlurPx = txFx && txFx.blur > 0 ? txFx.blur * 0.05 * Math.min(width, height) : 0;
+    const filter = [
+      buildGradeFilter(grade),
+      clipBlurPx > 0 ? `blur(${clipBlurPx}px)` : "",
+      blurPx > 0 ? `blur(${blurPx}px)` : "",
+      txBlurPx > 0 ? `blur(${txBlurPx}px)` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const corners = frame.corners;
+    const pinned =
+      frame.perspective !== 0 ||
+      corners.tlX !== 0 ||
+      corners.tlY !== 0 ||
+      corners.trX !== 0 ||
+      corners.trY !== 0 ||
+      corners.brX !== 0 ||
+      corners.brY !== 0 ||
+      corners.blX !== 0 ||
+      corners.blY !== 0;
+    const quad = pinQuad({ x: drawX, y: drawY, w: drawWidth, h: drawHeight }, frame.perspective, corners);
+    const quadPath = (target: CanvasRenderingContext2D = ctx) => {
+      target.beginPath();
+      target.moveTo(quad[0].x, quad[0].y);
+      target.lineTo(quad[1].x, quad[1].y);
+      target.lineTo(quad[2].x, quad[2].y);
+      target.lineTo(quad[3].x, quad[3].y);
+      target.closePath();
+    };
+    // Keyframed mask values move, turn and scale the mask shape around the picture centre.
+    const maskX = layer.maskX ?? 0;
+    const maskY = layer.maskY ?? 0;
+    const maskScale = layer.maskScale ?? 1;
+    const maskRotation = layer.maskRotation ?? 0;
+    const maskOff = maskX !== 0 || maskY !== 0 || maskScale !== 1 || maskRotation !== 0;
+    const maskShift = (target: CanvasRenderingContext2D, centerX: number, centerY: number) => {
+      target.translate(maskX * drawWidth, maskY * drawHeight);
+      target.translate(centerX, centerY);
+      target.rotate((maskRotation * Math.PI) / 180);
+      target.scale(maskScale, maskScale);
+      target.translate(-centerX, -centerY);
+    };
+    // The silhouette matches the visible picture shape, so a mask, rounded corners or a corner pin still cast a shadow.
+    const silhouettePath = (target: CanvasRenderingContext2D = ctx) => {
+      if (clip.mask === "circle") {
+        target.save();
+        if (maskOff) maskShift(target, 0, 0);
+        target.beginPath();
+        target.arc(0, 0, Math.min(drawWidth, drawHeight) * 0.496, 0, Math.PI * 2);
+        target.restore();
+      } else if (clip.mask === "rounded") {
+        target.save();
+        if (maskOff) maskShift(target, drawX + drawWidth / 2, drawY + drawHeight / 2);
+        target.beginPath();
+        roundRectPath(target, drawX, drawY, drawWidth, drawHeight, Math.min(drawWidth, drawHeight) * 0.12);
+        target.restore();
+      } else if (pinned) {
+        quadPath(target);
+      } else if (frame.cornerRadius > 0) {
+        target.beginPath();
+        roundRectPath(target, drawX, drawY, drawWidth, drawHeight, Math.min(drawWidth, drawHeight) * frame.cornerRadius);
+      } else {
+        target.beginPath();
+        target.rect(drawX, drawY, drawWidth, drawHeight);
+      }
+    };
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity));
-    ctx.translate(width / 2 + layer.x * width, height / 2 + layer.y * height);
+    ctx.translate(centerX, centerY);
     ctx.rotate((layer.rotation * Math.PI) / 180);
-    ctx.scale(layer.scale * (clip.mirror ? -1 : 1), layer.scale);
-    if (clip.mask === "circle") {
-      ctx.beginPath();
-      ctx.arc(0, 0, Math.min(drawWidth, drawHeight) * 0.496, 0, Math.PI * 2);
-      ctx.clip();
-    } else if (clip.mask === "rounded") {
-      ctx.beginPath();
-      roundRectPath(ctx, drawX, drawY, drawWidth, drawHeight, Math.min(drawWidth, drawHeight) * 0.12);
+    ctx.scale(scale * (clip.mirror ? -1 : 1), scale * (frame.flipY ? -1 : 1));
+    if (frame.shadow) {
+      // Build the shadow on its own layer, outside the picture clip path, so rounded corners, a mask or a
+      // corner pin keep their shadow. Erasing the shape from that layer leaves only the offset soft shadow.
+      const g = shadowScratch(ctx.canvas.width, ctx.canvas.height);
+      if (g) {
+        const transform = ctx.getTransform();
+        g.save();
+        g.setTransform(transform.a, transform.b, transform.c, transform.d, transform.e, transform.f);
+        g.shadowColor = `rgba(0, 0, 0, ${Math.max(0, Math.min(1, frame.shadowOpacity))})`;
+        g.shadowBlur = frame.shadowBlur * minSide;
+        g.shadowOffsetY = frame.shadowOffsetY * minSide;
+        g.fillStyle = "#000000";
+        silhouettePath(g);
+        g.fill();
+        g.shadowColor = "transparent";
+        g.shadowBlur = 0;
+        g.shadowOffsetY = 0;
+        g.globalCompositeOperation = "destination-out";
+        silhouettePath(g);
+        g.fill();
+        g.restore();
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity));
+        ctx.drawImage(g.canvas, 0, 0);
+        ctx.restore();
+      }
+    }
+    if (frame.reflection > 0) {
+      drawReflection(ctx, drawSource, sourceX, sourceY, sourceW, sourceH, drawX, drawY, drawWidth, drawHeight, frame.reflection);
+    }
+    ctx.save();
+    if (clip.mask === "circle" || clip.mask === "rounded" || pinned || frame.cornerRadius > 0) {
+      // Build the clip path with the mask shift applied, then restore the transform before clipping.
+      ctx.save();
+      if (clip.mask === "circle") {
+        if (maskOff) maskShift(ctx, 0, 0);
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.min(drawWidth, drawHeight) * 0.496, 0, Math.PI * 2);
+      } else if (clip.mask === "rounded") {
+        if (maskOff) maskShift(ctx, drawX + drawWidth / 2, drawY + drawHeight / 2);
+        ctx.beginPath();
+        roundRectPath(ctx, drawX, drawY, drawWidth, drawHeight, Math.min(drawWidth, drawHeight) * 0.12);
+      } else if (pinned) {
+        quadPath();
+      } else {
+        ctx.beginPath();
+        roundRectPath(ctx, drawX, drawY, drawWidth, drawHeight, Math.min(drawWidth, drawHeight) * frame.cornerRadius);
+      }
+      ctx.restore();
       ctx.clip();
     }
     if (filter) ctx.filter = filter;
-    ctx.drawImage(drawSource, sourceX, sourceY, sourceW, sourceH, drawX, drawY, drawWidth, drawHeight);
+    if (pinned) {
+      drawTriangleMesh(ctx, drawSource, sourceX, sourceY, sourceW, sourceH, quad);
+    } else if (txFx && txFx.warp > 0.001) {
+      drawWarpImage(ctx, drawSource, sourceX, sourceY, sourceW, sourceH, drawX, drawY, drawWidth, drawHeight, txFx.warp, time);
+    } else if (txFx && txFx.shatter > 0.001) {
+      drawShatterImage(ctx, drawSource, sourceX, sourceY, sourceW, sourceH, drawX, drawY, drawWidth, drawHeight, txFx.shatter, time);
+    } else if (txFx && txFx.pixelate > 0.001) {
+      drawPixelImage(ctx, drawSource, sourceX, sourceY, sourceW, sourceH, drawX, drawY, drawWidth, drawHeight, txFx.pixelate);
+    } else {
+      ctx.drawImage(drawSource, sourceX, sourceY, sourceW, sourceH, drawX, drawY, drawWidth, drawHeight);
+    }
+    if (txFx && txFx.rgbSplit > 0.001) {
+      const split = txFx.rgbSplit * drawWidth * 0.035;
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity)) * 0.45;
+      ctx.drawImage(drawSource, sourceX, sourceY, sourceW, sourceH, drawX - split, drawY, drawWidth, drawHeight);
+      ctx.drawImage(drawSource, sourceX, sourceY, sourceW, sourceH, drawX + split, drawY, drawWidth, drawHeight);
+      ctx.restore();
+    }
     ctx.filter = "none";
     if (grade.temperature !== 0) {
       ctx.globalCompositeOperation = "soft-light";
@@ -835,9 +1332,14 @@ export class TimelinePreview {
         grade.temperature > 0
           ? `rgba(255, 150, 60, ${Math.min(0.6, Math.abs(grade.temperature) / 180)})`
           : `rgba(80, 150, 255, ${Math.min(0.6, Math.abs(grade.temperature) / 180)})`;
-      ctx.fillRect(drawX, drawY, drawWidth, drawHeight);
+      if (pinned) {
+        quadPath();
+        ctx.fill();
+      } else {
+        ctx.fillRect(drawX, drawY, drawWidth, drawHeight);
+      }
     }
-    if (clip.fx === "glitch" && clip.fxAmount > 0) {
+    if (clip.fx === "glitch" && fxAmount > 0) {
       const slot = Math.floor(time * 9);
       for (let i = 0; i < 4; i += 1) {
         const seed = Math.sin((slot + 1) * (i + 3) * 12.9898) * 43758.5453;
@@ -845,7 +1347,7 @@ export class TimelinePreview {
         if (rnd > 0.78) continue;
         const bandY = drawY + drawHeight * ((Math.sin((slot + i) * 78.233) * 0.5 + 0.5) * 0.86);
         const bandH = drawHeight * (0.015 + rnd * 0.05);
-        const shift = drawWidth * (rnd - 0.3) * 0.25 * clip.fxAmount;
+        const shift = drawWidth * (rnd - 0.3) * 0.25 * fxAmount;
         ctx.save();
         ctx.beginPath();
         ctx.rect(drawX - drawWidth, bandY, drawWidth * 3, bandH);
@@ -854,14 +1356,71 @@ export class TimelinePreview {
         ctx.restore();
       }
     }
+    if (txFx && txFx.glitch > 0.001) {
+      const slot = Math.floor(time * 11);
+      for (let i = 0; i < 5; i += 1) {
+        const rnd = previewRandom((slot + 1) * (i + 3) * 12.9898);
+        if (rnd > 0.85) continue;
+        const bandY = drawY + drawHeight * ((Math.sin((slot + i) * 78.233) * 0.5 + 0.5) * 0.9);
+        const bandH = drawHeight * (0.02 + rnd * 0.07);
+        const shift = drawWidth * (rnd - 0.3) * 0.35 * txFx.glitch;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(drawX - drawWidth, bandY, drawWidth * 3, bandH);
+        ctx.clip();
+        ctx.drawImage(drawSource, sourceX, sourceY, sourceW, sourceH, drawX + shift, drawY, drawWidth, drawHeight);
+        ctx.restore();
+      }
+    }
+    if (frame.borderWidth > 0) {
+      // The border line width is given in frame pixels, so undo the clip scale for the stroke.
+      const strokeScale = Math.max(0.1, Math.abs(scale));
+      ctx.save();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = frame.borderColor;
+      ctx.lineWidth = Math.max(1, frame.borderWidth * minSide) / strokeScale;
+      ctx.beginPath();
+      if (pinned) {
+        ctx.moveTo(quad[0].x, quad[0].y);
+        ctx.lineTo(quad[1].x, quad[1].y);
+        ctx.lineTo(quad[2].x, quad[2].y);
+        ctx.lineTo(quad[3].x, quad[3].y);
+        ctx.closePath();
+      } else {
+        roundRectPath(ctx, drawX, drawY, drawWidth, drawHeight, Math.min(drawWidth, drawHeight) * frame.cornerRadius);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
     ctx.restore();
     if (grade.vignette > 0) drawVignette(ctx, width, height, (grade.vignette / 100) * layer.opacity);
-    if (clip.fx && clip.fxAmount > 0) {
-      const amount = Math.max(0, Math.min(1, clip.fxAmount)) * layer.opacity;
+    if (clip.fx && fxAmount > 0) {
+      const amount = Math.max(0, Math.min(1, fxAmount)) * layer.opacity;
       if (clip.fx === "grain") drawGrain(ctx, width, height, amount, time);
       else if (clip.fx === "vhs") drawVhs(ctx, width, height, amount, time);
       else if (clip.fx === "leak") drawLeak(ctx, width, height, amount, time);
       else if (clip.fx === "glitch") drawGlitchBars(ctx, width, height, amount, time);
+    }
+    if (txFx) {
+      const alpha = Math.max(0, Math.min(1, layer.opacity));
+      // Flash and dip-to-white overlays light the whole frame, even while the clip itself is still transparent.
+      if (txFx.flash > 0.001) {
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.85 * txFx.flash})`;
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+      }
+      if (txFx.whiteout > 0.001) {
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, txFx.whiteout * 1.4)})`;
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+      }
+      const overlay = Math.max(alpha, 0.5);
+      if (txFx.light > 0.001) drawLeak(ctx, width, height, txFx.light * overlay, time);
+      if (txFx.burn > 0.001) drawBurn(ctx, width, height, txFx.burn * overlay, time);
+      if (txFx.glitch > 0.001) drawGlitchBars(ctx, width, height, txFx.glitch * overlay, time);
     }
   }
 
@@ -869,7 +1428,11 @@ export class TimelinePreview {
     const clip = layer.clip;
     const fullText = clip.text.trim();
     if (!fullText) return;
-    const style = clip.textStyle;
+    const style = {
+      ...clip.textStyle,
+      size: layer.textSize ?? clip.textStyle.size,
+      color: layer.textColor ?? clip.textStyle.color,
+    };
     const ctx = this.ctx;
     const font = TEXT_FONTS.find((entry) => entry.id === style.font) ?? TEXT_FONTS[0];
     const fontPx = Math.max(10, (height * style.size) / 100);

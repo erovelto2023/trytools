@@ -9,7 +9,7 @@ import BadgeToast from "@/components/BadgeToast";
 import { getCurrentUser } from "@/lib/auth";
 import { getBannerAffiliates } from "@/lib/affiliates";
 import { nextBannerIndex } from "@/lib/affiliate-pages";
-import { tools } from "@/lib/tools";
+import { popularTools, tools } from "@/lib/tools";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
@@ -56,6 +56,16 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [user, banners] = await Promise.all([getCurrentUser(), getBannerAffiliates()]);
   const bannerIndex = nextBannerIndex(banners.length);
+  /* A short list for the empty state of the command palette. */
+  const suggestions = popularTools()
+    .slice(0, 5)
+    .map((tool) => ({
+      slug: tool.slug,
+      name: tool.name,
+      description: tool.description,
+      category: tool.category,
+      icon: tool.icon,
+    }));
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -69,7 +79,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* Sets the saved theme before the first paint, so dark mode does not flash white. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var s=localStorage.getItem("tt-theme");if(s!=="dark"&&s!=="light"){s=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.dataset.theme=s;}catch(e){document.documentElement.dataset.theme="light";}})();`,
+            __html: `(function(){try{var s=localStorage.getItem("tt-theme");if(s!=="dark"&&s!=="light"){s="dark";}document.documentElement.dataset.theme=s;}catch(e){document.documentElement.dataset.theme="dark";}})();`,
           }}
         />
       </head>
@@ -77,7 +87,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           those as hydration mismatches. This only suppresses that element's attributes. */}
       <body className="flex min-h-screen flex-col bg-white" suppressHydrationWarning>
         <SiteChrome
-          header={<Header user={user} toolCount={tools.length} />}
+          header={<Header user={user} toolCount={tools.length} suggestions={suggestions} />}
           footer={<Footer />}
           banner={<BannerAd banners={banners} initialIndex={bannerIndex} />}
         >

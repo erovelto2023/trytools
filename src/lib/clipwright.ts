@@ -7,6 +7,7 @@
 import {
   bindTimelineToMedia,
   createTimeline,
+  isTransitionKind,
   sanitizeTimeline,
   timelineFromClips,
   type Timeline,
@@ -35,21 +36,28 @@ export const CLIP_WPM = 155;
 export const CLIP_TARGETS = [15, 30, 45, 60] as const;
 export const BLANK_TEMPLATE_ID = "blank";
 
-export type AspectId = "9:16" | "16:9" | "1:1" | "4:5";
+export type AspectId = "9:16" | "16:9" | "1:1" | "4:5" | "4:3" | "21:9";
 
 export const ASPECTS: { id: AspectId; short: string; hint: string }[] = [
   { id: "9:16", short: "Vertical", hint: "Reels, Shorts, TikTok" },
   { id: "16:9", short: "Wide", hint: "YouTube, web" },
   { id: "1:1", short: "Square", hint: "Feed posts" },
   { id: "4:5", short: "Portrait", hint: "Feed posts" },
+  { id: "4:3", short: "Standard", hint: "Classic video and slides" },
+  { id: "21:9", short: "Cinema", hint: "Widescreen film" },
 ];
 
 export function isAspect(value: unknown): value is AspectId {
-  return value === "9:16" || value === "16:9" || value === "1:1" || value === "4:5";
+  return ASPECTS.some((entry) => entry.id === value);
 }
 
 export function aspectRatioCss(aspect: AspectId): string {
-  return aspect === "16:9" ? "16 / 9" : aspect === "1:1" ? "1 / 1" : aspect === "4:5" ? "4 / 5" : "9 / 16";
+  if (aspect === "16:9") return "16 / 9";
+  if (aspect === "1:1") return "1 / 1";
+  if (aspect === "4:5") return "4 / 5";
+  if (aspect === "4:3") return "4 / 3";
+  if (aspect === "21:9") return "21 / 9";
+  return "9 / 16";
 }
 
 export type SceneKind = "hook" | "context" | "point" | "proof" | "demo" | "cta";
@@ -615,6 +623,53 @@ export function templateSeconds(templateId: string): number {
   return template.beats.reduce((sum, beat) => sum + beat.seconds, 0);
 }
 
+export type ScenePlacement = "top" | "middle" | "bottom";
+export type SceneHeading = "" | "chapter" | "section";
+
+/** The extra storyboard fields: content, direction, media, audio, timing, design, and organisation. */
+export type SceneExtras = {
+  dialogue: string;
+  supportingText: string;
+  cta: string;
+  notes: string;
+  shotType: string;
+  cameraAngle: string;
+  cameraMovement: string;
+  subject: string;
+  location: string;
+  lighting: string;
+  mood: string;
+  composition: string;
+  background: string;
+  mediaId: string;
+  mediaName: string;
+  voiceId: string;
+  dialogueId: string;
+  musicId: string;
+  sfx: string;
+  voiceTone: string;
+  musicMood: string;
+  audioNote: string;
+  narrationDuration: number;
+  transitionIn: string;
+  transitionOut: string;
+  pauseBefore: number;
+  pauseAfter: number;
+  designFont: string;
+  textColor: string;
+  accentColor: string;
+  textPlacement: ScenePlacement;
+  animation: string;
+  graphicStyle: string;
+  useBranding: boolean;
+  color: string;
+  groupId: string;
+  locked: boolean;
+  hidden: boolean;
+  completed: boolean;
+  heading: SceneHeading;
+};
+
 export type Scene = {
   id: string;
   kind: SceneKind;
@@ -623,7 +678,130 @@ export type Scene = {
   onScreen: string;
   visual: string;
   seconds: number;
-};
+} & SceneExtras;
+
+export const SCENE_DESIGN_FONTS: { id: string; label: string }[] = [
+  { id: "sans", label: "Sans" },
+  { id: "serif", label: "Serif" },
+  { id: "mono", label: "Mono" },
+  { id: "display", label: "Display" },
+];
+
+export const SCENE_COLORS: { value: string; label: string }[] = [
+  { value: "", label: "None" },
+  { value: "#308CF0", label: "Blue" },
+  { value: "#22B88A", label: "Green" },
+  { value: "#F0A64A", label: "Amber" },
+  { value: "#ff8a5b", label: "Coral" },
+  { value: "#c9a7ff", label: "Violet" },
+  { value: "#ff7a90", label: "Rose" },
+];
+
+function cleanHex(value: unknown, fallback: string): string {
+  const text = String(value ?? "").trim();
+  return /^#[0-9a-fA-F]{6}$/.test(text) ? text : fallback;
+}
+
+/** Fresh default values for all extra scene fields. */
+export function emptySceneExtras(): SceneExtras {
+  return {
+    dialogue: "",
+    supportingText: "",
+    cta: "",
+    notes: "",
+    shotType: "",
+    cameraAngle: "",
+    cameraMovement: "",
+    subject: "",
+    location: "",
+    lighting: "",
+    mood: "",
+    composition: "",
+    background: "",
+    mediaId: "",
+    mediaName: "",
+    voiceId: "",
+    dialogueId: "",
+    musicId: "",
+    sfx: "",
+    voiceTone: "",
+    musicMood: "",
+    audioNote: "",
+    narrationDuration: 0,
+    transitionIn: "",
+    transitionOut: "",
+    pauseBefore: 0,
+    pauseAfter: 0,
+    designFont: "sans",
+    textColor: "#ffffff",
+    accentColor: "",
+    textPlacement: "middle",
+    animation: "",
+    graphicStyle: "",
+    useBranding: true,
+    color: "",
+    groupId: "",
+    locked: false,
+    hidden: false,
+    completed: false,
+    heading: "",
+  };
+}
+
+/** Reads and cleans the extra scene fields from saved or loose data. */
+export function normalizeSceneExtras(raw: Record<string, unknown> | Partial<SceneExtras> = {}): SceneExtras {
+  const row = raw as Record<string, unknown>;
+  const line = (key: string, max: number) => cleanLine(row[key], max);
+  const text = (key: string, max: number) => cleanText(row[key], max);
+  const transition = (key: string) => {
+    const id = cleanLine(row[key], 40);
+    return id === "" || isTransitionKind(id) ? id : "";
+  };
+  const placement: ScenePlacement = row.textPlacement === "top" || row.textPlacement === "bottom" ? row.textPlacement : "middle";
+  const heading: SceneHeading = row.heading === "chapter" || row.heading === "section" ? row.heading : "";
+  return {
+    dialogue: text("dialogue", 600),
+    supportingText: line("supportingText", 200),
+    cta: line("cta", 160),
+    notes: text("notes", 600),
+    shotType: line("shotType", 60),
+    cameraAngle: line("cameraAngle", 60),
+    cameraMovement: line("cameraMovement", 60),
+    subject: line("subject", 80),
+    location: line("location", 80),
+    lighting: line("lighting", 80),
+    mood: line("mood", 80),
+    composition: line("composition", 80),
+    background: line("background", 80),
+    mediaId: line("mediaId", 60),
+    mediaName: line("mediaName", 140),
+    voiceId: line("voiceId", 180),
+    dialogueId: line("dialogueId", 180),
+    musicId: line("musicId", 180),
+    sfx: line("sfx", 160),
+    voiceTone: line("voiceTone", 60),
+    musicMood: line("musicMood", 80),
+    audioNote: text("audioNote", 400),
+    narrationDuration: Math.round(clampNumber(row.narrationDuration, 0, 3600, 0) * 10) / 10,
+    transitionIn: transition("transitionIn"),
+    transitionOut: transition("transitionOut"),
+    pauseBefore: Math.round(clampNumber(row.pauseBefore, 0, 30, 0) * 10) / 10,
+    pauseAfter: Math.round(clampNumber(row.pauseAfter, 0, 30, 0) * 10) / 10,
+    designFont: SCENE_DESIGN_FONTS.some((font) => font.id === row.designFont) ? String(row.designFont) : "sans",
+    textColor: cleanHex(row.textColor, "#ffffff"),
+    accentColor: cleanHex(row.accentColor, ""),
+    textPlacement: placement,
+    animation: line("animation", 20),
+    graphicStyle: line("graphicStyle", 40),
+    useBranding: row.useBranding !== false,
+    color: cleanHex(row.color, ""),
+    groupId: line("groupId", 40),
+    locked: row.locked === true,
+    hidden: row.hidden === true,
+    completed: row.completed === true,
+    heading,
+  };
+}
 
 function clampSeconds(value: unknown, fallback: number): number {
   return Math.round(clampNumber(value, MIN_SCENE_SECONDS, MAX_SCENE_SECONDS, fallback));
@@ -642,6 +820,7 @@ export function buildDraft(templateId: string, fields: DraftFields = {}, idPrefi
     onScreen: fillTokens(beat.onScreen, fields),
     visual: fillTokens(beat.visual, fields),
     seconds: clampSeconds(beat.seconds, 5),
+    ...emptySceneExtras(),
   }));
 }
 
@@ -660,6 +839,82 @@ export type ClipItem = {
   type: string;
 };
 
+export const MAX_SCRIPT_VERSIONS = 30;
+export const MAX_HANDOFF_SCENES = 200;
+
+export type ScriptBrief = {
+  topic: string;
+  audience: string;
+  objective: string;
+  durationSec: number;
+  tone: string;
+  platform: string;
+  keyInfo: string;
+  cta: string;
+};
+
+export type ScriptVersion = {
+  id: string;
+  label: string;
+  origin: string;
+  createdAt: number;
+  text: string;
+  scenes: Scene[];
+  approved: boolean;
+};
+
+export type PrompterHandoff = {
+  text: string;
+  sceneIds: string[];
+  format: "narration" | "headings" | "stage";
+  includePauses: boolean;
+  sourceVersionId: string;
+  createdAt: number;
+  sceneCount: number;
+};
+
+export type StoryboardTransferScene = {
+  sceneId: string;
+  title: string;
+  narration: string;
+  onScreen: string;
+  visual: string;
+  audioNote: string;
+  dialogue: string;
+  cta: string;
+  seconds: number;
+  startSec: number;
+  endSec: number;
+  transitionIn: string;
+  transitionOut: string;
+  mediaId: string;
+  mediaName: string;
+  shotType: string;
+  cameraAngle: string;
+  cameraMovement: string;
+};
+
+export type StoryboardTransfer = {
+  sentAt: number;
+  sceneIds: string[];
+  clipIds: string[];
+  scenes: StoryboardTransferScene[];
+  count: number;
+};
+
+export function defaultScriptBrief(seed: { brief?: string; audience?: string; tone?: string } = {}): ScriptBrief {
+  return {
+    topic: cleanText(seed.brief, 600),
+    audience: cleanLine(seed.audience, 120),
+    objective: "",
+    durationSec: 60,
+    tone: cleanLine(seed.tone, 200) || "Clear and friendly",
+    platform: "YouTube",
+    keyInfo: "",
+    cta: "",
+  };
+}
+
 export type Project = {
   id: string;
   name: string;
@@ -668,6 +923,20 @@ export type Project = {
   brief: string;
   audience: string;
   tone: string;
+  /** Storyboard dashboard details. */
+  videoTitle: string;
+  description: string;
+  objective: string;
+  platform: string;
+  scriptBrief: ScriptBrief;
+  scriptVersions: ScriptVersion[];
+  approvedVersionId: string;
+  prompterHandoff: PrompterHandoff | null;
+  storyboardTransfer: StoryboardTransfer | null;
+  /** The script shown and edited in the Prompter. Null means it follows the Storyboard. */
+  prompterScript: PrompterDoc | null;
+  prompterVersions: PrompterVersion[];
+  prompterRecordings: PrompterRecording[];
   scenes: Scene[];
   /** Local video clips. The Cuts workspace edits this list. */
   clips: ClipItem[];
@@ -724,6 +993,7 @@ export function createProject(draft: ProjectDraft, options: CreateProjectOptions
     offer: brand.offer,
   };
   const scenes = template ? buildDraft(template.id, fields, `${id}-d`) : [];
+  const scriptBrief = defaultScriptBrief({ brief, audience, tone });
   return {
     id,
     name,
@@ -732,6 +1002,18 @@ export function createProject(draft: ProjectDraft, options: CreateProjectOptions
     brief,
     audience,
     tone,
+    videoTitle: name,
+    description: brief,
+    objective: "",
+    platform: scriptBrief.platform,
+    scriptBrief,
+    scriptVersions: [],
+    approvedVersionId: "",
+    prompterHandoff: null,
+    storyboardTransfer: null,
+    prompterScript: null,
+    prompterVersions: [],
+    prompterRecordings: [],
     scenes,
     clips: [],
     media: [],
@@ -776,6 +1058,7 @@ function sanitizeScene(raw: unknown, index: number, projectId: string): Scene | 
     onScreen,
     visual,
     seconds: clampSeconds(row.seconds, 5),
+    ...normalizeSceneExtras(row),
   };
 }
 
@@ -801,6 +1084,232 @@ export function sanitizeClip(raw: unknown, index: number): ClipItem | null {
     outSec,
     size: Math.round(clampNumber(row.size, 0, Number.MAX_SAFE_INTEGER, 0)),
     type: cleanLine(row.type, 60),
+  };
+}
+
+function sanitizeScriptBrief(raw: unknown, seed: { brief: string; audience: string; tone: string }): ScriptBrief {
+  const base = defaultScriptBrief(seed);
+  if (!raw || typeof raw !== "object") return base;
+  const row = raw as Record<string, unknown>;
+  return {
+    topic: cleanText(row.topic, 600),
+    audience: cleanLine(row.audience, 120),
+    objective: cleanLine(row.objective, 200),
+    durationSec: Math.round(clampNumber(row.durationSec, 10, 600, 60)),
+    tone: cleanLine(row.tone, 200) || base.tone,
+    platform: cleanLine(row.platform, 60),
+    keyInfo: cleanText(row.keyInfo, 1200),
+    cta: cleanLine(row.cta, 160),
+  };
+}
+
+function sanitizeScriptVersion(raw: unknown, index: number, projectId: string): ScriptVersion | null {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const id = cleanLine(row.id, 60) || `${projectId}-v${index + 1}`;
+  const scenes: Scene[] = [];
+  if (Array.isArray(row.scenes)) {
+    for (let i = 0; i < row.scenes.length && scenes.length < MAX_SCENES; i += 1) {
+      const scene = sanitizeScene(row.scenes[i], scenes.length, `${id}-v`);
+      if (scene) scenes.push(scene);
+    }
+  }
+  const text = cleanText(row.text, 40000) || narrationText(scenes);
+  if (!text && scenes.length === 0) return null;
+  const createdAt = Number(row.createdAt);
+  return {
+    id,
+    label: cleanLine(row.label, 80) || `Version ${index + 1}`,
+    origin: cleanLine(row.origin, 40) || "manual",
+    createdAt: Number.isFinite(createdAt) && createdAt > 0 ? createdAt : 0,
+    text,
+    scenes,
+    approved: row.approved === true,
+  };
+}
+
+function sanitizePrompterHandoff(raw: unknown): PrompterHandoff | null {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const text = cleanText(row.text, 40000);
+  if (!text) return null;
+  const format = row.format === "headings" || row.format === "stage" ? row.format : "narration";
+  const sceneIds = Array.isArray(row.sceneIds)
+    ? row.sceneIds.map((id) => cleanLine(id, 60)).filter(Boolean).slice(0, MAX_HANDOFF_SCENES)
+    : [];
+  const createdAt = Number(row.createdAt);
+  return {
+    text,
+    sceneIds,
+    format,
+    includePauses: row.includePauses === true,
+    sourceVersionId: cleanLine(row.sourceVersionId, 60),
+    createdAt: Number.isFinite(createdAt) && createdAt > 0 ? createdAt : 0,
+    sceneCount: Math.round(clampNumber(row.sceneCount, 0, MAX_HANDOFF_SCENES, sceneIds.length)),
+  };
+}
+
+function sanitizeStoryboardTransfer(raw: unknown): StoryboardTransfer | null {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const scenes: StoryboardTransferScene[] = [];
+  if (Array.isArray(row.scenes)) {
+    for (const item of row.scenes.slice(0, MAX_HANDOFF_SCENES)) {
+      if (!item || typeof item !== "object") continue;
+      const entry = item as Record<string, unknown>;
+      scenes.push({
+        sceneId: cleanLine(entry.sceneId, 60),
+        title: cleanLine(entry.title, 80),
+        narration: cleanText(entry.narration, MAX_NARRATION),
+        onScreen: cleanLine(entry.onScreen, 120),
+        visual: cleanText(entry.visual, 300),
+        audioNote: cleanText(entry.audioNote, 400),
+        dialogue: cleanText(entry.dialogue, 600),
+        cta: cleanLine(entry.cta, 160),
+        seconds: Math.round(clampNumber(entry.seconds, 0, 3600, 0) * 100) / 100,
+        startSec: Math.round(clampNumber(entry.startSec, 0, 86400, 0) * 100) / 100,
+        endSec: Math.round(clampNumber(entry.endSec, 0, 86400, 0) * 100) / 100,
+        transitionIn: cleanLine(entry.transitionIn, 40),
+        transitionOut: cleanLine(entry.transitionOut, 40),
+        mediaId: cleanLine(entry.mediaId, 60),
+        mediaName: cleanLine(entry.mediaName, 140),
+        shotType: cleanLine(entry.shotType, 60),
+        cameraAngle: cleanLine(entry.cameraAngle, 60),
+        cameraMovement: cleanLine(entry.cameraMovement, 60),
+      });
+    }
+  }
+  const sentAt = Number(row.sentAt);
+  const sceneIds = Array.isArray(row.sceneIds) ? row.sceneIds.map((id) => cleanLine(id, 60)).filter(Boolean).slice(0, MAX_HANDOFF_SCENES) : [];
+  const clipIds = Array.isArray(row.clipIds) ? row.clipIds.map((id) => cleanLine(id, 80)).filter(Boolean).slice(0, 400) : [];
+  return {
+    sentAt: Number.isFinite(sentAt) && sentAt > 0 ? sentAt : 0,
+    sceneIds,
+    clipIds,
+    scenes,
+    count: Math.round(clampNumber(row.count, 0, MAX_HANDOFF_SCENES, scenes.length)),
+  };
+}
+
+export type PrompterDocOrigin = "storyboard" | "handoff" | "custom";
+
+export type PrompterDoc = {
+  text: string;
+  origin: PrompterDocOrigin;
+  sourceProjectId: string;
+  sourceVersionId: string;
+  sceneIds: string[];
+  updatedAt: number;
+};
+
+export type PrompterVersion = {
+  id: string;
+  label: string;
+  origin: string;
+  createdAt: number;
+  text: string;
+};
+
+export type PrompterRecordingMode = "camera" | "screen" | "camera-screen" | "voiceover" | "practice";
+
+export const PROMPTER_RECORDING_MODES: { id: PrompterRecordingMode; label: string; hint: string }[] = [
+  { id: "camera", label: "Camera", hint: "Read the script and record your face and voice." },
+  { id: "screen", label: "Screen", hint: "Record a screen, window or tab with your voice." },
+  { id: "camera-screen", label: "Camera + screen", hint: "Record the screen with your camera in the corner." },
+  { id: "voiceover", label: "Voiceover", hint: "Record only your voice while the script scrolls." },
+  { id: "practice", label: "Practice", hint: "Read the script with the prompter. Nothing is recorded." },
+];
+
+export type PrompterRecording = {
+  id: string;
+  name: string;
+  mode: PrompterRecordingMode;
+  projectId: string;
+  projectName: string;
+  sceneId: string;
+  sceneNumber: number;
+  sceneTitle: string;
+  duration: number;
+  createdAt: number;
+  mime: string;
+  extension: string;
+  size: number;
+  take: number;
+  saved: boolean;
+  sentToCuts: boolean;
+  sentToEditor: boolean;
+  thumb: string;
+};
+
+export const MAX_PROMPTER_VERSIONS = 20;
+export const MAX_PROMPTER_RECORDINGS = 100;
+
+function isPrompterRecordingMode(value: unknown): value is PrompterRecordingMode {
+  return value === "camera" || value === "screen" || value === "camera-screen" || value === "voiceover" || value === "practice";
+}
+
+function sanitizePrompterDoc(raw: unknown): PrompterDoc | null {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const text = cleanText(row.text, 40000);
+  if (!text) return null;
+  const origin: PrompterDocOrigin = row.origin === "handoff" || row.origin === "custom" ? row.origin : "storyboard";
+  const sceneIds = Array.isArray(row.sceneIds)
+    ? row.sceneIds.map((id) => cleanLine(id, 60)).filter(Boolean).slice(0, MAX_HANDOFF_SCENES)
+    : [];
+  const updatedAt = Number(row.updatedAt);
+  return {
+    text,
+    origin,
+    sourceProjectId: cleanLine(row.sourceProjectId, 60),
+    sourceVersionId: cleanLine(row.sourceVersionId, 60),
+    sceneIds,
+    updatedAt: Number.isFinite(updatedAt) && updatedAt > 0 ? updatedAt : 0,
+  };
+}
+
+function sanitizePrompterVersion(raw: unknown, index: number, projectId: string): PrompterVersion | null {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const text = cleanText(row.text, 40000);
+  if (!text) return null;
+  const createdAt = Number(row.createdAt);
+  return {
+    id: cleanLine(row.id, 60) || `${projectId}-pv${index + 1}`,
+    label: cleanLine(row.label, 80) || `Version ${index + 1}`,
+    origin: cleanLine(row.origin, 40) || "manual",
+    createdAt: Number.isFinite(createdAt) && createdAt > 0 ? createdAt : 0,
+    text,
+  };
+}
+
+function sanitizePrompterRecording(raw: unknown, index: number, projectId: string, projectName: string): PrompterRecording | null {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const id = cleanLine(row.id, 70);
+  if (!id) return null;
+  const thumb = typeof row.thumb === "string" && row.thumb.startsWith("data:image/") && row.thumb.length <= 200000 ? row.thumb : "";
+  const createdAt = Number(row.createdAt);
+  const rawExt = cleanLine(row.extension, 8).toLowerCase().replace(/[^a-z0-9]/g, "");
+  return {
+    id,
+    name: cleanLine(row.name, 120) || `Take ${index + 1}`,
+    mode: isPrompterRecordingMode(row.mode) ? row.mode : "camera",
+    projectId: cleanLine(row.projectId, 60) || projectId,
+    projectName: cleanLine(row.projectName, 80) || projectName,
+    sceneId: cleanLine(row.sceneId, 60),
+    sceneNumber: Math.round(clampNumber(row.sceneNumber, 0, MAX_SCENES, 0)),
+    sceneTitle: cleanLine(row.sceneTitle, 80),
+    duration: Math.round(clampNumber(row.duration, 0, 7200, 0) * 10) / 10,
+    createdAt: Number.isFinite(createdAt) && createdAt > 0 ? createdAt : 0,
+    mime: cleanLine(row.mime, 60) || "video/webm",
+    extension: rawExt || "webm",
+    size: Math.round(clampNumber(row.size, 0, 2_000_000_000, 0)),
+    take: Math.round(clampNumber(row.take, 1, 999, 1)),
+    saved: row.saved === true,
+    sentToCuts: row.sentToCuts === true,
+    sentToEditor: row.sentToEditor === true,
+    thumb,
   };
 }
 
@@ -842,14 +1351,53 @@ export function sanitizeProject(raw: unknown, index: number = 0): Project | null
   const templateId = templateById(String(row.templateId ?? ""))?.id ?? BLANK_TEMPLATE_ID;
   const createdAt = Number(row.createdAt);
   const updatedAt = Number(row.updatedAt);
+  const brief = cleanText(row.brief, 600);
+  const audience = cleanLine(row.audience, 120);
+  const tone = cleanLine(row.tone, 200);
+  const scriptVersions: ScriptVersion[] = [];
+  if (Array.isArray(row.scriptVersions)) {
+    for (let i = 0; i < row.scriptVersions.length && scriptVersions.length < MAX_SCRIPT_VERSIONS; i += 1) {
+      const version = sanitizeScriptVersion(row.scriptVersions[i], scriptVersions.length, id);
+      if (version) scriptVersions.push(version);
+    }
+  }
+  const approvedVersionId = scriptVersions.some((version) => version.id === cleanLine(row.approvedVersionId, 60))
+    ? cleanLine(row.approvedVersionId, 60)
+    : "";
+  const prompterVersions: PrompterVersion[] = [];
+  if (Array.isArray(row.prompterVersions)) {
+    for (let i = 0; i < row.prompterVersions.length && prompterVersions.length < MAX_PROMPTER_VERSIONS; i += 1) {
+      const version = sanitizePrompterVersion(row.prompterVersions[i], prompterVersions.length, id);
+      if (version) prompterVersions.push(version);
+    }
+  }
+  const prompterRecordings: PrompterRecording[] = [];
+  if (Array.isArray(row.prompterRecordings)) {
+    for (let i = 0; i < row.prompterRecordings.length && prompterRecordings.length < MAX_PROMPTER_RECORDINGS; i += 1) {
+      const recording = sanitizePrompterRecording(row.prompterRecordings[i], i, id, name);
+      if (recording) prompterRecordings.push(recording);
+    }
+  }
   return {
     id,
     name,
     templateId,
     aspect: isAspect(row.aspect) ? row.aspect : "9:16",
-    brief: cleanText(row.brief, 600),
-    audience: cleanLine(row.audience, 120),
-    tone: cleanLine(row.tone, 200),
+    brief,
+    audience,
+    tone,
+    videoTitle: cleanLine(row.videoTitle, 120) || name,
+    description: cleanText(row.description, 600) || brief,
+    objective: cleanLine(row.objective, 200),
+    platform: cleanLine(row.platform, 60),
+    scriptBrief: sanitizeScriptBrief(row.scriptBrief, { brief, audience, tone }),
+    scriptVersions,
+    approvedVersionId,
+    prompterHandoff: sanitizePrompterHandoff(row.prompterHandoff),
+    storyboardTransfer: sanitizeStoryboardTransfer(row.storyboardTransfer),
+    prompterScript: sanitizePrompterDoc(row.prompterScript),
+    prompterVersions,
+    prompterRecordings,
     scenes,
     clips,
     media,
@@ -889,7 +1437,7 @@ export function addScene(
     onScreen?: string;
     visual?: string;
     seconds?: number;
-  } = {}
+  } & Partial<SceneExtras> = {}
 ): Scene[] {
   if (scenes.length >= MAX_SCENES) return [...scenes];
   return [
@@ -902,6 +1450,7 @@ export function addScene(
       onScreen: cleanLine(options.onScreen, 120),
       visual: cleanText(options.visual, 300),
       seconds: clampSeconds(options.seconds, 5),
+      ...normalizeSceneExtras(options),
     },
   ];
 }
@@ -1143,6 +1692,7 @@ export function parseScriptToScenes(
       onScreen: "",
       visual: "",
       seconds,
+      ...emptySceneExtras(),
     };
   });
 }

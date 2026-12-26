@@ -86,6 +86,8 @@ function frameSizeForAspect(aspect: AspectId): { width: number; height: number }
   if (aspect === "16:9") return { width: 1280, height: 720 };
   if (aspect === "1:1") return { width: 720, height: 720 };
   if (aspect === "4:5") return { width: 720, height: 900 };
+  if (aspect === "4:3") return { width: 960, height: 720 };
+  if (aspect === "21:9") return { width: 1680, height: 720 };
   return { width: 720, height: 1280 };
 }
 

@@ -3,9 +3,13 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
+  type DragEvent as ReactDragEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
@@ -17,27 +21,41 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  ChevronsLeftRight,
   Copy,
+  Crop,
   Download,
   Eye,
   EyeOff,
   Film,
   Flag,
   FlipHorizontal2,
+  Grid3x3,
+  Group,
+  Hand,
   Image as ImageIcon,
   Lock,
   LockOpen,
   Magnet,
   Maximize,
   Mic,
+  MousePointer2,
+  Move,
+  MoveHorizontal,
   Music,
   Pause,
+  PanelRightClose,
   Pencil,
   Play,
   Plus,
+  Scaling,
+  Scan,
   Scissors,
+  Shield,
   SkipBack,
+  Slice,
   Square,
+  SquareDashed,
   StickyNote,
   Trash2,
   Type,
@@ -65,30 +83,50 @@ import {
 import {
   CHROMA_COLORS,
   CLIP_EFFECTS,
+  CROP_ASPECTS,
   CLIP_FX,
   CLIP_LOOKS,
   CLIP_MASKS,
   CLIP_SHAPES,
-  CLIP_TRANSITIONS,
+  DEFAULT_BEZIER,
   DEFAULT_IMAGE_SECONDS,
   DEFAULT_TEXT_SECONDS,
+  INTERPOLATIONS,
   KEYFRAME_EASES,
   KEYFRAME_PRESETS,
   MAX_AUDIO_FADE_SECONDS,
+  MAX_BORDER_WIDTH,
   MAX_CHROMA_TOLERANCE,
+  MAX_CORNER_RADIUS,
   MAX_CROP_EDGE,
+  MAX_FRAME_SIZE,
+  MAX_HOLD_SECONDS,
   MAX_MARKERS,
+  MAX_PERSPECTIVE,
+  MAX_SHADOW_BLUR,
+  MAX_SPEED,
+  MIN_FRAME_SIZE,
+  MIN_SPEED,
+  MAX_REPEAT,
   MAX_TEXT_OUTLINE,
   MAX_TIMELINE_CLIPS,
   MAX_TRACK_NOTE,
   MAX_TRACKS,
   MAX_TRANSITION_SECONDS,
   MIN_CHROMA_TOLERANCE,
+  MIN_TIMELINE_CLIP,
   MIN_TRANSITION_SECONDS,
   SPEED_CURVES,
+  SPEED_PRESETS,
+  SPEED_RAMPS,
   TEXT_ANIMATIONS,
   TEXT_FONTS,
   TIMELINE_TEMPLATES,
+  TRACK_COLOR_CHOICES,
+  TRANSITION_DIRECTIONS,
+  TRANSITION_EASES,
+  TRANSITION_GROUPS,
+  TRACK_KINDS,
   TRACK_KIND_LABELS,
   addKeyframe,
   addMarker,
@@ -98,34 +136,65 @@ import {
   addTrack,
   allowedTrackKinds,
   applyKeyframePreset,
+  applySpeedRampPreset,
+  applyTransitionToAllCuts,
+  areClipsGrouped,
+  clipsInGroup,
+  clearSpeedRamp,
+  clearTrackClips,
+  clipsOnTrack,
   closeTimelineGaps,
   cutTimelineRanges,
   detachAudioFromClip,
+  duplicateKeyframe,
   duplicateTimelineClip,
+  duplicateTrack,
+  groupTimelineClips,
+  hasSpeedRamp,
+  isTransitionKind,
+  keyframeBaseValue,
+  keyframedColor,
   keyframedValue,
   keyframesFor,
+  motionPathPoints,
+  neighborKeyframe,
+  pasteKeyframe,
+  linkTimelineClips,
   moveTimelineClip,
   moveTrack,
+  nestTimelineClips,
+  nextAdjacentClip,
   pasteTimelineClip,
   previousAdjacentClip,
   removeKeyframe,
   removeMarker,
   removeTimelineClip,
+  removeTimelineClipTransition,
   removeTimelineClips,
   removeTrack,
+  renameMarker,
   replaceTimelineClipSource,
+  reverseTimelineClipOrder,
   rippleRemoveTimelineClips,
+  rippleTrimTimelineClip,
+  rollTimelineEdit,
   setKeyframeEase,
   setTimelineClipAudioTools,
   setTimelineClipChroma,
   setTimelineClipCrop,
+  setTimelineClipDuration,
   setTimelineClipEffect,
   setTimelineClipFade,
+  setTimelineClipFrame,
   setTimelineClipFx,
   setTimelineClipGrade,
+  setTimelineClipHold,
   setTimelineClipLook,
   setTimelineClipMask,
   setTimelineClipMirror,
+  setTimelineClipPlayback,
+  setTimelineClipRepeat,
+  setTimelineClipReverse,
   setTimelineClipShape,
   setTimelineClipSpeed,
   setTimelineClipSpeedCurve,
@@ -134,22 +203,38 @@ import {
   setTimelineClipTransform,
   setTimelineClipTransition,
   setTimelineClipVolume,
+  slideTimelineClip,
+  slipTimelineClip,
   snapCandidates,
   snapTime,
   splitTimelineClip,
   timelineClipEnd,
   timelineClipLength,
   timelineDuration,
+  toggleTrackGroupWithAbove,
   transitionLabel,
   trimTimelineClip,
+  ungroupTimelineClips,
+  unlinkTimelineClips,
+  updateKeyframe,
   updateTrack,
+  type BezierCurve,
+  type KeyframeCopy,
+  type KeyframeEase,
   type SpeedCurveId,
   type TimeRange,
+  type TransitionKind,
+  type TimelineAlignX,
+  type TimelineAlignY,
+  type TimelineFit,
+  type TimelineFrame,
   type TimelineMaskId,
   type Timeline,
   type TimelineAudio,
   type TimelineClip,
   type TimelineGrade,
+  type TimelineKeyframe,
+  type TimelineMarker,
   type TimelineProperty,
   type TimelineTextStyle,
   type TimelineTrack,
@@ -173,6 +258,7 @@ import {
   parseTranscriptResponse,
   splitLongSegments,
   transcriptClips,
+  transcriptText,
 } from "@/lib/clipwright-captions";
 import { getStorageInfo, loadClipMedia, loadVoiceMedia, saveClipMedia, deleteClipMedia, type StorageInfo } from "@/lib/clipwright-media";
 import { TimelinePreview, type PreviewMedia } from "@/lib/clipwright-preview";
@@ -205,6 +291,18 @@ import {
   secondaryBtn,
   safeFileName,
 } from "./ui";
+import {
+  GuideToggle,
+  LIBRARY_DRAG_TYPE,
+  PreviewGuides,
+  ShortcutsDialog,
+  StudioLibrary,
+  StudioTopBar,
+  type LibraryCaption,
+  type LibraryDragPayload,
+  type StudioAssetKind,
+  type StudioEditMode,
+} from "./StudioPanels";
 
 type CatalogItem = {
   id: string;
@@ -214,9 +312,12 @@ type CatalogItem = {
   group: "video" | "media" | "voice";
 };
 
-type DragMode = "move" | "trim-start" | "trim-end";
+type DragMode = "move" | "trim-start" | "trim-end" | "slip" | "slide";
 
 type DragPreview = { id: string; startSec: number; lengthSec: number; trackId?: string };
+
+type SlideNeighbor = { id: string; startSec: number; lengthSec: number; duration: number };
+
 type DragInfo = {
   id: string;
   mode: DragMode;
@@ -226,11 +327,47 @@ type DragInfo = {
   origStart: number;
   origIn: number;
   origOut: number;
+  origLen: number;
   speed: number;
+  repeat: number;
+  holdSec: number;
   maxDuration: number;
   trackId: string;
   /** Other selected clips that move with the dragged clip. */
   others: { id: string; origStart: number; lengthSec: number }[];
+  /** Clips that touch the dragged clip when the slide edit runs. */
+  slidePrev?: SlideNeighbor;
+  slideNext?: SlideNeighbor;
+};
+
+type RollInfo = {
+  pointerId: number;
+  leftId: string;
+  rightId: string;
+  leftStart: number;
+  rightStart: number;
+  rightEnd: number;
+  boundary: number;
+  startX: number;
+  pps: number;
+  minAt: number;
+  maxAt: number;
+  leftDuration: number;
+  rightDuration: number;
+};
+
+type EditTool = "select" | "split" | "razor" | "trim" | "ripple" | "roll" | "slip" | "slide" | "hand" | "zoom" | "marker" | "range";
+
+type TransitionFavorite = {
+  name: string;
+  kind: TransitionKind;
+  sec: number;
+  direction: string;
+  intensity: number;
+  start: number;
+  end: number;
+  speed: number;
+  ease: string;
 };
 
 type PreviewHandleMode = "move" | "scale" | "rotate";
@@ -264,8 +401,15 @@ type RecEntry = {
   stopping: boolean;
 };
 
-const TRACK_HEADER_WIDTH = 136;
+const TRACK_HEADER_WIDTH = 200;
 const TIMELINE_ACCENT = "#5aa9ff";
+
+/** Small button for timeline navigation controls. */
+const NAV_BTN =
+  "inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-[#223650] bg-[#0b1829] px-2 text-[11px] text-[#c5d8f0] transition hover:bg-[#17304d] hover:text-[#ffffff] disabled:cursor-not-allowed disabled:opacity-35 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff]";
+const NAV_ON = { background: "#15365f", color: "#b9dcff" };
+const MINI_BTN =
+  "rounded px-1.5 py-0.5 text-[10px] font-medium text-[#b9cdea] transition hover:bg-[#102036] hover:text-white disabled:cursor-not-allowed disabled:opacity-30 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff]";
 
 const EDITOR_STEPS: { id: EditorStep; number: number; label: string; hint: string }[] = [
   { id: "media", number: 1, label: "Media", hint: "Add files and record your voice." },
@@ -279,19 +423,102 @@ const CLIP_COLORS: Record<string, { bg: string; border: string; text: string }> 
   audio: { bg: "#1b4a5c", border: "#3fb7d9", text: "#e6f8ff" },
   text: { bg: "#3a3160", border: "#a78bfa", text: "#f0ecff" },
   shape: { bg: "#1d4b5c", border: "#5ac8fa", text: "#e6f8ff" },
+  nest: { bg: "#243a66", border: "#7c9cff", text: "#e8edff" },
 };
 
 /** Track header colours by track type. */
 const TRACK_COLORS: Record<TrackKind, { bg: string; border: string; text: string; label: string }> = {
   video: { bg: "#15365f", border: "#3f7fd0", text: "#eaf2ff", label: "#9dc4ff" },
   overlay: { bg: "#2f2a55", border: "#a78bfa", text: "#f0ecff", label: "#c9b8ff" },
+  image: { bg: "#1b3a50", border: "#5aa9ff", text: "#eaf6ff", label: "#9fd0ff" },
   text: { bg: "#3d3418", border: "#ffd166", text: "#fff3d0", label: "#ffd98a" },
+  captions: { bg: "#3a2c1d", border: "#f0a95c", text: "#fff0dc", label: "#ffc78f" },
   audio: { bg: "#143f4d", border: "#3fb7d9", text: "#e6f8ff", label: "#8ad9ee" },
+  effects: { bg: "#123a33", border: "#4fd1a5", text: "#e4fff6", label: "#8ce6c8" },
+  adjustment: { bg: "#3a2330", border: "#f08ab0", text: "#ffeaf2", label: "#f5a9c6" },
 };
 
 /** Small icon button for the timeline tool strip. */
 const TOOL_BTN =
   "inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[#b9cdea] transition hover:bg-[#17304d] hover:text-[#ffffff] disabled:cursor-not-allowed disabled:opacity-35 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff]";
+
+/** Tools that change what a click or drag on the timeline does. */
+const EDIT_TOOLS: { id: EditTool; label: string; hint: string; icon: ReactNode }[] = [
+  {
+    id: "select",
+    label: "Selection tool",
+    hint: "Select and move clips",
+    icon: <MousePointer2 className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    id: "split",
+    label: "Split tool",
+    hint: "Click a clip to cut it at the playhead, or at the click point when the playhead is outside it",
+    icon: <Scissors className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    id: "razor",
+    label: "Razor tool",
+    hint: "Click a clip to cut it where you click",
+    icon: <Slice className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    id: "trim",
+    label: "Trim tool",
+    hint: "Drag a clip to trim its nearest edge",
+    icon: <Crop className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    id: "ripple",
+    label: "Ripple edit",
+    hint: "Trim a clip and move the clips after it to close the gap",
+    icon: <ChevronsLeftRight className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    id: "roll",
+    label: "Roll edit",
+    hint: "Click a cut between two clips, then drag to move the edit point",
+    icon: <MoveHorizontal className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    id: "slip",
+    label: "Slip edit",
+    hint: "Drag a clip sideways to change the footage inside it. The clip stays in place.",
+    icon: <Scaling className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    id: "slide",
+    label: "Slide edit",
+    hint: "Drag a clip to move it, while the clips beside it grow or shrink",
+    icon: <Move className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    id: "hand",
+    label: "Hand tool",
+    hint: "Drag the timeline to move the view",
+    icon: <Hand className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    id: "zoom",
+    label: "Zoom tool",
+    hint: "Click the timeline to zoom in. Hold Alt and click to zoom out.",
+    icon: <ZoomIn className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    id: "marker",
+    label: "Marker tool",
+    hint: "Click the ruler or a track to add a marker",
+    icon: <Flag className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    id: "range",
+    label: "Range selection",
+    hint: "Drag across a track to select a section of time",
+    icon: <Scan className="h-4 w-4" aria-hidden="true" />,
+  },
+];
+
+const TRANSITION_FAVORITES_KEY = "clipwright-transition-favorites-v1";
 
 /** One command in the clip right-click menu. */
 function ClipMenuItem({
@@ -518,16 +745,304 @@ function ClipThumbnails({
   );
 }
 
-const PROPERTY_KEYS: TimelineProperty[] = ["x", "y", "scale", "rotation", "opacity", "volume"];
+const PROPERTY_KEYS: TimelineProperty[] = [
+  "x",
+  "y",
+  "width",
+  "height",
+  "scale",
+  "rotation",
+  "opacity",
+  "volume",
+  "brightness",
+  "contrast",
+  "saturation",
+  "blur",
+  "fxAmount",
+  "cropLeft",
+  "cropRight",
+  "cropTop",
+  "cropBottom",
+  "maskX",
+  "maskY",
+  "maskScale",
+  "maskRotation",
+  "textSize",
+  "textColor",
+  "speed",
+];
 
 const PROPERTY_RANGES: Record<TimelineProperty, { min: number; max: number; step: number; label: string }> = {
   x: { min: -2, max: 2, step: 0.02, label: "Position X" },
   y: { min: -2, max: 2, step: 0.02, label: "Position Y" },
+  width: { min: MIN_FRAME_SIZE, max: MAX_FRAME_SIZE, step: 0.05, label: "Width" },
+  height: { min: MIN_FRAME_SIZE, max: MAX_FRAME_SIZE, step: 0.05, label: "Height" },
   scale: { min: 0.05, max: 10, step: 0.05, label: "Scale" },
   rotation: { min: -360, max: 360, step: 5, label: "Rotation" },
   opacity: { min: 0, max: 1, step: 0.05, label: "Opacity" },
   volume: { min: 0, max: 2, step: 0.05, label: "Volume" },
+  brightness: { min: 30, max: 180, step: 1, label: "Brightness" },
+  contrast: { min: 30, max: 200, step: 1, label: "Contrast" },
+  saturation: { min: 0, max: 250, step: 1, label: "Saturation" },
+  blur: { min: 0, max: 1, step: 0.05, label: "Blur" },
+  fxAmount: { min: 0, max: 1, step: 0.05, label: "Effect strength" },
+  cropLeft: { min: 0, max: MAX_CROP_EDGE, step: 0.01, label: "Crop left" },
+  cropRight: { min: 0, max: MAX_CROP_EDGE, step: 0.01, label: "Crop right" },
+  cropTop: { min: 0, max: MAX_CROP_EDGE, step: 0.01, label: "Crop top" },
+  cropBottom: { min: 0, max: MAX_CROP_EDGE, step: 0.01, label: "Crop bottom" },
+  maskX: { min: -1, max: 1, step: 0.02, label: "Mask X" },
+  maskY: { min: -1, max: 1, step: 0.02, label: "Mask Y" },
+  maskScale: { min: 0.2, max: 2, step: 0.05, label: "Mask size" },
+  maskRotation: { min: -360, max: 360, step: 5, label: "Mask rotation" },
+  textSize: { min: 1, max: 30, step: 0.5, label: "Text size" },
+  textColor: { min: 0, max: 1, step: 1, label: "Text color" },
+  speed: { min: MIN_SPEED, max: MAX_SPEED, step: 0.05, label: "Speed ramp" },
 };
+
+/** True when a keyframe property applies to the kind of clip. */
+function kfPropertyAllowed(property: TimelineProperty, clip: TimelineClip): boolean {
+  if (clip.kind === "audio") return property === "volume" || property === "speed";
+  if (property === "volume") return clip.kind === "video";
+  if (property === "speed") return clip.kind === "video" || clip.kind === "image";
+  if (property === "textSize" || property === "textColor") return clip.kind === "text";
+  if (property === "x" || property === "y" || property === "scale" || property === "rotation" || property === "opacity") return true;
+  if (clip.kind === "text" || clip.kind === "shape") return false;
+  return true;
+}
+
+const KF_GRAPH_W = 320;
+const KF_GRAPH_H = 150;
+const KF_GRAPH_L = 40;
+const KF_GRAPH_R = 10;
+const KF_GRAPH_T = 12;
+const KF_GRAPH_B = 20;
+const KF_GRAPH_PLOT_W = KF_GRAPH_W - KF_GRAPH_L - KF_GRAPH_R;
+const KF_GRAPH_PLOT_H = KF_GRAPH_H - KF_GRAPH_T - KF_GRAPH_B;
+
+/** Graph editor for one property: draws the value curve and lets you drag keyframes and curve handles. */
+function KeyframeGraph({
+  frames,
+  property,
+  base,
+  length,
+  selectedId,
+  disabled,
+  onSelect,
+  onMove,
+  onBezier,
+}: {
+  frames: TimelineKeyframe[];
+  property: TimelineProperty;
+  base: string | number;
+  length: number;
+  selectedId: string | null;
+  disabled: boolean;
+  onSelect: (id: string) => void;
+  onMove: (id: string, atSec: number, value: number) => void;
+  onBezier: (id: string, bezier: BezierCurve) => void;
+}) {
+  const gradientId = useId();
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const dragRef = useRef<{ kind: "point" | "handle"; id: string; index?: number } | null>(null);
+  const range = PROPERTY_RANGES[property];
+  const span = Math.max(0.1, length);
+  const isColor = property === "textColor";
+  const xAt = (atSec: number) => KF_GRAPH_L + (Math.min(span, Math.max(0, atSec)) / span) * KF_GRAPH_PLOT_W;
+  const yAt = (value: number) => {
+    const clamped = Math.min(range.max, Math.max(range.min, value));
+    const ratio = range.max === range.min ? 0.5 : (clamped - range.min) / (range.max - range.min);
+    return KF_GRAPH_T + (1 - ratio) * KF_GRAPH_PLOT_H;
+  };
+  const pointerSpot = (event: ReactPointerEvent<SVGElement>) => {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const sx = ((event.clientX - rect.left) / rect.width) * KF_GRAPH_W;
+    const sy = ((event.clientY - rect.top) / rect.height) * KF_GRAPH_H;
+    const atSec = Math.min(span, Math.max(0, ((sx - KF_GRAPH_L) / KF_GRAPH_PLOT_W) * span));
+    const value = range.min + (1 - Math.min(1, Math.max(0, (sy - KF_GRAPH_T) / KF_GRAPH_PLOT_H))) * (range.max - range.min);
+    return { atSec, value };
+  };
+  const frameById = (id: string) => frames.find((frame) => frame.id === id) ?? null;
+  const selectedFrame = selectedId ? frameById(selectedId) : null;
+  const selectedIndex = selectedFrame ? frames.findIndex((frame) => frame.id === selectedFrame.id) : -1;
+  const prevFrame = selectedIndex > 0 ? frames[selectedIndex - 1] : null;
+  const curve = selectedFrame && prevFrame && selectedFrame.ease === "bezier" ? selectedFrame.bezier ?? DEFAULT_BEZIER : null;
+  const handleSpot = (which: 0 | 1) => {
+    if (!selectedFrame || !prevFrame || !curve) return null;
+    const dx = selectedFrame.atSec - prevFrame.atSec;
+    const dv = selectedFrame.value - prevFrame.value;
+    return {
+      atSec: prevFrame.atSec + dx * (which === 0 ? curve[0] : curve[2]),
+      value: prevFrame.value + dv * (which === 0 ? curve[1] : curve[3]),
+    };
+  };
+  const handleOne = handleSpot(0);
+  const handleTwo = handleSpot(1);
+  const samples = isColor
+    ? ""
+    : Array.from({ length: 81 }, (_, index) => {
+        const atSec = (index / 80) * span;
+        const value = keyframedValue({ keyframes: frames }, property, Number(base) || 0, atSec);
+        return `${index === 0 ? "M" : "L"}${xAt(atSec).toFixed(2)} ${yAt(value).toFixed(2)}`;
+      }).join(" ");
+  const colorStops = isColor
+    ? Array.from({ length: 21 }, (_, index) => {
+        const atSec = (index / 20) * span;
+        return { offset: `${index * 5}%`, color: keyframedColor({ keyframes: frames }, typeof base === "string" ? base : "#ffffff", atSec) };
+      })
+    : [];
+  const beginDrag = (kind: "point" | "handle", id: string, index: number | undefined, event: ReactPointerEvent<SVGElement>) => {
+    if (disabled) return;
+    event.stopPropagation();
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = { kind, id, index };
+    onSelect(id);
+  };
+  const moveDrag = (event: ReactPointerEvent<SVGElement>) => {
+    const drag = dragRef.current;
+    if (!drag || disabled) return;
+    const spot = pointerSpot(event);
+    if (!spot) return;
+    if (drag.kind === "point") {
+      onMove(drag.id, Math.round(spot.atSec * 100) / 100, spot.value);
+      return;
+    }
+    const frame = frameById(drag.id);
+    const prev = frame ? frames[frames.findIndex((item) => item.id === frame.id) - 1] : null;
+    if (!frame || !prev) return;
+    const curveNow = frame.bezier ?? DEFAULT_BEZIER;
+    const index = drag.index ?? 0;
+    const dx = frame.atSec - prev.atSec;
+    const dv = frame.value - prev.value;
+    const bx = dx > 0.0001 ? Math.min(1, Math.max(0, (spot.atSec - prev.atSec) / dx)) : curveNow[index === 0 ? 0 : 2];
+    const by = Math.abs(dv) > 0.0001 ? Math.min(2, Math.max(-1, (spot.value - prev.value) / dv)) : curveNow[index === 0 ? 1 : 3];
+    const next = [...curveNow] as BezierCurve;
+    next[index === 0 ? 0 : 2] = Math.round(bx * 1000) / 1000;
+    next[index === 0 ? 1 : 3] = Math.round(by * 1000) / 1000;
+    onBezier(frame.id, next);
+  };
+  const endDrag = (event: ReactPointerEvent<SVGElement>) => {
+    dragRef.current = null;
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  };
+  if (isColor) {
+    return (
+      <svg
+        ref={svgRef}
+        viewBox={`0 0 ${KF_GRAPH_W} ${KF_GRAPH_H}`}
+        role="img"
+        aria-label="Keyframe graph editor"
+        className="mt-2 w-full max-w-[560px] touch-none select-none rounded-lg border border-[#1c3049] bg-[#050b15]"
+      >
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
+            {colorStops.map((stop, index) => (
+              <stop key={index} offset={stop.offset} stopColor={stop.color} />
+            ))}
+          </linearGradient>
+        </defs>
+        <rect x={KF_GRAPH_L} y={KF_GRAPH_T} width={KF_GRAPH_PLOT_W} height={KF_GRAPH_PLOT_H} rx="4" fill={`url(#${gradientId})`} stroke="#1c3049" />
+        <text x={KF_GRAPH_L} y={KF_GRAPH_H - 6} fontSize="9" fill="#6f88a8">0:00</text>
+        <text x={KF_GRAPH_W - KF_GRAPH_R} y={KF_GRAPH_H - 6} fontSize="9" fill="#6f88a8" textAnchor="end">{formatTimecode(span)}</text>
+        {frames.map((frame) => (
+          <circle
+            key={frame.id}
+            cx={xAt(frame.atSec)}
+            cy={KF_GRAPH_T + KF_GRAPH_PLOT_H / 2}
+            r={selectedId === frame.id ? 6 : 4.5}
+            fill={frame.color || "#ffffff"}
+            stroke={selectedId === frame.id ? "#ffd166" : "#061326"}
+            strokeWidth="2"
+            style={{ cursor: disabled ? "default" : "grab" }}
+            aria-label={`Graph keyframe at ${frame.atSec}`}
+            onPointerDown={(event) => beginDrag("point", frame.id, undefined, event)}
+            onPointerMove={moveDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+          >
+            <title>{`${formatTimecode(frame.atSec)} · ${frame.color ?? "#ffffff"}`}</title>
+          </circle>
+        ))}
+      </svg>
+    );
+  }
+  return (
+    <svg
+      ref={svgRef}
+      viewBox={`0 0 ${KF_GRAPH_W} ${KF_GRAPH_H}`}
+      role="img"
+      aria-label="Keyframe graph editor"
+      className="mt-2 w-full max-w-[560px] touch-none select-none rounded-lg border border-[#1c3049] bg-[#050b15]"
+    >
+      <rect x={KF_GRAPH_L} y={KF_GRAPH_T} width={KF_GRAPH_PLOT_W} height={KF_GRAPH_PLOT_H} fill="#050b15" stroke="#1c3049" rx="4" />
+      {[0, 0.5, 1].map((ratio) => (
+        <g key={`grid-${ratio}`}>
+          <line x1={KF_GRAPH_L} x2={KF_GRAPH_W - KF_GRAPH_R} y1={KF_GRAPH_T + ratio * KF_GRAPH_PLOT_H} y2={KF_GRAPH_T + ratio * KF_GRAPH_PLOT_H} stroke="#14263d" strokeWidth="1" />
+          <line x1={KF_GRAPH_L + ratio * KF_GRAPH_PLOT_W} x2={KF_GRAPH_L + ratio * KF_GRAPH_PLOT_W} y1={KF_GRAPH_T} y2={KF_GRAPH_T + KF_GRAPH_PLOT_H} stroke="#14263d" strokeWidth="1" />
+        </g>
+      ))}
+      <text x={KF_GRAPH_L - 4} y={KF_GRAPH_T + 8} fontSize="8" fill="#6f88a8" textAnchor="end">{Math.round(range.max * 10) / 10}</text>
+      <text x={KF_GRAPH_L - 4} y={KF_GRAPH_T + KF_GRAPH_PLOT_H} fontSize="8" fill="#6f88a8" textAnchor="end">{Math.round(range.min * 10) / 10}</text>
+      <text x={KF_GRAPH_L} y={KF_GRAPH_H - 6} fontSize="9" fill="#6f88a8">0:00</text>
+      <text x={KF_GRAPH_W - KF_GRAPH_R} y={KF_GRAPH_H - 6} fontSize="9" fill="#6f88a8" textAnchor="end">{formatTimecode(span)}</text>
+      {frames.length === 0 ? (
+        <text x={KF_GRAPH_W / 2} y={KF_GRAPH_T + KF_GRAPH_PLOT_H / 2} fontSize="10" fill="#6f88a8" textAnchor="middle">Add keyframes to see the curve</text>
+      ) : (
+        <>
+          <path d={samples} fill="none" stroke="#5aa9ff" strokeWidth="2" strokeLinecap="round" />
+          {selectedFrame && prevFrame && handleOne && handleTwo && curve ? (
+            <g>
+              <line x1={xAt(prevFrame.atSec)} y1={yAt(prevFrame.value)} x2={xAt(handleOne.atSec)} y2={yAt(handleOne.value)} stroke="#ffd166" strokeWidth="1.2" />
+              <line x1={xAt(selectedFrame.atSec)} y1={yAt(selectedFrame.value)} x2={xAt(handleTwo.atSec)} y2={yAt(handleTwo.value)} stroke="#ffd166" strokeWidth="1.2" />
+              {([0, 1] as const).map((index) => {
+                const spot = index === 0 ? handleOne : handleTwo;
+                return (
+                  <circle
+                    key={index}
+                    cx={xAt(spot.atSec)}
+                    cy={yAt(spot.value)}
+                    r="5"
+                    fill="#ffd166"
+                    stroke="#061326"
+                    strokeWidth="1.5"
+                    style={{ cursor: disabled ? "default" : "grab" }}
+                    aria-label={`Bézier handle ${index + 1}`}
+                    onPointerDown={(event) => { if (selectedFrame) beginDrag("handle", selectedFrame.id, index, event); }}
+                    onPointerMove={moveDrag}
+                    onPointerUp={endDrag}
+                    onPointerCancel={endDrag}
+                  />
+                );
+              })}
+            </g>
+          ) : null}
+          {frames.map((frame) => (
+            <circle
+              key={frame.id}
+              cx={xAt(frame.atSec)}
+              cy={yAt(frame.value)}
+              r={selectedId === frame.id ? 6 : 4.5}
+              fill={selectedId === frame.id ? "#ffd166" : "#5aa9ff"}
+              stroke="#061326"
+              strokeWidth="1.5"
+              style={{ cursor: disabled ? "default" : "grab" }}
+              aria-label={`Graph keyframe at ${frame.atSec}`}
+              onPointerDown={(event) => beginDrag("point", frame.id, undefined, event)}
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+            >
+              <title>{`${formatTimecode(frame.atSec)} · ${Math.round(frame.value * 100) / 100}`}</title>
+            </circle>
+          ))}
+        </>
+      )}
+    </svg>
+  );
+}
 
 const GRADE_SLIDERS: {
   key: keyof TimelineGrade;
@@ -543,16 +1058,6 @@ const GRADE_SLIDERS: {
   { key: "temperature", label: "Temperature", min: -100, max: 100, step: 1, suffix: "" },
   { key: "vignette", label: "Vignette", min: 0, max: 100, step: 1, suffix: "%" },
 ];
-
-/** The base value of a clip property, used when a keyframe value box opens. */
-function keyframeBaseValue(clip: TimelineClip, property: TimelineProperty): number {
-  if (property === "x") return clip.transform.x;
-  if (property === "y") return clip.transform.y;
-  if (property === "scale") return clip.transform.scale;
-  if (property === "rotation") return clip.transform.rotation;
-  if (property === "opacity") return clip.transform.opacity;
-  return clip.volume;
-}
 
 const TEXT_PRESETS: { id: string; label: string; style: Partial<TimelineTextStyle> }[] = [
   {
@@ -577,6 +1082,14 @@ const TEXT_COLORS: { value: string; label: string }[] = [
   { value: "#5aa9ff", label: "Blue" },
   { value: "#ffd166", label: "Gold" },
   { value: "#061326", label: "Ink" },
+];
+
+const FRAME_COLORS: { value: string; label: string }[] = [
+  { value: "#ffffff", label: "White" },
+  { value: "#000000", label: "Black" },
+  { value: "#5aa9ff", label: "Blue" },
+  { value: "#ffd166", label: "Gold" },
+  { value: "#ff6b8b", label: "Pink" },
 ];
 
 function round2(value: number): number {
@@ -674,24 +1187,128 @@ function InspectorSection({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <section className="rounded-xl border border-[#1c3049] bg-[#0a1526]">
+    <section className="rounded-lg border border-[#1a2c45] bg-[#0b1729]">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2.5 text-left"
+        className="flex w-full cursor-pointer items-center justify-between gap-2 px-2.5 py-2 text-left transition hover:bg-[#101f35] motion-reduce:transition-none"
       >
-        <span className="flex items-center gap-1.5">
+        <span className="flex min-w-0 items-center gap-1.5">
           <ChevronRight
-            className={`h-4 w-4 text-[#8fa7c7] transition-transform ${open ? "rotate-90" : ""}`}
+            className={`h-3.5 w-3.5 shrink-0 text-[#8fa7c7] transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
             aria-hidden="true"
           />
-          <span className="text-xs font-semibold text-[#eaf2ff]">{title}</span>
+          <span className="truncate text-xs font-semibold text-[#eaf2ff]">{title}</span>
         </span>
-        {hint && <span className={`text-[11px] text-[#6f88a8] ${open ? "hidden" : ""}`}>{hint}</span>}
+        {hint && <span className={`truncate text-[10px] text-[#6f88a8] ${open ? "hidden" : ""}`}>{hint}</span>}
       </button>
-      <div className={`border-t border-[#14263d] p-3 ${open ? "" : "hidden"}`}>{children}</div>
+      <div className={`border-t border-[#14263d] p-2.5 ${open ? "" : "hidden"}`}>{children}</div>
     </section>
+  );
+}
+
+/** A foldable panel for secondary editor tools. Closed panels stay in the page, like the inspector sections. */
+function FoldPanel({
+  label,
+  title,
+  badge,
+  hint,
+  defaultOpen = false,
+  forceOpen = false,
+  action,
+  style,
+  children,
+}: {
+  label: string;
+  title: string;
+  badge?: string;
+  hint?: string;
+  defaultOpen?: boolean;
+  forceOpen?: boolean;
+  action?: ReactNode;
+  style?: CSSProperties;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const panelId = useId();
+  useEffect(() => {
+    if (forceOpen) setOpen(true);
+  }, [forceOpen]);
+  return (
+    <section aria-label={label} style={style} className={`${panelClass} min-w-0`}>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((value) => !value)}
+          className={`flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-2xl px-3 py-2.5 text-left transition hover:bg-[#101f35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] motion-reduce:transition-none ${action ? "" : "sm:px-4"}`}
+        >
+          <ChevronRight
+            className={`h-4 w-4 shrink-0 text-[#8fa7c7] transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
+            aria-hidden="true"
+          />
+          <span className="truncate text-sm font-semibold text-[#eaf2ff]">{title}</span>
+          {badge && (
+            <span className="rounded-full border border-[#223650] bg-[#0a1526] px-2 py-0.5 text-[10px] font-medium text-[#9db4d2]">
+              {badge}
+            </span>
+          )}
+          {hint && (
+            <span className={`ml-auto text-right text-[11px] text-[#6f88a8] ${open ? "hidden" : action ? "hidden sm:inline" : ""}`}>
+              {hint}
+            </span>
+          )}
+        </button>
+        {action && <div className="flex shrink-0 items-center gap-1.5 pr-2.5 sm:pr-3">{action}</div>}
+      </div>
+      <div id={panelId} className={open ? "border-t border-[#14263d] p-3 sm:p-4" : "hidden"}>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/** Number box for the exact clip length. It keeps the typed text while you edit, then saves a valid length. */
+function ClipDurationInput({
+  seconds,
+  disabled,
+  onApply,
+}: {
+  seconds: number;
+  disabled: boolean;
+  onApply: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(Math.round(seconds * 10) / 10));
+  useEffect(() => {
+    setDraft(String(Math.round(seconds * 10) / 10));
+  }, [seconds]);
+  return (
+    <input
+      type="number"
+      aria-label="Clip length seconds"
+      className={inputClass}
+      min={0.1}
+      step={0.1}
+      value={draft}
+      disabled={disabled}
+      onChange={(event) => {
+        const text = event.target.value;
+        setDraft(text);
+        const value = Number(text);
+        if (text.trim() !== "" && Number.isFinite(value) && value >= 0.1 && Math.abs(value - seconds) >= 0.05) {
+          onApply(value);
+        }
+      }}
+      onBlur={() => setDraft(String(Math.round(seconds * 10) / 10))}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          const value = Number(draft);
+          if (Number.isFinite(value) && value >= 0.1) onApply(value);
+        }
+      }}
+    />
   );
 }
 
@@ -701,12 +1318,20 @@ export default function Editor({
   onGoCuts,
   step,
   onStep,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
 }: {
   project: Project;
   onUpdate: (updater: (project: Project) => Project) => void;
   onGoCuts?: () => void;
   step: EditorStep;
   onStep: (step: EditorStep) => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -755,11 +1380,39 @@ export default function Editor({
   const [trackNoteEdit, setTrackNoteEdit] = useState<{ id: string; draft: string; left: number; top: number } | null>(null);
   const [trackNoteTip, setTrackNoteTip] = useState<{ id: string; text: string; left: number; top: number } | null>(null);
   const [snapOn, setSnapOn] = useState(true);
+  const [snapPlayhead, setSnapPlayhead] = useState(true);
+  const [snapEdges, setSnapEdges] = useState(true);
+  const [snapMarkers, setSnapMarkers] = useState(true);
+  const [magneticOn, setMagneticOn] = useState(false);
+  const [gridOn, setGridOn] = useState(true);
+  const [loopOn, setLoopOn] = useState(false);
+  const [inPoint, setInPoint] = useState<number | null>(null);
+  const [outPoint, setOutPoint] = useState<number | null>(null);
+  const [markerEdit, setMarkerEdit] = useState<{ id: string; draft: string; left: number; top: number } | null>(null);
+  const [proxyOn, setProxyOn] = useState(false);
+  const [editTool, setEditTool] = useState<EditTool>("select");
+  const [multiSelectOn, setMultiSelectOn] = useState(false);
+  const [transitionMenu, setTransitionMenu] = useState<{ left: number; top: number } | null>(null);
+  const [transitionFavorites, setTransitionFavorites] = useState<TransitionFavorite[]>([]);
+  const rollRef = useRef<RollInfo | null>(null);
+  const handRef = useRef<{ pointerId: number; x: number; y: number; left: number; top: number } | null>(null);
+  const previewTimerRef = useRef<number | null>(null);
+  const loopRef = useRef(false);
+  const playRangeRef = useRef<{ startSec: number; endSec: number } | null>(null);
+  const [rangeSel, setRangeSel] = useState<{ startSec: number; endSec: number } | null>(null);
+  const [rangeDrag, setRangeDrag] = useState<{ startSec: number; endSec: number } | null>(null);
+  const rangeAnchorRef = useRef<{ pointerId: number; atSec: number; x: number } | null>(null);
+  const rangeDragRef = useRef<{ startSec: number; endSec: number } | null>(null);
   const [clipMenu, setClipMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [clipboardName, setClipboardName] = useState("");
   const clipClipboardRef = useRef<TimelineClip | null>(null);
   const [kfProperty, setKfProperty] = useState<TimelineProperty>("opacity");
   const [kfValue, setKfValue] = useState("1");
+  const [kfColor, setKfColor] = useState("#ffffff");
+  const [kfSelectedId, setKfSelectedId] = useState<string | null>(null);
+  const [motionPathOn, setMotionPathOn] = useState(false);
+  const kfClipboardRef = useRef<KeyframeCopy | null>(null);
+  const [kfClipboardLabel, setKfClipboardLabel] = useState("");
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
   const [exportError, setExportError] = useState("");
@@ -770,7 +1423,79 @@ export default function Editor({
   const [recEnd, setRecEnd] = useState(0);
   const [recError, setRecError] = useState("");
 
-  const frame = useMemo(() => exportFrameSize(project.aspect, 576), [project.aspect]);
+  /* Studio workspace: preview tools and panel layout. */
+  const previewBoxRef = useRef<HTMLDivElement>(null);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [previewFull, setPreviewFull] = useState(false);
+  const [safeZoneOn, setSafeZoneOn] = useState(false);
+  const [gridGuidesOn, setGridGuidesOn] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [editMode, setEditMode] = useState<StudioEditMode>("advanced");
+  const [libraryWidth, setLibraryWidth] = useState(330);
+  const [inspectorWidth, setInspectorWidth] = useState(340);
+  const [timelineHeight, setTimelineHeight] = useState(420);
+  const [libraryCollapsed, setLibraryCollapsed] = useState(false);
+  const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
+  const [timelineCollapsed, setTimelineCollapsed] = useState(false);
+  const [compactWorkspace, setCompactWorkspace] = useState(false);
+  const layoutHydratedRef = useRef(false);
+
+  /* Panel sizes, collapses, and the editing mode are kept in this browser. */
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("clipwright-workspace-layout-v1");
+      if (raw) {
+        const data = JSON.parse(raw) as Record<string, unknown>;
+        if (typeof data.libraryWidth === "number") setLibraryWidth(Math.min(420, Math.max(230, Math.round(data.libraryWidth))));
+        if (typeof data.inspectorWidth === "number") setInspectorWidth(Math.min(520, Math.max(300, Math.round(data.inspectorWidth))));
+        if (typeof data.timelineHeight === "number") setTimelineHeight(Math.min(900, Math.max(180, Math.round(data.timelineHeight))));
+        if (typeof data.libraryCollapsed === "boolean") setLibraryCollapsed(data.libraryCollapsed);
+        if (typeof data.inspectorCollapsed === "boolean") setInspectorCollapsed(data.inspectorCollapsed);
+        if (typeof data.timelineCollapsed === "boolean") setTimelineCollapsed(data.timelineCollapsed);
+        if (data.editMode === "simple" || data.editMode === "advanced") setEditMode(data.editMode);
+      }
+    } catch {
+      // The browser may block local storage. Defaults still work.
+    }
+    layoutHydratedRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!layoutHydratedRef.current) return;
+    try {
+      window.localStorage.setItem(
+        "clipwright-workspace-layout-v1",
+        JSON.stringify({ libraryWidth, inspectorWidth, timelineHeight, libraryCollapsed, inspectorCollapsed, timelineCollapsed, editMode })
+      );
+    } catch {
+      // Layout memory is optional.
+    }
+  }, [libraryWidth, inspectorWidth, timelineHeight, libraryCollapsed, inspectorCollapsed, timelineCollapsed, editMode]);
+
+  /* Smaller windows stack the panels instead of squeezing the three columns. */
+  useEffect(() => {
+    function syncWidth() {
+      setCompactWorkspace(window.innerWidth < 1180);
+    }
+    syncWidth();
+    window.addEventListener("resize", syncWidth);
+    return () => window.removeEventListener("resize", syncWidth);
+  }, []);
+
+  useEffect(() => {
+    if (!previewFull) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setPreviewFull(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [previewFull]);
+
+  useEffect(() => {
+    if (step !== "edit") setPreviewFull(false);
+  }, [step]);
+
+  const frame = useMemo(() => exportFrameSize(project.aspect, proxyOn ? 288 : 576), [project.aspect, proxyOn]);
   const duration = timelineDuration(project.timeline);
 
   const refreshStorage = useCallback(async () => {
@@ -795,6 +1520,16 @@ export default function Editor({
             setTime(nextTime);
           }
           setPlaying(isPlaying);
+          // Playback range: loop back to the in point, or stop at the out point.
+          const range = playRangeRef.current;
+          if (isPlaying && range && nextTime >= range.endSec - 0.02) {
+            if (loopRef.current) {
+              engine.seek(range.startSec);
+            } else {
+              engine.pause();
+              engine.seek(range.endSec);
+            }
+          }
           const recording = recRef.current;
           if (recording && recording.autoStop > 0 && nextTime >= recording.autoStop - 0.02) {
             stopVoiceoverRef.current();
@@ -811,6 +1546,43 @@ export default function Editor({
       engine.destroy();
     };
   }, []);
+
+  /* Saved transition favorites live in this browser only. */
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(TRANSITION_FAVORITES_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(list)) return;
+      const clean: TransitionFavorite[] = [];
+      for (const item of list) {
+        if (!item || typeof item !== "object") continue;
+        const row = item as Record<string, unknown>;
+        if (typeof row.name !== "string" || !isTransitionKind(row.kind)) continue;
+        clean.push({
+          name: row.name.slice(0, 60),
+          kind: row.kind,
+          sec: Math.min(MAX_TRANSITION_SECONDS, Math.max(MIN_TRANSITION_SECONDS, Number(row.sec) || 0.8)),
+          direction: typeof row.direction === "string" ? row.direction : "",
+          intensity: Math.min(1, Math.max(0, Number(row.intensity ?? 1))),
+          start: Math.min(1, Math.max(0, Number(row.start ?? 0))),
+          end: Math.min(1, Math.max(0, Number(row.end ?? 1))),
+          speed: Math.min(4, Math.max(0.25, Number(row.speed ?? 1))),
+          ease: typeof row.ease === "string" ? row.ease : "easeInOut",
+        });
+      }
+      setTransitionFavorites(clean.slice(-12));
+    } catch {
+      setTransitionFavorites([]);
+    }
+  }, []);
+
+  /* The transition preview stops on its own. Clear its timer when the editor closes. */
+  useEffect(
+    () => () => {
+      if (previewTimerRef.current !== null) window.clearTimeout(previewTimerRef.current);
+    },
+    []
+  );
 
   /* Library blobs for clips (video) and media (audio, image). */
   useEffect(() => {
@@ -924,14 +1696,45 @@ export default function Editor({
     if (!selectedId) return;
     const clip = projectRef.current.timeline.clips.find((item) => item.id === selectedId);
     if (!clip) return;
+    if (!kfPropertyAllowed(kfProperty, clip)) {
+      setKfProperty(clip.kind === "audio" ? "volume" : "opacity");
+      return;
+    }
     const local = Math.max(0, timeRef.current - clip.startSec);
+    if (kfProperty === "textColor") {
+      setKfColor(keyframedColor(clip, clip.textStyle.color, local));
+      setKfValue("0");
+      return;
+    }
     const value = keyframedValue(clip, kfProperty, keyframeBaseValue(clip, kfProperty), local);
     setKfValue(String(Math.round(value * 100) / 100));
   }, [selectedId, kfProperty]);
 
+  /* A keyframe picked in the list or graph belongs to the old clip when the selection changes. */
+  useEffect(() => {
+    setKfSelectedId(null);
+  }, [selectedId]);
+
   useEffect(() => {
     void refreshStorage();
   }, [refreshStorage]);
+
+  /* Proxy preview draws the preview at half size while you edit. The browser remembers the choice. */
+  useEffect(() => {
+    try {
+      setProxyOn(window.localStorage.getItem("clipwright-proxy-v1") === "1");
+    } catch {
+      // The browser may block local storage.
+    }
+  }, []);
+
+  /* A new project starts with no selected range. */
+  useEffect(() => {
+    setRangeSel(null);
+    setRangeDrag(null);
+    rangeAnchorRef.current = null;
+    rangeDragRef.current = null;
+  }, [project.id]);
 
   /* Which export containers this browser can record, and whether captions have a key. */
   useEffect(() => {
@@ -1041,12 +1844,33 @@ export default function Editor({
   const selectedIsVisual = Boolean(selected && (selected.kind === "video" || selected.kind === "image"));
   const selectedHasSound = Boolean(selected && (selected.kind === "audio" || selected.kind === "video"));
   const kfList = selected ? keyframesFor(selected, kfProperty) : [];
+  const kfSelected = kfList.find((frame) => frame.id === kfSelectedId) ?? null;
+  const kfPropertyOptions = PROPERTY_KEYS.filter((key) => (selected ? kfPropertyAllowed(key, selected) : true));
   const templateHint = TIMELINE_TEMPLATES.find((entry) => entry.id === templateId)?.hint ?? "";
+  const rangeShow = rangeDrag ?? rangeSel;
+  const replaceChoices = useMemo(() => {
+    if (!selected || selected.kind === "text" || selected.kind === "shape" || selected.kind === "nest") {
+      return [] as CatalogItem[];
+    }
+    const family = selected.kind;
+    return catalog.filter(
+      (item) =>
+        item.id !== selected.sourceId &&
+        (family === "image" ? item.kind === "image" : family === "audio" ? item.kind === "audio" : item.kind === "video")
+    );
+  }, [catalog, selected]);
 
   const quality = exportQualityById(qualityId);
   const bitrate = exportBitrateById(bitrateId);
   const exportFrame = exportFrameSize(project.aspect, quality.shortSide);
   const captionList = transcriptClips(project.timeline);
+  const transcriptFull = transcriptText(project.timeline);
+  const libraryCaptions: LibraryCaption[] = captionList.map((cue) => ({
+    id: cue.id,
+    name: cue.text.trim() || "Caption",
+    startSec: cue.startSec,
+    lengthSec: Math.max(0, cue.endSec - cue.startSec),
+  }));
   const handleClip = selected && (selected.kind === "video" || selected.kind === "image" || selected.kind === "shape") ? selected : null;
 
   function seekTo(value: number) {
@@ -1058,11 +1882,366 @@ export default function Editor({
     engine?.seek(next);
   }
 
+  const frameStep = 1 / 30;
+  const rangeStart = inPoint ?? 0;
+  const rangeEnd = Math.min(duration, outPoint ?? duration);
+  const hasPlayRange = (inPoint !== null || outPoint !== null) && rangeEnd > rangeStart + 0.05;
+
+  useEffect(() => {
+    loopRef.current = loopOn;
+    playRangeRef.current = hasPlayRange ? { startSec: rangeStart, endSec: rangeEnd } : null;
+  }, [loopOn, hasPlayRange, rangeStart, rangeEnd]);
+
   function togglePlay() {
     const engine = engineRef.current;
     if (!engine) return;
-    if (engine.isPlaying) engine.pause();
-    else if (duration > 0) engine.play(timeRef.current);
+    if (engine.isPlaying) {
+      engine.pause();
+      return;
+    }
+    if (duration <= 0) return;
+    let from = timeRef.current;
+    if (hasPlayRange && (from < rangeStart - 0.005 || from >= rangeEnd - 0.02)) from = rangeStart;
+    engine.play(from);
+  }
+
+  /** Moves the playhead by one frame at 30 frames a second. */
+  function stepFrame(direction: -1 | 1) {
+    engineRef.current?.pause();
+    const next = Math.round((timeRef.current + direction * frameStep) * 1000) / 1000;
+    seekTo(next);
+  }
+
+  /** Jumps to the start of the previous or next clip. */
+  function jumpToClip(direction: -1 | 1) {
+    const starts = [...new Set(project.timeline.clips.map((clip) => Math.round(clip.startSec * 100) / 100))].sort(
+      (a, b) => a - b
+    );
+    const at = timeRef.current;
+    let target: number | null = null;
+    if (direction < 0) {
+      for (let i = starts.length - 1; i >= 0; i -= 1) {
+        if (starts[i] < at - 0.05) {
+          target = starts[i];
+          break;
+        }
+      }
+      if (target === null) target = 0;
+    } else {
+      for (const start of starts) {
+        if (start > at + 0.05) {
+          target = start;
+          break;
+        }
+      }
+      if (target === null) target = duration;
+    }
+    engineRef.current?.pause();
+    seekTo(target);
+  }
+
+  /** Stops playback and returns to the start of the playback range, or to zero. */
+  function stopPlayback() {
+    engineRef.current?.pause();
+    seekTo(hasPlayRange ? rangeStart : 0);
+  }
+
+  function setInPointAtPlayhead() {
+    const at = Math.round(Math.min(timeRef.current, Math.max(duration, 0)) * 100) / 100;
+    if (outPoint !== null && outPoint <= at + 0.05) setOutPoint(null);
+    setInPoint(at);
+    setNote(`In point set at ${formatTimecode(at)}. Set an out point to mark the end of the playback range.`);
+  }
+
+  function setOutPointAtPlayhead() {
+    const at = Math.round(Math.min(timeRef.current, Math.max(duration, 0)) * 100) / 100;
+    if (inPoint !== null && inPoint >= at - 0.05) setInPoint(null);
+    setOutPoint(at);
+    setNote(`Out point set at ${formatTimecode(at)}. Play now stops at the out point.`);
+  }
+
+  /** Uses the section drawn on the ruler as the playback range. */
+  function setRangeFromSelection() {
+    if (!rangeSel) {
+      setNote("Drag across the ruler to select a section first, then press Set playback range.");
+      return;
+    }
+    setInPoint(rangeSel.startSec);
+    setOutPoint(rangeSel.endSec);
+    setNote(
+      `Playback range set to ${formatTimecode(rangeSel.startSec)} → ${formatTimecode(rangeSel.endSec)}. Press Play to watch only this part.`
+    );
+  }
+
+  function clearPlayRange() {
+    setInPoint(null);
+    setOutPoint(null);
+    setNote("Playback range cleared. Play uses the whole timeline.");
+  }
+
+  /** Scrolls the timeline lanes left or right. */
+  function scrollTimelineBy(delta: number) {
+    timelineScrollRef.current?.scrollBy({ left: delta, behavior: "smooth" });
+  }
+
+  /** Keeps clips fitted together after a move when the magnetic timeline is on. */
+  function toggleMagnetic() {
+    const next = !magneticOn;
+    setMagneticOn(next);
+    if (next) {
+      const before = project.timeline;
+      if (closeTimelineGaps(before) !== before) {
+        onUpdate((current) => ({ ...current, timeline: closeTimelineGaps(current.timeline) }));
+        setNote("Magnetic timeline on. Gaps closed, and clips pull together after a move.");
+      } else {
+        setNote("Magnetic timeline on. Clips pull together after a move.");
+      }
+    } else {
+      setNote("Magnetic timeline off. Clips stay where you put them.");
+    }
+  }
+
+  /** Switches the active timeline tool. */
+  function chooseEditTool(tool: (typeof EDIT_TOOLS)[number]) {
+    setEditTool(tool.id);
+    setNote(`${tool.label}: ${tool.hint}.`);
+    if (tool.id !== "range") {
+      rangeAnchorRef.current = null;
+      rangeDragRef.current = null;
+      setRangeDrag(null);
+    }
+  }
+
+  /** Adds a marker at a timeline time. */
+  function addMarkerAtTime(atSec: number) {
+    const at = round2(Math.max(0, Math.min(Math.max(duration, 0.1), atSec)));
+    if (project.timeline.markers.length >= MAX_MARKERS) {
+      setNote("The timeline marker list is full. Remove a marker first.");
+      return;
+    }
+    commit((timeline) => addMarker(timeline, at));
+    setNote(`Marker added at ${formatTimecode(at)}. Clips snap to markers when you drag them.`);
+  }
+
+  /** Zooms the timeline in or out around a time under the pointer. */
+  function zoomAtTime(atSec: number, zoomOut: boolean, clientX?: number) {
+    const el = timelineScrollRef.current;
+    const old = pxPerSec;
+    const next = Math.max(24, Math.min(200, zoomOut ? old - 16 : old + 16));
+    if (next === old) return;
+    setPxPerSec(next);
+    if (el && clientX !== undefined) {
+      const left = el.getBoundingClientRect().left;
+      const want = TRACK_HEADER_WIDTH + atSec * next - (clientX - left);
+      window.requestAnimationFrame(() => {
+        el.scrollLeft = Math.max(0, want);
+      });
+    }
+    setNote(`Timeline zoom ${zoomOut ? "out" : "in"}: ${next} pixels per second.`);
+  }
+
+  /** Ruler clicks run the active tool, or drag a range as before. */
+  function rulerPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    const atSec = rangeTimeAt(event.currentTarget, event.clientX);
+    if (editTool === "marker") {
+      addMarkerAtTime(atSec);
+      return;
+    }
+    if (editTool === "zoom") {
+      zoomAtTime(atSec, event.altKey || event.shiftKey, event.clientX);
+      return;
+    }
+    if (editTool === "hand") return;
+    startRangeSelect(event);
+  }
+
+  /** Lane clicks run the marker and zoom tools, and the range tool drags a section on the lane. */
+  function lanePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    const atSec = rangeTimeAt(event.currentTarget, event.clientX);
+    if (editTool === "marker") {
+      addMarkerAtTime(atSec);
+      return;
+    }
+    if (editTool === "zoom") {
+      zoomAtTime(atSec, event.altKey || event.shiftKey, event.clientX);
+      return;
+    }
+    if (editTool === "range") startRangeSelect(event);
+  }
+
+  /** Hand tool: drags the timeline view inside its scroll box. */
+  function timelinePointerDownCapture(event: ReactPointerEvent<HTMLDivElement>) {
+    if (editTool !== "hand") return;
+    const el = timelineScrollRef.current;
+    if (!el) return;
+    event.stopPropagation();
+    event.preventDefault();
+    handRef.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      left: el.scrollLeft,
+      top: el.scrollTop,
+    };
+    try {
+      el.setPointerCapture(event.pointerId);
+    } catch {
+      // The drag still works while the pointer stays over the timeline.
+    }
+  }
+
+  function timelineHandMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const hand = handRef.current;
+    if (!hand || hand.pointerId !== event.pointerId) return;
+    const el = timelineScrollRef.current;
+    if (!el) return;
+    el.scrollLeft = Math.max(0, hand.left - (event.clientX - hand.x));
+    el.scrollTop = Math.max(0, hand.top - (event.clientY - hand.y));
+  }
+
+  function timelineHandEnd(event: ReactPointerEvent<HTMLDivElement>) {
+    const hand = handRef.current;
+    if (!hand || hand.pointerId !== event.pointerId) return;
+    handRef.current = null;
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      // The pointer capture may already be gone.
+    }
+  }
+
+  /** Plays across the selected clip's transition so you can see it in the preview. */
+  function previewSelectedTransition() {
+    if (!selected || !isTransitionKind(selected.transition) || locked) return;
+    const engine = engineRef.current;
+    if (!engine) return;
+    if (previewTimerRef.current !== null) {
+      window.clearTimeout(previewTimerRef.current);
+      previewTimerRef.current = null;
+    }
+    const start = Math.max(0, selected.startSec);
+    const span = Math.min(selectedLength, selected.transitionSec);
+    seekTo(start);
+    void engine.play();
+    previewTimerRef.current = window.setTimeout(
+      () => {
+        previewTimerRef.current = null;
+        engineRef.current?.pause();
+      },
+      Math.max(400, (span * 1000) / Math.max(0.25, selected.transitionSpeed) + 300)
+    );
+    setNote(`Previewing "${transitionLabel(selected.transition)}" from ${formatTimecode(start)} for ${span.toFixed(1)} s.`);
+  }
+
+  /** Opens the list of transitions that can replace the current one. */
+  function openTransitionMenu(button: HTMLElement) {
+    const rect = button.getBoundingClientRect();
+    const width = 208;
+    const height = 320;
+    setTransitionMenu({
+      left: Math.max(8, Math.min(rect.left, Math.max(8, window.innerWidth - width - 8))),
+      top: Math.max(8, Math.min(rect.bottom + 6, Math.max(8, window.innerHeight - height - 8))),
+    });
+  }
+
+  function replaceSelectedTransition(kind: TransitionKind) {
+    setTransitionMenu(null);
+    if (!selected || locked) return;
+    commit((timeline) => setTimelineClipTransition(timeline, selected.id, { type: kind }));
+    setNote(`Replaced the transition with "${transitionLabel(kind)}".`);
+  }
+
+  function removeSelectedTransition() {
+    if (!selected || locked) return;
+    commit((timeline) => removeTimelineClipTransition(timeline, selected.id));
+    setNote("Transition removed from this cut.");
+  }
+
+  /** Keeps the selected transition and all its settings as a favorite in this browser. */
+  function saveTransitionFavorite() {
+    if (!selected || !isTransitionKind(selected.transition) || locked) return;
+    const name = `${transitionLabel(selected.transition)} ${Math.min(selectedLength, selected.transitionSec).toFixed(1)} s`;
+    const favorite: TransitionFavorite = {
+      name,
+      kind: selected.transition,
+      sec: selected.transitionSec,
+      direction: selected.transitionDirection,
+      intensity: selected.transitionIntensity,
+      start: selected.transitionStart,
+      end: selected.transitionEnd,
+      speed: selected.transitionSpeed,
+      ease: selected.transitionEase,
+    };
+    setTransitionFavorites((prev) => {
+      const next = [...prev.filter((entry) => entry.name !== name), favorite].slice(-12);
+      try {
+        window.localStorage.setItem(TRANSITION_FAVORITES_KEY, JSON.stringify(next));
+      } catch {
+        // The browser may block local storage.
+      }
+      return next;
+    });
+    setNote(`Saved "${name}" to transition favorites.`);
+  }
+
+  function applyTransitionFavorite(favorite: TransitionFavorite) {
+    if (!selected || locked) return;
+    commit((timeline) =>
+      setTimelineClipTransition(timeline, selected.id, {
+        type: favorite.kind,
+        sec: favorite.sec,
+        direction: favorite.direction,
+        intensity: favorite.intensity,
+        start: favorite.start,
+        end: favorite.end,
+        speed: favorite.speed,
+        ease: favorite.ease,
+      })
+    );
+    setNote(`Applied favorite "${favorite.name}".`);
+  }
+
+  /** Copies the selected transition and its settings to every other cut. */
+  function applySelectedTransitionToAllCuts() {
+    if (!selected || !isTransitionKind(selected.transition) || locked) return;
+    const label = transitionLabel(selected.transition);
+    const next = applyTransitionToAllCuts(project.timeline, selected.id);
+    if (next === project.timeline) {
+      setNote("No other cuts need this transition. A cut is where two clips touch.");
+      return;
+    }
+    const count = next.clips.filter(
+      (clip) =>
+        clip.transition === selected.transition &&
+        clip.transitionSec === selected.transitionSec &&
+        clip.transitionDirection === selected.transitionDirection &&
+        clip.transitionIntensity === selected.transitionIntensity &&
+        clip.transitionStart === selected.transitionStart &&
+        clip.transitionEnd === selected.transitionEnd &&
+        clip.transitionSpeed === selected.transitionSpeed &&
+        clip.transitionEase === selected.transitionEase
+    ).length;
+    onUpdate((current) => ({ ...current, timeline: applyTransitionToAllCuts(current.timeline, selected.id) }));
+    setNote(`Applied "${label}" to every cut (${count} ${count === 1 ? "transition" : "transitions"}).`);
+  }
+
+  /** Opens a small editor to rename one marker. */
+  function openMarkerEdit(marker: TimelineMarker, button: HTMLElement) {
+    const rect = button.getBoundingClientRect();
+    const left = Math.max(8, Math.min(rect.left, Math.max(8, window.innerWidth - 280)));
+    const top = Math.max(8, Math.min(rect.bottom + 6, Math.max(8, window.innerHeight - 170)));
+    setMarkerEdit({ id: marker.id, draft: marker.label, left, top });
+  }
+
+  function saveMarkerEdit(markerId: string, draft: string) {
+    setMarkerEdit(null);
+    const name = draft.replace(/\s+/g, " ").trim();
+    if (!name) {
+      setNote("A marker needs a name.");
+      return;
+    }
+    commit((timeline) => renameMarker(timeline, markerId, name));
+    setNote(`Renamed the marker to "${name}".`);
   }
 
   function commit(change: (timeline: Timeline) => Timeline) {
@@ -1080,7 +2259,7 @@ export default function Editor({
 
   /** Shift-click or Ctrl-click adds a clip to the selection, or takes it out again. */
   function selectClip(clipId: string, additive: boolean) {
-    if (!additive) {
+    if (!additive || selectedId === null) {
       selectOnly(clipId);
       return;
     }
@@ -1088,11 +2267,28 @@ export default function Editor({
     setAlsoSelected((prev) => (prev.includes(clipId) ? prev.filter((id) => id !== clipId) : [...prev, clipId]));
   }
 
+  /** Snap points from the snap switches: clip edges, markers and the playhead. */
+  function snapPoints(timeline: Timeline, excludeClipId: string = ""): number[] {
+    const set = new Set<number>([0]);
+    if (snapPlayhead) set.add(round2(timeRef.current));
+    if (snapEdges) {
+      for (const clip of timeline.clips) {
+        if (clip.id === excludeClipId) continue;
+        set.add(round2(clip.startSec));
+        set.add(timelineClipEnd(clip));
+      }
+    }
+    if (snapMarkers) {
+      for (const marker of timeline.markers) set.add(round2(marker.atSec));
+    }
+    return [...set].sort((a, b) => a - b);
+  }
+
   /** Time for a new clip at the playhead. Snaps to nearby edges when snapping is on. */
   function snapAtPlayhead(timeline: Timeline): number {
     const at = timeRef.current;
     if (!snapOn) return Math.max(0, round2(at));
-    return snapTime(at, snapCandidates(timeline), 0.15);
+    return snapTime(at, snapPoints(timeline), 0.15);
   }
 
   async function handleFiles(fileList: FileList | null) {
@@ -1269,14 +2465,93 @@ export default function Editor({
     setNote("Added a shape. Pick the shape and colour in the inspector.");
   }
 
-  function addStickerClip() {
+  /** Finds an unlocked text or captions track for a new text clip. */
+  function textTrackFor(timeline: Timeline, trackId?: string, preferCaptions = false): TimelineTrack | null {
+    const kinds: TrackKind[] = ["text", "captions"];
+    const chosen = trackId
+      ? timeline.tracks.find((entry) => entry.id === trackId && !entry.locked && kinds.includes(entry.kind))
+      : undefined;
+    if (chosen) return chosen;
+    const primary = preferCaptions ? "captions" : "text";
+    const secondary = preferCaptions ? "text" : "captions";
+    return (
+      timeline.tracks.find((entry) => entry.kind === primary && !entry.locked) ??
+      timeline.tracks.find((entry) => entry.kind === secondary && !entry.locked) ??
+      null
+    );
+  }
+
+  function addPresetText(presetId: string, trackId?: string, atSec?: number) {
     const timeline = project.timeline;
-    const track = timeline.tracks.find((entry) => entry.kind === "text" && !entry.locked) ?? null;
-    const desired = snapAtPlayhead(timeline);
+    const preset = presetId === "blank" ? undefined : TEXT_PRESETS.find((entry) => entry.id === presetId);
+    if (presetId !== "blank" && !preset) return;
+    const track = textTrackFor(timeline, trackId);
+    const desired = atSec !== undefined ? round2(Math.max(0, atSec)) : snapAtPlayhead(timeline);
+    const startSec = track ? startFor(timeline, track.id, desired, DEFAULT_TEXT_SECONDS) : desired;
+    const words = !preset ? "New title" : preset.id === "caption" ? "New caption" : preset.id === "lower" ? "Name here" : "New title";
+    let next = addTimelineClip(timeline, {
+      kind: "text",
+      text: words,
+      name: preset?.label ?? "New title",
+      duration: DEFAULT_TEXT_SECONDS,
+      startSec,
+      trackId: track?.id,
+    });
+    if (next === timeline) {
+      setNote("The timeline is full, or the text track is locked.");
+      return;
+    }
+    const added = next.clips[next.clips.length - 1];
+    if (added) {
+      if (preset) next = setTimelineClipTextStyle(next, added.id, preset.style);
+      selectOnly(added.id);
+    }
+    onUpdate((current) => ({ ...current, timeline: next }));
+    setNote(
+      preset
+        ? `Added a ${preset.label.toLowerCase()} text clip at ${formatTimecode(startSec)}.`
+        : `Added a text clip at ${formatTimecode(startSec)}. Edit the words in the inspector.`
+    );
+  }
+
+  function addCaptionClip(trackId?: string, atSec?: number) {
+    let timeline = project.timeline;
+    let track = textTrackFor(timeline, trackId, true);
+    if (!track && !timeline.tracks.some((entry) => entry.kind === "captions") && timeline.tracks.length < MAX_TRACKS) {
+      timeline = addTrack(timeline, "captions");
+      track = timeline.tracks.find((entry) => entry.kind === "captions" && !entry.locked) ?? null;
+    }
+    const desired = atSec !== undefined ? round2(Math.max(0, atSec)) : snapAtPlayhead(timeline);
     const startSec = track ? startFor(timeline, track.id, desired, DEFAULT_TEXT_SECONDS) : desired;
     let next = addTimelineClip(timeline, {
       kind: "text",
-      text: "⭐",
+      text: "New caption",
+      name: "Caption",
+      duration: DEFAULT_TEXT_SECONDS,
+      startSec,
+      trackId: track?.id,
+    });
+    if (next === timeline) {
+      setNote("The timeline is full, or the text track is locked.");
+      return;
+    }
+    const added = next.clips[next.clips.length - 1];
+    if (added) {
+      next = setTimelineClipTextStyle(next, added.id, TEXT_PRESETS.find((entry) => entry.id === "caption")?.style ?? {});
+      selectOnly(added.id);
+    }
+    onUpdate((current) => ({ ...current, timeline: next }));
+    setNote("Added a caption clip. Type the words in the inspector.");
+  }
+
+  function addStickerClip(emoji: string = "⭐", trackId?: string, atSec?: number) {
+    const timeline = project.timeline;
+    const track = textTrackFor(timeline, trackId);
+    const desired = atSec !== undefined ? round2(Math.max(0, atSec)) : snapAtPlayhead(timeline);
+    const startSec = track ? startFor(timeline, track.id, desired, DEFAULT_TEXT_SECONDS) : desired;
+    let next = addTimelineClip(timeline, {
+      kind: "text",
+      text: emoji,
       name: "Sticker",
       duration: DEFAULT_TEXT_SECONDS,
       startSec,
@@ -1302,16 +2577,257 @@ export default function Editor({
     setNote("Added a sticker. Type any emoji or word in the text box to change it.");
   }
 
+  function addMediaDrop(item: CatalogItem, trackId: string, atSec: number) {
+    const timeline = project.timeline;
+    const track = timeline.tracks.find((entry) => entry.id === trackId);
+    if (!track || track.locked) {
+      setNote("Drop media on an unlocked track.");
+      return;
+    }
+    const allowed = allowedTrackKinds(item.kind);
+    if (!allowed.includes(track.kind)) {
+      setNote(
+        `"${item.name}" does not fit on a ${TRACK_KIND_LABELS[track.kind]} track. Use ${allowed
+          .map((kind) => TRACK_KIND_LABELS[kind])
+          .join(" or ")}.`
+      );
+      return;
+    }
+    const startSec = startFor(timeline, track.id, round2(Math.max(0, atSec)), item.duration);
+    const next = addTimelineClip(timeline, {
+      kind: item.kind,
+      sourceId: item.id,
+      name: item.name,
+      duration: item.duration,
+      startSec,
+      trackId: track.id,
+    });
+    if (next === timeline) {
+      setNote("The timeline is full, or the track is locked.");
+      return;
+    }
+    const added = next.clips[next.clips.length - 1];
+    onUpdate((current) => ({ ...current, timeline: next }));
+    if (added) selectOnly(added.id);
+    setNote(`Placed "${item.name}" on the ${TRACK_KIND_LABELS[track.kind]} track at ${formatTimecode(startSec)}.`);
+  }
+
+  /** Applies a library transition, animation, picture effect, or filter to a clip. */
+  function applyAssetToClip(asset: "transition" | "effect" | "fx" | "look", id: string, clipId?: string) {
+    const timeline = project.timeline;
+    const clip = timeline.clips.find((entry) => entry.id === (clipId ?? selectedId));
+    if (!clip) {
+      setNote("Select a clip on the timeline first, then click the asset again.");
+      return;
+    }
+    const track = timeline.tracks.find((entry) => entry.id === clip.trackId);
+    if (track?.locked) {
+      setNote("This track is locked. Unlock it to change the clip.");
+      return;
+    }
+    if (asset === "transition") {
+      if (clip.kind !== "video" && clip.kind !== "image") {
+        setNote("Transitions need a video or image clip.");
+        return;
+      }
+      if (!isTransitionKind(id)) return;
+      commit((current) => setTimelineClipTransition(current, clip.id, { type: id }));
+      setNote(`Applied the "${transitionLabel(id)}" transition to "${clip.name}".`);
+    } else if (asset === "effect") {
+      if (id !== "" && !CLIP_EFFECTS.some((entry) => entry.id === id)) return;
+      commit((current) => setTimelineClipEffect(current, clip.id, id));
+      const label = id === "" ? "No animation" : (CLIP_EFFECTS.find((entry) => entry.id === id)?.label ?? id);
+      setNote(id === "" ? `Removed the animation from "${clip.name}".` : `Applied the ${label} animation to "${clip.name}".`);
+    } else if (asset === "fx") {
+      if (clip.kind !== "video" && clip.kind !== "image") {
+        setNote("Picture effects need a video or image clip.");
+        return;
+      }
+      if (id !== "" && !CLIP_FX.some((entry) => entry.id === id)) return;
+      commit((current) => setTimelineClipFx(current, clip.id, { fx: id }));
+      const label = id === "" ? "No picture effect" : (CLIP_FX.find((entry) => entry.id === id)?.label ?? id);
+      setNote(id === "" ? `Removed the picture effect from "${clip.name}".` : `Applied the ${label} effect to "${clip.name}".`);
+    } else {
+      if (clip.kind === "audio") {
+        setNote("Filters need a video, image, text, or shape clip.");
+        return;
+      }
+      if (!CLIP_LOOKS.some((entry) => entry.id === id)) return;
+      commit((current) => setTimelineClipLook(current, clip.id, id));
+      const label = id === "" ? "None" : (CLIP_LOOKS.find((entry) => entry.id === id)?.label ?? id);
+      setNote(id === "" ? `Removed the filter from "${clip.name}".` : `Applied the ${label} filter to "${clip.name}".`);
+    }
+    const inside = timeRef.current >= clip.startSec && timeRef.current < clip.startSec + timelineClipLength(clip);
+    if (!inside) {
+      engineRef.current?.pause();
+      seekTo(clip.startSec);
+    }
+  }
+
+  function handleLaneDragOver(event: ReactDragEvent<HTMLDivElement>) {
+    if (Array.from(event.dataTransfer.types ?? []).includes(LIBRARY_DRAG_TYPE)) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+    }
+  }
+
+  function handleLaneDrop(event: ReactDragEvent<HTMLDivElement>, trackId: string) {
+    const raw = event.dataTransfer.getData(LIBRARY_DRAG_TYPE);
+    if (!raw) return;
+    let payload: LibraryDragPayload;
+    try {
+      payload = JSON.parse(raw) as LibraryDragPayload;
+    } catch {
+      return;
+    }
+    event.preventDefault();
+    const timeline = project.timeline;
+    const track = timeline.tracks.find((entry) => entry.id === trackId);
+    if (!track) return;
+    if (track.locked) {
+      setNote("This track is locked. Unlock it to add clips.");
+      return;
+    }
+    const lane = event.currentTarget;
+    const rect = lane.getBoundingClientRect();
+    const atSec = round2(Math.max(0, (event.clientX - rect.left) / pxPerSec));
+    const asset = payload.asset as StudioAssetKind;
+    if (asset === "media") {
+      const item = catalog.find((entry) => entry.id === payload.id);
+      if (item) addMediaDrop(item, trackId, atSec);
+      return;
+    }
+    if (asset === "text") {
+      addPresetText(payload.id, trackId, atSec);
+      return;
+    }
+    if (asset === "caption") {
+      addCaptionClip(trackId, atSec);
+      return;
+    }
+    if (asset === "sticker") {
+      addStickerClip(payload.id, trackId, atSec);
+      return;
+    }
+    if (asset === "transition" || asset === "effect" || asset === "fx" || asset === "look") {
+      const hit = clipsOnTrack(timeline, trackId).find(
+        (clip) => atSec >= clip.startSec && atSec < clip.startSec + timelineClipLength(clip)
+      );
+      if (!hit) {
+        setNote("Drop this asset on a clip, or select a clip and click the asset.");
+        return;
+      }
+      applyAssetToClip(asset, payload.id, hit.id);
+    }
+  }
+
   function addKeyframeAtPlayhead() {
     if (!selected) return;
-    const value = Number(kfValue);
-    if (!Number.isFinite(value)) {
+    const colorKey = kfProperty === "textColor";
+    const value = colorKey ? 0 : Number(kfValue);
+    if (!colorKey && !Number.isFinite(value)) {
       setNote("Type a number for the keyframe value first.");
       return;
     }
     const atSec = round2(Math.max(0, time - selected.startSec));
-    commit((timeline) => addKeyframe(timeline, selected.id, { property: kfProperty, atSec, value }));
+    commit((timeline) =>
+      addKeyframe(timeline, selected.id, { property: kfProperty, atSec, value, ...(colorKey ? { color: kfColor } : {}) })
+    );
     setNote(`Added a ${PROPERTY_RANGES[kfProperty].label.toLowerCase()} keyframe at ${formatTimecode(time)}.`);
+  }
+
+  function applyKeyframeEaseToSelected(ease: KeyframeEase) {
+    if (!selected || !kfSelected) {
+      setNote("Select a keyframe first.");
+      return;
+    }
+    commit((timeline) => setKeyframeEase(timeline, selected.id, kfSelected.id, ease));
+  }
+
+  function updateSelectedBezier(index: number, raw: string) {
+    if (!selected || !kfSelected) return;
+    const number = Number(raw);
+    if (!Number.isFinite(number)) return;
+    const current = (kfSelected.bezier ? [...kfSelected.bezier] : [...DEFAULT_BEZIER]) as BezierCurve;
+    current[index] = index === 0 || index === 2 ? Math.min(1, Math.max(0, number)) : Math.min(2, Math.max(-1, number));
+    commit((timeline) => updateKeyframe(timeline, selected.id, kfSelected.id, { ease: "bezier", bezier: current }));
+  }
+
+  function removeSelectedKeyframe() {
+    if (!selected || !kfSelected) {
+      setNote("Select a keyframe first.");
+      return;
+    }
+    commit((timeline) => removeKeyframe(timeline, selected.id, kfSelected.id));
+    setKfSelectedId(null);
+    setNote("Removed the keyframe.");
+  }
+
+  function copySelectedKeyframe() {
+    if (!selected || !kfSelected) {
+      setNote("Select a keyframe first.");
+      return;
+    }
+    const copied: KeyframeCopy = {
+      property: kfSelected.property,
+      value: kfSelected.value,
+      ease: kfSelected.ease,
+      ...(kfSelected.bezier ? { bezier: [...kfSelected.bezier] as BezierCurve } : {}),
+      ...(kfSelected.color ? { color: kfSelected.color } : {}),
+    };
+    kfClipboardRef.current = copied;
+    setKfClipboardLabel(PROPERTY_RANGES[kfSelected.property].label);
+    setNote("Copied the keyframe. Move the playhead, then paste it.");
+  }
+
+  function pasteKeyframeAtPlayhead() {
+    const copied = kfClipboardRef.current;
+    if (!selected || !copied) {
+      setNote("Copy a keyframe first.");
+      return;
+    }
+    if (!kfPropertyAllowed(copied.property, selected)) {
+      setNote("That keyframe does not fit this clip.");
+      return;
+    }
+    const atSec = round2(Math.max(0, timeRef.current - selected.startSec));
+    commit((timeline) => pasteKeyframe(timeline, selected.id, copied, atSec));
+    if (copied.property !== kfProperty) setKfProperty(copied.property);
+    setNote(`Pasted the ${PROPERTY_RANGES[copied.property].label.toLowerCase()} keyframe at ${formatTimecode(selected.startSec + atSec)}.`);
+  }
+
+  function duplicateSelectedKeyframe() {
+    if (!selected || !kfSelected) {
+      setNote("Select a keyframe first.");
+      return;
+    }
+    const length = timelineClipLength(selected);
+    const local = timeRef.current - selected.startSec;
+    const atPlayhead = local >= 0 && local <= length ? round2(local) : undefined;
+    commit((timeline) => duplicateKeyframe(timeline, selected.id, kfSelected.id, atPlayhead));
+    setNote("Duplicated the keyframe.");
+  }
+
+  function jumpKeyframe(direction: -1 | 1) {
+    if (!selected) return;
+    const local = Math.max(0, timeRef.current - selected.startSec);
+    const target = neighborKeyframe(selected, kfProperty, local, direction);
+    if (!target) {
+      setNote(direction < 0 ? "No earlier keyframe for this property." : "No later keyframe for this property.");
+      return;
+    }
+    seekTo(round2(selected.startSec + target.atSec));
+    setKfSelectedId(target.id);
+  }
+
+  function moveGraphKeyframe(id: string, atSec: number, value: number) {
+    if (!selected) return;
+    commit((timeline) => updateKeyframe(timeline, selected.id, id, { atSec, value }));
+  }
+
+  function changeGraphBezier(id: string, bezier: BezierCurve) {
+    if (!selected) return;
+    commit((timeline) => updateKeyframe(timeline, selected.id, id, { ease: "bezier", bezier }));
   }
 
   function applyKeyframePresetToClip(presetId: string) {
@@ -1363,7 +2879,7 @@ export default function Editor({
     setNote(`Added a ${TRACK_KIND_LABELS[kind].toLowerCase()} track.`);
   }
 
-  function toggleTrackFlag(trackId: string, flag: "locked" | "muted" | "hidden") {
+  function toggleTrackFlag(trackId: string, flag: "locked" | "muted" | "hidden" | "solo" | "collapsed") {
     commit((timeline) => {
       const track = timeline.tracks.find((entry) => entry.id === trackId);
       if (!track) return timeline;
@@ -1373,6 +2889,121 @@ export default function Editor({
 
   function removeEmptyTrack(trackId: string) {
     commit((timeline) => removeTrack(timeline, trackId));
+  }
+
+  /** Sets a track volume or opacity from a percent value. */
+  function setTrackLevel(trackId: string, field: "volume" | "opacity", percent: number) {
+    if (!Number.isFinite(percent)) return;
+    const value = Math.max(0, Math.min(100, percent)) / 100;
+    commit((timeline) => updateTrack(timeline, trackId, { [field]: value }));
+  }
+
+  function setTrackColor(trackId: string, color: string) {
+    commit((timeline) => updateTrack(timeline, trackId, { color }));
+  }
+
+  /** Copies a track and its clips. */
+  function duplicateTrackById(trackId: string) {
+    const track = project.timeline.tracks.find((entry) => entry.id === trackId);
+    if (!track) return;
+    const before = project.timeline;
+    const next = duplicateTrack(before, trackId);
+    if (next === before) {
+      setNote(`A timeline can hold up to ${MAX_TRACKS} tracks.`);
+      return;
+    }
+    onUpdate((current) => ({ ...current, timeline: next }));
+    setNote(`Duplicated "${track.name}" with its clips.`);
+  }
+
+  /** Deletes a track and the clips on it. */
+  function deleteTrackById(trackId: string) {
+    const track = project.timeline.tracks.find((entry) => entry.id === trackId);
+    if (!track) return;
+    const before = project.timeline;
+    const next = removeTrack(before, trackId);
+    if (next === before) {
+      setNote("A timeline needs at least one track.");
+      return;
+    }
+    onUpdate((current) => ({ ...current, timeline: next }));
+    if (selected && !next.clips.some((clip) => clip.id === selected.id)) selectOnly(null);
+    setNote(`Deleted track "${track.name}" and its clips.`);
+  }
+
+  /** Selects every clip on one track. */
+  function selectClipsOnTrack(trackId: string) {
+    const track = project.timeline.tracks.find((entry) => entry.id === trackId);
+    if (!track) return;
+    const clips = clipsOnTrack(project.timeline, trackId).sort((a, b) => a.startSec - b.startSec);
+    if (clips.length === 0) {
+      setNote(`"${track.name}" has no clips to select.`);
+      return;
+    }
+    setSelectedId(clips[0].id);
+    setAlsoSelected(clips.slice(1).map((clip) => clip.id));
+    setNote(`Selected ${clips.length} ${clips.length === 1 ? "clip" : "clips"} on "${track.name}".`);
+  }
+
+  /** Removes every clip on a track. */
+  function clearClipsOnTrack(trackId: string) {
+    const track = project.timeline.tracks.find((entry) => entry.id === trackId);
+    if (!track) return;
+    const before = project.timeline;
+    const next = clearTrackClips(before, trackId);
+    if (next === before) {
+      setNote(track.locked ? `"${track.name}" is locked. Unlock it first.` : `"${track.name}" has no clips to remove.`);
+      return;
+    }
+    onUpdate((current) => ({ ...current, timeline: next }));
+    setSelectedId(null);
+    setAlsoSelected([]);
+    setNote(`Removed all clips from "${track.name}".`);
+  }
+
+  /** Groups a track with the track above it, or takes the two out of their group. */
+  function groupTrackWithAbove(trackId: string) {
+    const track = project.timeline.tracks.find((entry) => entry.id === trackId);
+    if (!track) return;
+    const before = project.timeline;
+    const next = toggleTrackGroupWithAbove(before, trackId);
+    if (next === before) {
+      setNote("To group a track, use the Group button on a track below another track.");
+      return;
+    }
+    const grouped = next.tracks.find((entry) => entry.id === trackId)?.group !== "";
+    onUpdate((current) => ({ ...current, timeline: next }));
+    setNote(grouped ? `Grouped "${track.name}" with the track above it.` : `Took "${track.name}" out of its group.`);
+  }
+
+  /** Sets the zoom so the selected clips, or the selected section, fill the timeline view. */
+  function zoomToSelection() {
+    const chosen = rangeSel
+      ? []
+      : project.timeline.clips.filter((clip) => allSelectedIds.includes(clip.id));
+    let start = 0;
+    let end = 0;
+    if (rangeSel) {
+      start = rangeSel.startSec;
+      end = rangeSel.endSec;
+    } else if (chosen.length > 0) {
+      start = Math.min(...chosen.map((clip) => clip.startSec));
+      end = Math.max(...chosen.map((clip) => clip.startSec + timelineClipLength(clip)));
+    }
+    if (end <= start) {
+      setNote("Select a clip or drag a section on the ruler first. Zoom to selection needs a selection.");
+      return;
+    }
+    const el = timelineScrollRef.current;
+    const viewWidth = el ? el.clientWidth : 960;
+    const usable = Math.max(160, viewWidth - TRACK_HEADER_WIDTH - 32);
+    const px = Math.max(24, Math.min(200, Math.round(usable / (Math.max(0.5, end - start) + 1) / 4) * 4));
+    setPxPerSec(px);
+    window.requestAnimationFrame(() => {
+      const node = timelineScrollRef.current;
+      if (node) node.scrollLeft = Math.max(0, start * px - 16);
+    });
+    setNote(`Zoomed to the selection: ${formatTimecode(start)} to ${formatTimecode(end)}.`);
   }
 
   function startRenameTrack(track: TimelineTrack) {
@@ -1501,7 +3132,7 @@ export default function Editor({
     if (info.mode === "move") {
       const free = Math.max(0, info.origStart + deltaSec);
       startSec = snapOn
-        ? snapTime(free, snapCandidates(project.timeline, info.id, [timeRef.current]), 8 / info.pps)
+        ? snapTime(free, snapPoints(project.timeline, info.id), 8 / info.pps)
         : free;
     } else if (info.mode === "trim-start") {
       let nextIn = info.origIn + deltaSec * speed;
@@ -1510,10 +3141,20 @@ export default function Editor({
       if (info.origStart + shift < 0) shift = -info.origStart;
       startSec = Math.max(0, info.origStart + shift);
       inSec = info.origIn + shift * speed;
+    } else if (info.mode === "slip") {
+      const span = info.origOut - info.origIn;
+      const maxIn = Math.max(0, info.maxDuration - span);
+      inSec = Math.min(Math.max(info.origIn + deltaSec * speed, 0), maxIn);
+      outSec = inSec + span;
+    } else if (info.mode === "slide") {
+      startSec = Math.max(0, info.origStart + deltaSec);
     } else {
       outSec = Math.min(Math.max(info.origOut + deltaSec * speed, info.origIn + 0.1), info.maxDuration);
     }
-    const lengthSec = Math.max(0.1, round2((outSec - inSec) / speed));
+    const lengthSec =
+      info.mode === "slip" || info.mode === "slide"
+        ? info.origLen
+        : Math.max(0.1, round2(((outSec - inSec) / speed) * info.repeat + info.holdSec));
     return { startSec: Math.max(0, round2(startSec)), inSec: round2(inSec), outSec: round2(outSec), lengthSec };
   }
 
@@ -1530,18 +3171,164 @@ export default function Editor({
         });
       }
     }
+    if (info.mode === "slide") {
+      const shift = preview.startSec - info.origStart;
+      if (info.slidePrev) {
+        list.push({
+          id: info.slidePrev.id,
+          startSec: info.slidePrev.startSec,
+          lengthSec: Math.max(0.1, round2(info.slidePrev.lengthSec + shift)),
+        });
+      }
+      if (info.slideNext) {
+        list.push({
+          id: info.slideNext.id,
+          startSec: round2(info.slideNext.startSec + shift),
+          lengthSec: Math.max(0.1, round2(info.slideNext.lengthSec - shift)),
+        });
+      }
+    }
     return list;
   }
 
+  function rollPreviews(info: RollInfo, boundary: number): DragPreview[] {
+    const at = round2(Math.max(info.minAt, Math.min(info.maxAt, boundary)));
+    return [
+      { id: info.leftId, startSec: info.leftStart, lengthSec: Math.max(MIN_TIMELINE_CLIP, round2(at - info.leftStart)) },
+      { id: info.rightId, startSec: at, lengthSec: Math.max(MIN_TIMELINE_CLIP, round2(info.rightEnd - at)) },
+    ];
+  }
+
+  /** Starts a roll edit on the cut nearest the click: the left clip keeps its start, the right clip its end. */
+  function beginRoll(event: ReactPointerEvent<HTMLElement>, clip: TimelineClip, clickSec: number) {
+    const timeline = project.timeline;
+    const track = timeline.tracks.find((entry) => entry.id === clip.trackId);
+    if (track?.locked) return;
+    if (event.button > 0) return;
+    const simple = (item: TimelineClip) =>
+      item.repeat > 1 || item.reverse || item.kind === "nest" || (item.kind === "video" && item.holdSec > 0);
+    if (simple(clip)) {
+      setNote("Roll edit cannot move the edge of this clip. Set Loops to 1 and turn Reverse off first.");
+      return;
+    }
+    const prev = previousAdjacentClip(timeline, clip);
+    const next = nextAdjacentClip(timeline, clip);
+    const clipEnd = timelineClipEnd(clip);
+    let left: TimelineClip | null = null;
+    let right: TimelineClip | null = null;
+    if (prev && next) {
+      if (Math.abs(clickSec - clip.startSec) <= Math.abs(clickSec - clipEnd)) {
+        left = prev;
+        right = clip;
+      } else {
+        left = clip;
+        right = next;
+      }
+    } else if (prev) {
+      left = prev;
+      right = clip;
+    } else if (next) {
+      left = clip;
+      right = next;
+    }
+    if (!left || !right) {
+      setNote("Roll edit needs two clips that touch. Move the clips together first.");
+      return;
+    }
+    if (simple(left) || simple(right)) {
+      setNote("Roll edit cannot move this cut. Set Loops to 1 and turn Reverse off on both clips first.");
+      return;
+    }
+    const boundary = right.startSec;
+    const leftDuration = catalog.find((item) => item.id === left.sourceId)?.duration ?? left.outSec + 10;
+    const rightDuration = catalog.find((item) => item.id === right.sourceId)?.duration ?? right.outSec;
+    const leftLimit = Math.max(left.outSec, leftDuration);
+    const leftMaxLen = timelineClipLength({ ...left, outSec: leftLimit, holdSec: 0, repeat: 1 });
+    const rightGrowth = right.inSec / Math.max(MIN_SPEED, right.speed);
+    const minAt = Math.max(left.startSec + MIN_TIMELINE_CLIP, boundary - rightGrowth);
+    const maxAt = Math.min(timelineClipEnd(right) - MIN_TIMELINE_CLIP, left.startSec + leftMaxLen);
+    if (maxAt <= minAt) {
+      setNote("There is no room to move this cut. Trim the clips first.");
+      return;
+    }
+    event.preventDefault();
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // The drag still works while the pointer stays over the clip.
+    }
+    rollRef.current = {
+      pointerId: event.pointerId,
+      leftId: left.id,
+      rightId: right.id,
+      leftStart: left.startSec,
+      rightStart: right.startSec,
+      rightEnd: timelineClipEnd(right),
+      boundary,
+      startX: event.clientX,
+      pps: pxPerSec,
+      minAt,
+      maxAt,
+      leftDuration,
+      rightDuration,
+    };
+    setDrag(rollPreviews(rollRef.current, boundary));
+    setNote("Drag to move the edit point between the two clips.");
+  }
+
   function beginDrag(event: ReactPointerEvent<HTMLElement>, clip: TimelineClip, mode: DragMode) {
+    // The hand tool scrolls the timeline and the range tool drags on the lane. Let those handlers take the pointer.
+    if (editTool === "hand" || editTool === "range") return;
     event.stopPropagation();
+    const track = project.timeline.tracks.find((entry) => entry.id === clip.trackId);
+    const rect = event.currentTarget.getBoundingClientRect();
+    const clipEnd = timelineClipEnd(clip);
+    const clickSec = Math.max(
+      clip.startSec,
+      Math.min(clipEnd, clip.startSec + (event.clientX - rect.left) / pxPerSec)
+    );
+    if (editTool === "marker") {
+      addMarkerAtTime(clickSec);
+      return;
+    }
+    if (editTool === "zoom") {
+      zoomAtTime(clickSec, event.altKey || event.shiftKey, event.clientX);
+      return;
+    }
+    if (editTool === "split") {
+      const playheadInside = timeRef.current > clip.startSec + 0.05 && timeRef.current < clipEnd - 0.05;
+      splitClipAt(clip, playheadInside ? timeRef.current : clickSec);
+      return;
+    }
+    if (editTool === "razor") {
+      splitClipAt(clip, clickSec);
+      return;
+    }
+    if (editTool === "roll") {
+      beginRoll(event, clip, clickSec);
+      return;
+    }
+    if (editTool === "select" && multiSelectOn && mode === "move") {
+      event.preventDefault();
+      selectClip(clip.id, true);
+      setNote("Multi-select is on. Click more clips to add them to the selection.");
+      return;
+    }
     if (mode === "move" && (event.shiftKey || event.ctrlKey || event.metaKey)) {
       event.preventDefault();
       selectClip(clip.id, true);
       return;
     }
-    const wasInGroup = mode === "move" && allSelectedIds.includes(clip.id) && allSelectedIds.length > 1;
-    if (mode === "move" && wasInGroup) {
+    let dragMode: DragMode = mode;
+    if (mode === "move") {
+      if (editTool === "slip") dragMode = "slip";
+      else if (editTool === "slide") dragMode = "slide";
+      else if (editTool === "trim" || editTool === "ripple") {
+        dragMode = event.clientX - rect.left < rect.width / 2 ? "trim-start" : "trim-end";
+      }
+    }
+    const wasInGroup = dragMode === "move" && allSelectedIds.includes(clip.id) && allSelectedIds.length > 1;
+    if (dragMode === "move" && wasInGroup) {
       if (clip.id !== selectedId) {
         setSelectedId(clip.id);
         setAlsoSelected(allSelectedIds.filter((entry) => entry !== clip.id));
@@ -1549,7 +3336,6 @@ export default function Editor({
     } else {
       selectOnly(clip.id);
     }
-    const track = project.timeline.tracks.find((entry) => entry.id === clip.trackId);
     if (track?.locked) return;
     if (event.button > 0) return;
     event.preventDefault();
@@ -1559,36 +3345,69 @@ export default function Editor({
       // The drag still works while the pointer stays over the clip.
     }
     const source = catalog.find((item) => item.id === clip.sourceId);
-    const others = wasInGroup
-      ? allSelectedIds
-          .filter((id) => id !== clip.id)
-          .map((id) => project.timeline.clips.find((entry) => entry.id === id))
-          .filter((entry): entry is TimelineClip => {
-            if (!entry) return false;
-            const entryTrack = project.timeline.tracks.find((item) => item.id === entry.trackId);
-            return Boolean(entryTrack && !entryTrack.locked);
-          })
-          .map((entry) => ({ id: entry.id, origStart: entry.startSec, lengthSec: timelineClipLength(entry) }))
-      : [];
+    const partnerIds = new Set<string>(wasInGroup ? allSelectedIds.filter((id) => id !== clip.id) : []);
+    for (const partner of clipsInGroup(project.timeline, clip)) {
+      if (partner.id !== clip.id) partnerIds.add(partner.id);
+    }
+    const others = [...partnerIds]
+      .map((id) => project.timeline.clips.find((entry) => entry.id === id))
+      .filter((entry): entry is TimelineClip => {
+        if (!entry) return false;
+        const entryTrack = project.timeline.tracks.find((item) => item.id === entry.trackId);
+        return Boolean(entryTrack && !entryTrack.locked);
+      })
+      .map((entry) => ({ id: entry.id, origStart: entry.startSec, lengthSec: timelineClipLength(entry) }));
+    const neighborInfo = (entry: TimelineClip | null): SlideNeighbor | undefined =>
+      entry
+        ? {
+            id: entry.id,
+            startSec: entry.startSec,
+            lengthSec: timelineClipLength(entry),
+            duration: catalog.find((item) => item.id === entry.sourceId)?.duration ?? entry.outSec + 10,
+          }
+        : undefined;
+    const prevSlide =
+      dragMode === "slide"
+        ? project.timeline.clips.find(
+            (entry) =>
+              entry.id !== clip.id && entry.trackId === clip.trackId && Math.abs(timelineClipEnd(entry) - clip.startSec) <= 0.06
+          ) ?? null
+        : null;
+    const nextSlide =
+      dragMode === "slide"
+        ? project.timeline.clips.find(
+            (entry) => entry.id !== clip.id && entry.trackId === clip.trackId && Math.abs(entry.startSec - clipEnd) <= 0.06
+          ) ?? null
+        : null;
     dragRef.current = {
       id: clip.id,
-      mode,
+      mode: dragMode,
       pointerId: event.pointerId,
       startX: event.clientX,
       pps: pxPerSec,
       origStart: clip.startSec,
       origIn: clip.inSec,
       origOut: clip.outSec,
+      origLen: timelineClipLength(clip),
       speed: clip.speed,
+      repeat: Math.max(1, clip.repeat || 1),
+      holdSec: clip.kind === "video" ? Math.max(0, clip.holdSec || 0) : 0,
       maxDuration:
-      clip.kind === "text" || clip.kind === "shape" ? Math.max(clip.outSec, 3600) : source?.duration ?? clip.outSec,
+        clip.kind === "text" || clip.kind === "shape" ? Math.max(clip.outSec, 3600) : source?.duration ?? clip.outSec,
       trackId: clip.trackId,
       others,
+      slidePrev: neighborInfo(prevSlide),
+      slideNext: neighborInfo(nextSlide),
     };
     setDrag(dragPreviews(dragRef.current, 0));
   }
 
   function moveDrag(event: ReactPointerEvent<HTMLElement>) {
+    const roll = rollRef.current;
+    if (roll && roll.pointerId === event.pointerId) {
+      setDrag(rollPreviews(roll, roll.boundary + (event.clientX - roll.startX) / roll.pps));
+      return;
+    }
     const info = dragRef.current;
     if (!info || info.pointerId !== event.pointerId) return;
     const targetTrack = info.mode === "move" ? dropTrackFor(info, event.clientY) : info.trackId;
@@ -1596,6 +3415,28 @@ export default function Editor({
   }
 
   function endDrag(event: ReactPointerEvent<HTMLElement>) {
+    const roll = rollRef.current;
+    if (roll && roll.pointerId === event.pointerId) {
+      rollRef.current = null;
+      try {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      } catch {
+        // The pointer capture may already be gone.
+      }
+      const at = round2(
+        Math.max(roll.minAt, Math.min(roll.maxAt, roll.boundary + (event.clientX - roll.startX) / roll.pps))
+      );
+      setDrag(null);
+      if (Math.abs(at - roll.boundary) < 0.01) return;
+      commit((timeline) =>
+        rollTimelineEdit(timeline, roll.leftId, roll.rightId, at, {
+          leftDuration: roll.leftDuration,
+          rightDuration: roll.rightDuration,
+        })
+      );
+      setNote(`Roll edit: moved the edit point to ${formatTimecode(at)}.`);
+      return;
+    }
     const info = dragRef.current;
     if (!info || info.pointerId !== event.pointerId) return;
     dragRef.current = null;
@@ -1620,19 +3461,42 @@ export default function Editor({
             next = moveTimelineClip(next, other.id, { startSec: target.startSec });
           }
         }
+        if (magneticOn) next = closeTimelineGaps(next);
         return next;
       });
       if (targetTrackId !== info.trackId) setNote(`Moved clip to ${targetName}.`);
+    } else if (info.mode === "slip") {
+      const deltaSource = round2(preview.inSec - info.origIn);
+      if (Math.abs(deltaSource) < 0.001) return;
+      commit((timeline) => slipTimelineClip(timeline, info.id, deltaSource, info.maxDuration));
+      setNote(
+        `Slip edit: footage moved ${deltaSource > 0 ? "forward" : "back"} ${Math.abs(deltaSource).toFixed(2)} s inside the clip.`
+      );
+    } else if (info.mode === "slide") {
+      if (preview.startSec === info.origStart) return;
+      commit((timeline) =>
+        slideTimelineClip(timeline, info.id, preview.startSec, { prevDuration: info.slidePrev?.duration })
+      );
+      setNote("Slide edit: the clip moved and the clips beside it changed length to stay joined.");
     } else {
       if (preview.inSec === info.origIn && preview.outSec === info.origOut) return;
+      const ripple = editTool === "ripple";
       commit((timeline) =>
-        trimTimelineClip(
-          timeline,
-          info.id,
-          { startSec: preview.startSec, inSec: preview.inSec, outSec: preview.outSec },
-          info.maxDuration
-        )
+        ripple
+          ? rippleTrimTimelineClip(
+              timeline,
+              info.id,
+              { startSec: preview.startSec, inSec: preview.inSec, outSec: preview.outSec },
+              info.maxDuration
+            )
+          : trimTimelineClip(
+              timeline,
+              info.id,
+              { startSec: preview.startSec, inSec: preview.inSec, outSec: preview.outSec },
+              info.maxDuration
+            )
       );
+      if (ripple) setNote("Ripple edit: trimmed the clip and moved the clips after it to close the gap.");
     }
   }
 
@@ -1764,16 +3628,33 @@ export default function Editor({
     );
   }
 
-  function splitClipAtPlayhead(clip: TimelineClip) {
+  function splitClipAt(clip: TimelineClip, atSec: number) {
     const track = project.timeline.tracks.find((entry) => entry.id === clip.trackId);
     if (track?.locked) return;
-    const local = timeRef.current - clip.startSec;
+    if (clip.repeat > 1) {
+      setNote("Set Loops back to 1 before you split this clip.");
+      return;
+    }
+    if (clip.reverse) {
+      setNote("Turn Reverse clip off before you split this clip.");
+      return;
+    }
+    if (clip.kind === "nest") {
+      setNote("A nested sequence plays as one clip and cannot be split here.");
+      return;
+    }
+    const local = atSec - clip.startSec;
     const length = timelineClipLength(clip);
     if (local <= 0.05 || local >= length - 0.05) {
       setNote("Move the playhead inside the clip to split it.");
       return;
     }
-    commit((timeline) => splitTimelineClip(timeline, clip.id, round2(timeRef.current)));
+    commit((timeline) => splitTimelineClip(timeline, clip.id, round2(atSec)));
+    setNote(`Split "${clip.name}" at ${formatTimecode(atSec)}.`);
+  }
+
+  function splitClipAtPlayhead(clip: TimelineClip) {
+    splitClipAt(clip, timeRef.current);
   }
 
   function splitSelected() {
@@ -1903,6 +3784,371 @@ export default function Editor({
     onUpdate((current) => ({ ...current, timeline: next }));
     if (added) selectOnly(added.id);
     setNote(`Pasted "${source.name}" at ${formatTimecode(atSec)}.`);
+  }
+
+  /** Turns the half-size proxy preview on or off. The choice is saved for next time. */
+  function toggleProxy() {
+    setProxyOn((value) => {
+      const next = !value;
+      try {
+        window.localStorage.setItem("clipwright-proxy-v1", next ? "1" : "0");
+      } catch {
+        // The browser may block local storage.
+      }
+      setNote(
+        next
+          ? "Proxy preview on. The preview draws at half size while you edit. Exports keep full size."
+          : "Proxy preview off. The preview draws at full editing size."
+      );
+      return next;
+    });
+  }
+
+  function changePlaybackRate(value: number) {
+    if (!Number.isFinite(value)) return;
+    setPlaybackRate(value);
+    engineRef.current?.setPlaybackRate(value);
+    setNote(`Preview speed set to ${value}×. Clip speed and exports do not change.`);
+  }
+
+  function changeAspect(value: string) {
+    const aspect = value as AspectId;
+    if (!ASPECTS.some((entry) => entry.id === aspect)) return;
+    onUpdate((current) => ({ ...current, aspect }));
+    setNote(`Aspect ratio set to ${aspect}.`);
+  }
+
+  function togglePreviewFullscreen() {
+    setPreviewFull((value) => {
+      const next = !value;
+      setNote(next ? "Fullscreen preview on. Press Esc or Close fullscreen preview to leave." : "Fullscreen preview off.");
+      return next;
+    });
+  }
+
+  function beginPanelResize(kind: "library" | "inspector" | "timeline", event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const startLibrary = libraryWidth;
+    const startInspector = inspectorWidth;
+    const startTimeline = timelineHeight;
+    function onMove(moveEvent: PointerEvent) {
+      if (kind === "library") {
+        setLibraryWidth(Math.round(Math.min(420, Math.max(230, startLibrary + (moveEvent.clientX - startX)))));
+      } else if (kind === "inspector") {
+        setInspectorWidth(Math.round(Math.min(520, Math.max(300, startInspector - (moveEvent.clientX - startX)))));
+      } else {
+        setTimelineHeight(Math.round(Math.min(900, Math.max(180, startTimeline + (moveEvent.clientY - startY)))));
+      }
+    }
+    function onUp() {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    }
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  }
+
+  function nudgePanel(kind: "library" | "inspector" | "timeline", event: ReactKeyboardEvent<HTMLDivElement>) {
+    const stepSize = event.shiftKey ? 30 : 10;
+    let handled = true;
+    if (kind === "library") {
+      if (event.key === "ArrowLeft") setLibraryWidth((value) => Math.max(230, value - stepSize));
+      else if (event.key === "ArrowRight") setLibraryWidth((value) => Math.min(420, value + stepSize));
+      else handled = false;
+    } else if (kind === "inspector") {
+      const delta = event.key === "ArrowLeft" ? 1 : event.key === "ArrowRight" ? -1 : 0;
+      if (delta === 0) handled = false;
+      else setInspectorWidth((value) => Math.min(520, Math.max(300, value + delta * stepSize)));
+    } else {
+      const delta = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+      if (delta === 0) handled = false;
+      else setTimelineHeight((value) => Math.min(900, Math.max(180, value + delta * stepSize)));
+    }
+    if (!handled) return;
+    event.preventDefault();
+  }
+
+  /** Links or unlinks the selected clips so they move together or on their own. */
+  function linkSelected(link: boolean) {
+    const ids = allSelectedIds;
+    if (link) {
+      if (ids.length < 2) {
+        setNote("Shift-click the clips to link, then press Link clips.");
+        return;
+      }
+      const before = project.timeline;
+      const next = linkTimelineClips(before, ids);
+      if (next === before) {
+        setNote("Those clips are already linked.");
+        return;
+      }
+      onUpdate((current) => ({ ...current, timeline: next }));
+      setNote(`Linked ${ids.length} clips. They move together until you unlink them.`);
+      return;
+    }
+    const anyLinked = ids.some((id) => project.timeline.clips.find((clip) => clip.id === id)?.groupId.startsWith("link-"));
+    if (!anyLinked) {
+      setNote("The selected clips are not linked.");
+      return;
+    }
+    const before = project.timeline;
+    const next = unlinkTimelineClips(before, ids);
+    if (next === before) return;
+    onUpdate((current) => ({ ...current, timeline: next }));
+    setNote("Unlinked the clips. They can move on their own now.");
+  }
+
+  /** Groups or ungroups the selected clips so they move together or on their own. */
+  function groupSelected(group: boolean) {
+    const ids = allSelectedIds;
+    if (group) {
+      if (ids.length < 2) {
+        setNote("Shift-click two or more clips to group them.");
+        return;
+      }
+      const before = project.timeline;
+      const next = groupTimelineClips(before, ids);
+      if (next === before) {
+        setNote("Those clips are already grouped.");
+        return;
+      }
+      onUpdate((current) => ({ ...current, timeline: next }));
+      setNote(`Grouped ${ids.length} clips. They move together until you ungroup them.`);
+      return;
+    }
+    const anyGrouped = ids.some((id) => project.timeline.clips.find((clip) => clip.id === id)?.groupId.startsWith("grp-"));
+    if (!anyGrouped) {
+      setNote("The selected clips are not in a group.");
+      return;
+    }
+    const before = project.timeline;
+    const next = ungroupTimelineClips(before, ids);
+    if (next === before) return;
+    onUpdate((current) => ({ ...current, timeline: next }));
+    setNote("Ungrouped the clips. They can move on their own now.");
+  }
+
+  /** Puts the selected clips into a nested sequence that takes their place as one clip. */
+  function nestSelected() {
+    const ids = allSelectedIds;
+    if (ids.length < 2) {
+      setNote("Shift-click two or more clips to nest them into a sequence.");
+      return;
+    }
+    const before = project.timeline;
+    const name = `Sequence ${before.clips.filter((clip) => clip.kind === "nest").length + 1}`;
+    const next = nestTimelineClips(before, ids, name);
+    if (next === before) {
+      setNote("The clips could not be nested. Select two or more clips on unlocked tracks.");
+      return;
+    }
+    const added = next.clips.find((clip) => clip.kind === "nest" && !before.clips.some((entry) => entry.id === clip.id));
+    onUpdate((current) => ({ ...current, timeline: next }));
+    selectOnly(added?.id ?? null);
+    setNote(`Nested ${ids.length} clips into "${added?.name ?? name}". It plays and exports as one clip.`);
+  }
+
+  /** Reverses the order of the selected clips on one track. */
+  function reverseSelectionOrder() {
+    const ids = allSelectedIds;
+    if (ids.length < 2) {
+      setNote("Shift-click two or more clips on one track, then reverse their order.");
+      return;
+    }
+    const before = project.timeline;
+    const next = reverseTimelineClipOrder(before, ids);
+    if (next === before) {
+      setNote("The clips could not be reversed. Select two or more clips on the same unlocked track.");
+      return;
+    }
+    onUpdate((current) => ({ ...current, timeline: next }));
+    setNote(`Reversed the order of ${ids.length} clips.`);
+  }
+
+  function toggleReverseSelected() {
+    if (!selected) return;
+    const nextValue = !selected.reverse;
+    commit((timeline) => setTimelineClipReverse(timeline, selected.id, nextValue));
+    setNote(
+      nextValue
+        ? "The clip plays backward. Its sound is muted while reversed. Exports play it the same way."
+        : "The clip plays forward again."
+    );
+  }
+
+  function toggleLoopSelected() {
+    if (!selected) return;
+    const nextValue = selected.repeat > 1 ? 1 : 2;
+    commit((timeline) => setTimelineClipRepeat(timeline, selected.id, nextValue));
+    setNote(nextValue > 1 ? "The clip repeats. Set Loops for more passes." : "The clip plays once again.");
+  }
+
+  function setLoopRepeats(value: number) {
+    if (!selected || !Number.isFinite(value)) return;
+    commit((timeline) => setTimelineClipRepeat(timeline, selected.id, value));
+  }
+
+  /** Changes the fit, alignment, anchor, crop shape or picture look of the selected video or image clip. */
+  function patchSelectedFrame(patch: Partial<TimelineFrame>) {
+    if (!selected) return;
+    commit((timeline) => setTimelineClipFrame(timeline, selected.id, patch));
+  }
+
+  function setSelectedFit(fit: TimelineFit) {
+    if (!selected) return;
+    commit((timeline) => setTimelineClipFrame(timeline, selected.id, { fit, width: 1, height: 1 }));
+    setNote(
+      fit === "fit"
+        ? "The picture fits inside the frame and keeps its shape."
+        : fit === "fill"
+          ? "The picture fills the frame and keeps its shape."
+          : "The picture stretches to fill the frame."
+    );
+  }
+
+  /** Sets a one-click speed: normal, half, quarter or double. */
+  function setSpeedPreset(value: number, label: string) {
+    if (!selected) return;
+    commit((timeline) => setTimelineClipSpeed(timeline, selected.id, value));
+    setNote(`${label}: speed set to ${Math.round(value * 100)}%.`);
+  }
+
+  function setSpeedPercent(percent: number) {
+    if (!selected || !Number.isFinite(percent) || percent <= 0) return;
+    commit((timeline) => setTimelineClipSpeed(timeline, selected.id, percent / 100));
+  }
+
+  function applySpeedRamp(rampId: string) {
+    if (!selected) return;
+    const ramp = SPEED_RAMPS.find((entry) => entry.id === rampId);
+    const before = project.timeline;
+    const next = applySpeedRampPreset(before, selected.id, rampId);
+    if (next === before) {
+      setNote("That speed ramp does not fit this clip.");
+      return;
+    }
+    onUpdate((current) => ({ ...current, timeline: next }));
+    setNote(`Speed ramp "${ramp?.label ?? "preset"}" added. Press Play to see the speed change through the clip.`);
+  }
+
+  function clearSpeedRampSelected() {
+    if (!selected) return;
+    commit((timeline) => clearSpeedRamp(timeline, selected.id));
+    setNote("Speed ramp removed. The clip plays at its steady speed again.");
+  }
+
+  function setHoldFrameSeconds(value: number) {
+    if (!selected || !Number.isFinite(value)) return;
+    commit((timeline) => setTimelineClipHold(timeline, selected.id, value));
+  }
+
+  function setSelectedDuration(value: number) {
+    if (!selected || !Number.isFinite(value) || value <= 0) return;
+    const before = project.timeline;
+    const next = setTimelineClipDuration(
+      before,
+      selected.id,
+      value,
+      selected.kind === "text" || selected.kind === "shape" ? undefined : selectedMax
+    );
+    if (next === before) return;
+    onUpdate((current) => ({ ...current, timeline: next }));
+    const updated = next.clips.find((clip) => clip.id === selected.id);
+    const reachable = updated ? timelineClipLength(updated) : 0;
+    if (updated && reachable + 0.06 < value) {
+      setNote(`This clip can last ${reachable.toFixed(1)} s at its current speed. Raise the speed to fit more in.`);
+    }
+  }
+
+  /** Swaps the media behind the selected clip. Its place, sound and effects stay the same. */
+  function replaceSelectedMedia(sourceId: string) {
+    if (!selected) return;
+    const item = catalog.find((entry) => entry.id === sourceId);
+    if (!item) return;
+    const before = project.timeline;
+    const next = replaceTimelineClipSource(before, selected.id, {
+      sourceId: item.id,
+      name: item.name,
+      duration: item.duration,
+    });
+    if (next === before) return;
+    onUpdate((current) => ({ ...current, timeline: next }));
+    setNote(`Replaced the clip with "${item.name}". Its place and effects stay the same.`);
+  }
+
+  /** Removes the selected ruler range from every unlocked track and closes the gap. */
+  function cutSelectedRange() {
+    if (!rangeSel) return;
+    const before = project.timeline;
+    const next = cutTimelineRanges(before, [rangeSel]);
+    if (next === before) {
+      setNote("The selected range could not be cut. The clips may be on locked tracks.");
+      return;
+    }
+    onUpdate((current) => ({ ...current, timeline: next }));
+    setNote(`Cut ${formatTimecode(rangeSel.endSec - rangeSel.startSec)} from the timeline and closed the gap.`);
+    setRangeSel(null);
+    selectOnly(null);
+  }
+
+  function rangeTimeAt(target: HTMLElement, clientX: number): number {
+    const rect = target.getBoundingClientRect();
+    return Math.max(0, Math.min(Math.max(duration, 0.1), (clientX - rect.left) / pxPerSec));
+  }
+
+  function startRangeSelect(event: ReactPointerEvent<HTMLDivElement>) {
+    const atSec = rangeTimeAt(event.currentTarget, event.clientX);
+    rangeAnchorRef.current = { pointerId: event.pointerId, atSec, x: event.clientX };
+    rangeDragRef.current = null;
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // The drag still works while the pointer stays on the ruler.
+    }
+  }
+
+  function moveRangeSelect(event: ReactPointerEvent<HTMLDivElement>) {
+    const anchor = rangeAnchorRef.current;
+    if (!anchor || anchor.pointerId !== event.pointerId) return;
+    if (Math.abs(event.clientX - anchor.x) < 4) return;
+    const atSec = rangeTimeAt(event.currentTarget, event.clientX);
+    const span = {
+      startSec: round2(Math.min(anchor.atSec, atSec)),
+      endSec: round2(Math.max(anchor.atSec, atSec)),
+    };
+    rangeDragRef.current = span;
+    setRangeDrag(span);
+  }
+
+  function endRangeSelect(event: ReactPointerEvent<HTMLDivElement>) {
+    const anchor = rangeAnchorRef.current;
+    if (!anchor || anchor.pointerId !== event.pointerId) return;
+    rangeAnchorRef.current = null;
+    const dragged = rangeDragRef.current;
+    rangeDragRef.current = null;
+    setRangeDrag(null);
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      // The pointer capture may already be gone.
+    }
+    if (dragged && dragged.endSec - dragged.startSec >= 0.1) {
+      setRangeSel(dragged);
+      setNote(`Selected ${formatTimecode(dragged.startSec)} to ${formatTimecode(dragged.endSec)}. Press Cut section to remove it.`);
+      return;
+    }
+    seekTo(rangeTimeAt(event.currentTarget, event.clientX));
+  }
+
+  function cancelRangeSelect() {
+    rangeAnchorRef.current = null;
+    rangeDragRef.current = null;
+    setRangeDrag(null);
   }
 
   /** Sets the zoom so all clips fit in the timeline view. */
@@ -2300,6 +4546,21 @@ export default function Editor({
     setCaptionNote(`Cut ${formatTimecode(startSec)} to ${formatTimecode(endSec)} from every track and closed the gap.`);
   }
 
+  /** Copies every caption and title line as plain text. */
+  async function copyTranscript() {
+    const text = transcriptText(projectRef.current.timeline);
+    if (!text) {
+      setNote("There is no transcript text to copy yet.");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setNote(`Copied ${text.split("\n").length} transcript ${text.includes("\n") ? "lines" : "line"} to the clipboard.`);
+    } catch {
+      setNote("This browser could not copy the transcript. Select the text in the box and copy it by hand.");
+    }
+  }
+
   async function saveCover() {
     if (duration <= 0) {
       setExportError("Add at least one clip to the timeline first.");
@@ -2586,8 +4847,62 @@ export default function Editor({
     ? project.timeline.tracks.find((entry) => entry.id === trackNoteEdit.id) ?? null
     : null;
 
+  /* Edit workspace geometry */
+  const editGrid = step === "edit" && !compactWorkspace;
+  const libraryVisible = editMode === "advanced" && !libraryCollapsed;
+  const libraryColumn = libraryVisible ? libraryWidth : 0;
+  const inspectorColumn = inspectorCollapsed ? 0 : inspectorWidth;
+
+  function toggleLibraryPanel() {
+    if (editMode === "simple") {
+      setEditMode("advanced");
+      setLibraryCollapsed(false);
+      return;
+    }
+    setLibraryCollapsed((value) => !value);
+  }
+
+  function changeEditMode(mode: StudioEditMode) {
+    setEditMode(mode);
+    setNote(
+      mode === "simple"
+        ? "Simple mode. The asset library and the advanced timeline tools are hidden."
+        : "Advanced mode. All editing tools are shown."
+    );
+  }
+
   return (
-    <div className="min-w-0 space-y-4">
+    <div
+      className={editGrid ? "grid min-w-0 items-start gap-3" : "min-w-0 space-y-4"}
+      style={editGrid ? { gridTemplateColumns: `${libraryColumn}px minmax(0, 1fr) ${inspectorColumn}px` } : undefined}
+    >
+      {step === "edit" && (
+        <div style={editGrid ? { gridColumn: "1 / -1" } : undefined} className="min-w-0">
+          <StudioTopBar
+            projectName={project.name}
+            saved={!libError}
+            storageWarning={Boolean(storageMessage)}
+            canUndo={canUndo}
+            canRedo={canRedo}
+            onUndo={onUndo}
+            onRedo={onRedo}
+            mode={editMode}
+            onMode={changeEditMode}
+            libraryVisible={libraryVisible}
+            onToggleLibrary={toggleLibraryPanel}
+            inspectorVisible={!inspectorCollapsed}
+            onToggleInspector={() => setInspectorCollapsed((value) => !value)}
+            timelineVisible={!timelineCollapsed}
+            onToggleTimeline={() => setTimelineCollapsed((value) => !value)}
+            canPreview={duration > 0}
+            playing={playing}
+            onPreview={togglePlay}
+            onExport={() => onStep("export")}
+            onShortcuts={() => setShortcutsOpen(true)}
+          />
+        </div>
+      )}
+      <div className="min-w-0 space-y-4" style={editGrid ? { gridColumn: "1 / -1" } : undefined}>
       <div className="flex flex-wrap items-end justify-between gap-2">
         <p className="max-w-2xl text-sm text-[#8fa7c7]">
           Add your media, edit on the timeline, then export. Drag clips to move them, or drag a clip edge to trim it.
@@ -2651,24 +4966,129 @@ export default function Editor({
         })}
       </div>
 
-      <div id="editor-step-panel" role="tabpanel" aria-labelledby={`editor-step-${step}`} className="min-w-0 space-y-4">
-        <section aria-label="Preview" className={`${panelClass} p-3 sm:p-4`}>
+      </div>
+
+      <div
+        id="editor-step-panel"
+        role="tabpanel"
+        aria-labelledby={`editor-step-${step}`}
+        className={editGrid ? "contents" : "min-w-0 space-y-4"}
+      >
+        {step === "edit" && libraryVisible && (
+          <aside
+            aria-label="Asset library"
+            style={editGrid ? { gridColumn: 1, gridRow: 3 } : undefined}
+            className={`${panelClass} relative min-w-0 self-start p-3 sm:p-4`}
+          >
+            <StudioLibrary
+              catalog={catalog}
+              textPresets={TEXT_PRESETS}
+              captions={libraryCaptions}
+              busy={busy}
+              onUpload={(files) => void handleFiles(files)}
+              onAddCatalog={(id) => {
+                const item = catalog.find((entry) => entry.id === id);
+                if (item) addCatalogItem(item);
+              }}
+              onAddTextPreset={(id) => addPresetText(id)}
+              onAddCaption={() => addCaptionClip()}
+              onAddSticker={(emoji) => addStickerClip(emoji)}
+              onApplyTransition={(id) => applyAssetToClip("transition", id)}
+              onApplyEffect={(id) => applyAssetToClip("effect", id)}
+              onApplyFx={(id) => applyAssetToClip("fx", id)}
+              onApplyLook={(id) => applyAssetToClip("look", id)}
+              onJumpCaption={(id) => {
+                const cue = captionList.find((entry) => entry.id === id);
+                if (!cue) return;
+                engineRef.current?.pause();
+                const caption = project.timeline.clips.find(
+                  (clip) => clip.kind === "text" && cue.startSec >= clip.startSec - 0.05 && cue.startSec < timelineClipEnd(clip)
+                );
+                if (caption) selectOnly(caption.id);
+                seekTo(cue.startSec);
+                setNote(`Jumped to the caption at ${formatTimecode(cue.startSec)}.`);
+              }}
+              onCollapse={() => setLibraryCollapsed(true)}
+            />
+            {editGrid && (
+            <div
+              role="separator"
+              aria-label="Resize asset library"
+              aria-orientation="vertical"
+              tabIndex={0}
+              title="Drag to resize the asset library. Double-click to reset."
+              onPointerDown={(event) => beginPanelResize("library", event)}
+              onDoubleClick={() => setLibraryWidth(330)}
+              onKeyDown={(event) => nudgePanel("library", event)}
+              className="absolute -right-2 top-0 z-20 h-full w-4 cursor-col-resize touch-none"
+            />
+            )}
+          </aside>
+        )}
+        <section
+          aria-label="Preview"
+          style={editGrid ? { gridColumn: 2, gridRow: 3 } : undefined}
+          className={`${panelClass} min-w-0 p-3 sm:p-4`}
+        >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-[#eaf2ff]">Preview</h2>
             <span className="text-[11px] text-[#8fa7c7]">
               {project.aspect} · {formatTimecode(duration)}
+              {proxyOn ? " · Proxy preview (half size)" : ""}
             </span>
           </div>
-          <div className="mt-3 flex items-center justify-center rounded-xl border border-[#1c3049] bg-[#050b15] p-2">
-            <div className="relative inline-block max-w-full">
+          <div
+            ref={previewBoxRef}
+            className={`flex items-center justify-center bg-[#050b15] ${
+              previewFull ? "fixed inset-0 z-40 h-screen w-screen p-4" : "mt-3 rounded-xl border border-[#1c3049] p-2"
+            }`}
+          >
+            {previewFull && (
+              <>
+                <span className="pointer-events-none absolute top-4 left-4 z-50 rounded-md border border-[#223650] bg-[#101D31] px-2.5 py-1.5 text-xs font-semibold text-[#E7EFFB]">
+                  Preview · {project.aspect}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPreviewFull(false)}
+                  aria-label="Close fullscreen preview"
+                  title="Leave fullscreen preview (Esc)"
+                  className="absolute top-4 right-4 z-50 inline-flex items-center gap-1.5 rounded-lg border border-[#223650] bg-[#15243A] px-2.5 py-1.5 text-xs font-medium text-[#E7EFFB] transition hover:border-[#308CF0] hover:bg-[#1B385A] motion-reduce:transition-none"
+                >
+                  Close fullscreen
+                </button>
+              </>
+            )}
+            <div className={`relative inline-block max-w-full ${previewFull ? "flex h-full max-h-full items-center justify-center" : ""}`}>
               <canvas
                 ref={canvasRef}
                 width={frame.width}
                 height={frame.height}
-                className="block h-auto max-h-[420px] w-auto max-w-full rounded-lg"
+                className={`block h-auto w-auto max-w-full rounded-lg ${
+                  previewFull ? "max-h-[96vh]" : step === "edit" ? "max-h-[min(58vh,560px)]" : step === "media" ? "max-h-[200px] sm:max-h-[260px]" : "max-h-[420px]"
+                }`}
                 role="img"
                 aria-label="Timeline preview"
               />
+              {!exporting && motionPathOn && selected && (() => {
+                const points = motionPathPoints(selected).map((point) => ({ x: 50 + point.x * 100, y: 50 + point.y * 100 }));
+                if (points.length === 0) return null;
+                const path = points.map((point, index) => `${index === 0 ? "M" : "L"}${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(" ");
+                return (
+                  <svg
+                    aria-label="Motion path overlay"
+                    viewBox="0 0 100 100"
+                    preserveAspectRatio="none"
+                    className="pointer-events-none absolute inset-0 h-full w-full overflow-hidden"
+                  >
+                    <path d={path} fill="none" stroke="#ffd166" strokeWidth="0.7" strokeDasharray="2 1.4" />
+                    {points.map((point, index) => (
+                      <circle key={index} cx={point.x} cy={point.y} r="1.1" fill={index === 0 ? "#5aa9ff" : "#ffd166"} stroke="#061326" strokeWidth="0.4" />
+                    ))}
+                  </svg>
+                );
+              })()}
+              {!exporting && <PreviewGuides safeZone={safeZoneOn} grid={gridGuidesOn} />}
               {handleClip && !exporting && (() => {
                 const box = previewBaseBox(handleClip, frame.width, frame.height);
                 const centerLeft = 50 + handleClip.transform.x * 100;
@@ -2771,13 +5191,73 @@ export default function Editor({
             step={0.05}
             value={Math.min(time, Math.max(duration, 0.1))}
             onChange={(event) => seekTo(Number(event.target.value))}
-            className="mt-2 w-full accent-[#5aa9ff]"
+            className="mt-2 w-full accent-[#308CF0]"
           />
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-[#1b2d47] bg-[#0c1a2e] p-2">
+            <span
+              className="rounded-md border border-[#223650] bg-[#0a1526] px-2 py-1 font-mono text-xs font-semibold text-[#E7EFFB] tabular-nums"
+              title="Playhead time and timeline length"
+            >
+              {formatTimecode(time)} / {formatTimecode(duration)}
+            </span>
+            <label className="flex items-center gap-1 text-[11px] text-[#93A9C5]">
+              <span>Speed</span>
+              <select
+                aria-label="Playback speed"
+                value={String(playbackRate)}
+                onChange={(event) => changePlaybackRate(Number(event.target.value))}
+                className="rounded-md border border-[#223650] bg-[#0a1526] px-1.5 py-1 text-[11px] text-[#E7EFFB]"
+              >
+                {[0.5, 0.75, 1, 1.5, 2].map((value) => (
+                  <option key={value} value={String(value)}>
+                    {value}×
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-center gap-1 text-[11px] text-[#93A9C5]">
+              <span>Resolution</span>
+              <select
+                aria-label="Preview resolution"
+                value={proxyOn ? "half" : "full"}
+                onChange={(event) => {
+                  if ((event.target.value === "half") !== proxyOn) toggleProxy();
+                }}
+                className="rounded-md border border-[#223650] bg-[#0a1526] px-1.5 py-1 text-[11px] text-[#E7EFFB]"
+              >
+                <option value="full">Full</option>
+                <option value="half">Half (proxy)</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-1 text-[11px] text-[#93A9C5]">
+              <span>Aspect</span>
+              <select
+                aria-label="Aspect ratio"
+                value={project.aspect}
+                onChange={(event) => changeAspect(event.target.value)}
+                className="rounded-md border border-[#223650] bg-[#0a1526] px-1.5 py-1 text-[11px] text-[#E7EFFB]"
+              >
+                {ASPECTS.map((entry) => (
+                  <option key={entry.id} value={entry.id}>
+                    {entry.id}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <GuideToggle label={previewFull ? "Exit fullscreen preview" : "Fullscreen preview"} pressed={previewFull} onClick={togglePreviewFullscreen}>
+              <Maximize className="h-3 w-3" aria-hidden="true" /> Fullscreen
+            </GuideToggle>
+            <GuideToggle label="Safe zone guides" pressed={safeZoneOn} onClick={() => setSafeZoneOn((value) => !value)}>
+              <Shield className="h-3 w-3" aria-hidden="true" /> Safe zones
+            </GuideToggle>
+            <GuideToggle label="Grid guides" pressed={gridGuidesOn} onClick={() => setGridGuidesOn((value) => !value)}>
+              <Grid3x3 className="h-3 w-3" aria-hidden="true" /> Grid
+            </GuideToggle>
+          </div>
         </section>
 
         {step === "media" && (
           <>
-            <div className="grid min-w-0 gap-4 lg:grid-cols-2">
           <section aria-label="Editor media library" className={`${panelClass} p-3 sm:p-4`}>
             <h2 className="text-sm font-semibold text-[#eaf2ff]">Media library</h2>
             <p className="mt-1 text-[11px] text-[#8fa7c7]">Videos, music, sound files and images for this project.</p>
@@ -2866,48 +5346,58 @@ export default function Editor({
             )}
           </section>
 
-          <section aria-label="Voiceover recorder" className={`${panelClass} p-3 sm:p-4`}>
-            <h2 className="text-sm font-semibold text-[#eaf2ff]">Voiceover</h2>
-            <p className="mt-1 text-[11px] text-[#8fa7c7]">
-              Record your voice while the timeline plays. The take goes on the first audio track at the playhead. Use
-              headphones so the speaker sound does not get into the microphone.
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              {recState === "recording" ? (
-                <button
-                  type="button"
-                  className={dangerBtn}
-                  onClick={stopVoiceover}
-                  aria-label="Stop voiceover recording"
-                >
-                  <Square className="h-3.5 w-3.5" aria-hidden="true" />
-                  Stop recording
-                </button>
+          <FoldPanel
+            label="Voiceover recorder"
+            title="Voiceover"
+            hint="Record your voice over the timeline"
+            forceOpen={recState !== "idle"}
+            action={
+              recState === "recording" ? (
+                <>
+                  <span className="hidden items-center gap-1.5 text-[11px] font-semibold text-[#ffb9b0] tabular-nums sm:inline-flex">
+                    <span className="h-2 w-2 rounded-full bg-[#ff6b6b]" aria-hidden="true" />
+                    {formatTimecode(recElapsed)}
+                  </span>
+                  <button
+                    type="button"
+                    className={dangerBtn}
+                    onClick={stopVoiceover}
+                    aria-label="Stop voiceover recording"
+                  >
+                    <Square className="h-3.5 w-3.5" aria-hidden="true" />
+                    Stop recording
+                  </button>
+                </>
               ) : (
                 <button
                   type="button"
-                  className={primaryBtn}
+                  className={`${primaryBtn} px-3 py-1.5 text-xs`}
                   onClick={() => void startVoiceover()}
                   disabled={recState !== "idle" || busy || exporting}
                   aria-label="Record voiceover"
                 >
-                  <Mic className="h-4 w-4" aria-hidden="true" />
+                  <Mic className="h-3.5 w-3.5" aria-hidden="true" />
                   {recState === "starting" ? "Starting…" : recState === "saving" ? "Saving…" : "Record voiceover"}
                 </button>
-              )}
-              {recState === "recording" && (
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#ffb9b0] tabular-nums">
-                  <span className="h-2 w-2 rounded-full bg-[#ff6b6b]" aria-hidden="true" />
-                  Recording {formatTimecode(recElapsed)}
-                </span>
-              )}
-            </div>
-            {recState === "recording" && (
+              )
+            }
+          >
+            <p className="text-[11px] text-[#8fa7c7]">
+              Record your voice while the timeline plays. The take goes on the first audio track at the playhead. Use
+              headphones so the speaker sound does not get into the microphone.
+            </p>
+            {recState === "recording" ? (
               <p className="mt-2 text-[11px] text-[#8fa7c7]">
                 Started at {formatTimecode(recStart)}.{" "}
                 {recEnd > 0
                   ? `The timeline stops at ${formatTimecode(recEnd)} and ends the take.`
                   : "Click Stop recording when you are done."}
+              </p>
+            ) : (
+              <p className="mt-2 text-[11px] text-[#6f88a8]">
+                {project.timeline.clips.length === 0
+                  ? "The timeline is empty. Add media first so the take has something to play under."
+                  : "The timeline plays from the playhead. Move the playhead first to pick where the take starts."}
               </p>
             )}
             {recError && (
@@ -2918,8 +5408,7 @@ export default function Editor({
                 {recError}
               </p>
             )}
-          </section>
-            </div>
+          </FoldPanel>
             <div className="rounded-xl border border-[#1c3049] bg-[#0c1729] px-3 py-2.5">
               <p className="text-xs text-[#c5d8f0]">
                 {project.timeline.clips.length === 0
@@ -3132,7 +5621,23 @@ export default function Editor({
         )}
 
         {step === "edit" && (
-          <div className="min-w-0 space-y-4">
+          <div
+            className={`relative min-w-0 space-y-4 ${inspectorCollapsed ? "hidden" : ""}`}
+            style={editGrid ? { gridColumn: 3, gridRow: 3 } : undefined}
+          >
+          {editGrid && (
+          <div
+            role="separator"
+            aria-label="Resize clip inspector"
+            aria-orientation="vertical"
+            tabIndex={0}
+            title="Drag to resize the inspector. Double-click to reset."
+            onPointerDown={(event) => beginPanelResize("inspector", event)}
+            onDoubleClick={() => setInspectorWidth(340)}
+            onKeyDown={(event) => nudgePanel("inspector", event)}
+            className="absolute -left-2 top-0 z-20 h-full w-4 cursor-col-resize touch-none"
+          />
+          )}
           <section aria-label="Clip inspector" className={`${panelClass} p-3 sm:p-4`}>
             <h2 className="text-sm font-semibold text-[#eaf2ff]">Inspector</h2>
             {!selected && !multiSelected && (
@@ -3147,6 +5652,36 @@ export default function Editor({
                   below.
                 </p>
                 <div className="flex flex-wrap gap-1.5">
+                  {!areClipsGrouped(selectedClips, "link-") && (
+                    <button type="button" className={secondaryBtn} onClick={() => linkSelected(true)} aria-label="Link selected clips">
+                      Link clips
+                    </button>
+                  )}
+                  {selectedClips.some((clip) => clip.groupId.startsWith("link-")) && (
+                    <button type="button" className={secondaryBtn} onClick={() => linkSelected(false)} aria-label="Unlink selected clips">
+                      Unlink clips
+                    </button>
+                  )}
+                  {!areClipsGrouped(selectedClips, "grp-") && (
+                    <button type="button" className={secondaryBtn} onClick={() => groupSelected(true)} aria-label="Group selected clips">
+                      Group clips
+                    </button>
+                  )}
+                  {selectedClips.some((clip) => clip.groupId.startsWith("grp-")) && (
+                    <button type="button" className={secondaryBtn} onClick={() => groupSelected(false)} aria-label="Ungroup selected clips">
+                      Ungroup clips
+                    </button>
+                  )}
+                  {selectedClips.length >= 2 && selectedClips.every((clip) => clip.kind !== "nest") && (
+                    <button type="button" className={secondaryBtn} onClick={nestSelected} aria-label="Nest selected clips">
+                      Nest clips
+                    </button>
+                  )}
+                  {selectedClips.length >= 2 && (
+                    <button type="button" className={secondaryBtn} onClick={reverseSelectionOrder} aria-label="Reverse clip order">
+                      Reverse order
+                    </button>
+                  )}
                   <ConfirmButton
                     label="Delete clips"
                     confirmLabel="Delete clips?"
@@ -3247,6 +5782,18 @@ export default function Editor({
                     >
                       <Unlink className="h-4 w-4" aria-hidden="true" />
                       Detach audio
+                    </button>
+                  )}
+                  {selected.groupId && (
+                    <button
+                      type="button"
+                      className={secondaryBtn}
+                      onClick={() => (selected.groupId.startsWith("link-") ? linkSelected(false) : groupSelected(false))}
+                      disabled={locked}
+                      aria-label={selected.groupId.startsWith("link-") ? "Unlink clips" : "Ungroup clips"}
+                    >
+                      <Unlink className="h-4 w-4" aria-hidden="true" />
+                      {selected.groupId.startsWith("link-") ? "Unlink clips" : "Ungroup clips"}
                     </button>
                   )}
                   <ConfirmButton
@@ -3540,53 +6087,238 @@ export default function Editor({
                     </select>
                   </label>
                   {(selected.kind === "video" || selected.kind === "image") && (
-                    <label className="block">
-                      <span className={labelClass}>Transition into this clip</span>
-                      <select
-                        aria-label="Clip transition"
-                        className={inputClass}
-                        value={selected.transition}
-                        disabled={locked}
-                        onChange={(event) => {
-                          const value = event.target.value;
-                          commit((timeline) => setTimelineClipTransition(timeline, selected.id, { type: value }));
-                        }}
-                      >
-                        {CLIP_TRANSITIONS.map((entry) => (
-                          <option key={entry.id} value={entry.id}>
-                            {entry.label}
-                          </option>
-                        ))}
-                      </select>
+                    <div className="rounded-lg border border-[#1c3049] bg-[#0b1829]/60 p-2.5 sm:col-span-2 lg:col-span-3">
+                      <p className={INSPECTOR_SUBHEAD}>Transition into this clip</p>
+                      <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        <label className="block">
+                          <span className={labelClass}>Transition</span>
+                          <select
+                            aria-label="Clip transition"
+                            className={inputClass}
+                            value={selected.transition}
+                            disabled={locked}
+                            onChange={(event) => {
+                              const value = event.target.value;
+                              commit((timeline) => setTimelineClipTransition(timeline, selected.id, { type: value }));
+                            }}
+                          >
+                            <option value="">None</option>
+                            {TRANSITION_GROUPS.map((group) => (
+                              <optgroup key={group.id} label={group.label}>
+                                {group.items.map((entry) => (
+                                  <option key={entry.id} value={entry.id}>
+                                    {entry.label}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            ))}
+                          </select>
+                        </label>
+                        {selected.transition && (
+                          <>
+                            <label className="block">
+                              <span className={labelClass}>
+                                Transition length: {Math.min(selectedLength, selected.transitionSec).toFixed(1)} s
+                              </span>
+                              <input
+                                type="range"
+                                aria-label="Transition length"
+                                min={MIN_TRANSITION_SECONDS}
+                                max={MAX_TRANSITION_SECONDS}
+                                step={0.1}
+                                value={Math.min(MAX_TRANSITION_SECONDS, Math.max(MIN_TRANSITION_SECONDS, selected.transitionSec))}
+                                disabled={locked}
+                                onChange={(event) => {
+                                  const value = Number(event.target.value);
+                                  commit((timeline) => setTimelineClipTransition(timeline, selected.id, { sec: value }));
+                                }}
+                                className="w-full accent-[#5aa9ff]"
+                              />
+                            </label>
+                            <label className="block">
+                              <span className={labelClass}>Direction</span>
+                              <select
+                                aria-label="Transition direction"
+                                className={inputClass}
+                                value={selected.transitionDirection}
+                                disabled={locked}
+                                onChange={(event) => {
+                                  const value = event.target.value;
+                                  commit((timeline) => setTimelineClipTransition(timeline, selected.id, { direction: value }));
+                                }}
+                              >
+                                {TRANSITION_DIRECTIONS.map((entry) => (
+                                  <option key={entry.id} value={entry.id}>
+                                    {entry.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label className="block">
+                              <span className={labelClass}>Easing</span>
+                              <select
+                                aria-label="Transition easing"
+                                className={inputClass}
+                                value={selected.transitionEase}
+                                disabled={locked}
+                                onChange={(event) => {
+                                  const value = event.target.value;
+                                  commit((timeline) => setTimelineClipTransition(timeline, selected.id, { ease: value }));
+                                }}
+                              >
+                                {TRANSITION_EASES.map((entry) => (
+                                  <option key={entry.id} value={entry.id}>
+                                    {entry.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label className="block">
+                              <span className={labelClass}>Speed: {selected.transitionSpeed.toFixed(2)}×</span>
+                              <input
+                                type="range"
+                                aria-label="Transition speed"
+                                min={0.25}
+                                max={4}
+                                step={0.05}
+                                value={selected.transitionSpeed}
+                                disabled={locked}
+                                onChange={(event) => {
+                                  const value = Number(event.target.value);
+                                  commit((timeline) => setTimelineClipTransition(timeline, selected.id, { speed: value }));
+                                }}
+                                className="w-full accent-[#5aa9ff]"
+                              />
+                            </label>
+                            <label className="block">
+                              <span className={labelClass}>Intensity: {Math.round(selected.transitionIntensity * 100)}%</span>
+                              <input
+                                type="range"
+                                aria-label="Transition intensity"
+                                min={0}
+                                max={1}
+                                step={0.05}
+                                value={selected.transitionIntensity}
+                                disabled={locked}
+                                onChange={(event) => {
+                                  const value = Number(event.target.value);
+                                  commit((timeline) => setTimelineClipTransition(timeline, selected.id, { intensity: value }));
+                                }}
+                                className="w-full accent-[#5aa9ff]"
+                              />
+                            </label>
+                            <label className="block">
+                              <span className={labelClass}>Start position: {Math.round(selected.transitionStart * 100)}%</span>
+                              <input
+                                type="range"
+                                aria-label="Transition start position"
+                                min={0}
+                                max={1}
+                                step={0.05}
+                                value={selected.transitionStart}
+                                disabled={locked}
+                                onChange={(event) => {
+                                  const value = Number(event.target.value);
+                                  commit((timeline) => setTimelineClipTransition(timeline, selected.id, { start: value }));
+                                }}
+                                className="w-full accent-[#5aa9ff]"
+                              />
+                            </label>
+                            <label className="block">
+                              <span className={labelClass}>End position: {Math.round(selected.transitionEnd * 100)}%</span>
+                              <input
+                                type="range"
+                                aria-label="Transition end position"
+                                min={0}
+                                max={1}
+                                step={0.05}
+                                value={selected.transitionEnd}
+                                disabled={locked}
+                                onChange={(event) => {
+                                  const value = Number(event.target.value);
+                                  commit((timeline) => setTimelineClipTransition(timeline, selected.id, { end: value }));
+                                }}
+                                className="w-full accent-[#5aa9ff]"
+                              />
+                            </label>
+                          </>
+                        )}
+                      </div>
                       {selected.transition && (
-                        <span className="mt-1 block text-[11px] text-[#6f88a8]">
-                          {transitionPrev
-                            ? `Blends with "${transitionPrev.name}" over the first ${Math.min(selectedLength, selected.transitionSec).toFixed(1)} s of this clip.`
-                            : "No clip touches the start of this clip on its track, so it enters on its own."}
-                        </span>
+                        <>
+                          <span className="mt-2 block text-[11px] text-[#6f88a8]">
+                            {transitionPrev
+                              ? `Blends with "${transitionPrev.name}" over the first ${Math.min(selectedLength, selected.transitionSec).toFixed(1)} s of this clip.`
+                              : "No clip touches the start of this clip on its track, so it enters on its own."}
+                          </span>
+                          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              className={ghostBtn}
+                              onClick={previewSelectedTransition}
+                              disabled={locked}
+                              aria-label="Preview transition"
+                            >
+                              Preview
+                            </button>
+                            <button
+                              type="button"
+                              className={ghostBtn}
+                              onClick={(event) => openTransitionMenu(event.currentTarget)}
+                              disabled={locked}
+                              aria-label="Replace transition"
+                            >
+                              Replace transition
+                            </button>
+                            <button
+                              type="button"
+                              className={ghostBtn}
+                              onClick={removeSelectedTransition}
+                              disabled={locked}
+                              aria-label="Remove transition"
+                            >
+                              Remove transition
+                            </button>
+                            <button
+                              type="button"
+                              className={ghostBtn}
+                              onClick={saveTransitionFavorite}
+                              disabled={locked}
+                              aria-label="Save as favorite"
+                            >
+                              Save as favorite
+                            </button>
+                            <button
+                              type="button"
+                              className={ghostBtn}
+                              onClick={applySelectedTransitionToAllCuts}
+                              disabled={locked}
+                              aria-label="Apply to all cuts"
+                            >
+                              Apply to all cuts
+                            </button>
+                          </div>
+                          {transitionFavorites.length > 0 && (
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                              <span className="text-[11px] text-[#8fa7c7]">Favorites:</span>
+                              {transitionFavorites.map((favorite) => (
+                                <button
+                                  key={favorite.name}
+                                  type="button"
+                                  className={ghostBtn}
+                                  onClick={() => applyTransitionFavorite(favorite)}
+                                  disabled={locked}
+                                  aria-label={`Apply favorite ${favorite.name}`}
+                                  title={`Apply ${favorite.name}`}
+                                >
+                                  {favorite.name}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </>
                       )}
-                    </label>
-                  )}
-                  {(selected.kind === "video" || selected.kind === "image") && selected.transition && (
-                    <label className="block">
-                      <span className={labelClass}>
-                        Transition length: {Math.min(selectedLength, selected.transitionSec).toFixed(1)} s
-                      </span>
-                      <input
-                        type="range"
-                        aria-label="Transition length"
-                        min={MIN_TRANSITION_SECONDS}
-                        max={MAX_TRANSITION_SECONDS}
-                        step={0.1}
-                        value={Math.min(MAX_TRANSITION_SECONDS, Math.max(MIN_TRANSITION_SECONDS, selected.transitionSec))}
-                        disabled={locked}
-                        onChange={(event) => {
-                          const value = Number(event.target.value);
-                          commit((timeline) => setTimelineClipTransition(timeline, selected.id, { sec: value }));
-                        }}
-                        className="w-full accent-[#5aa9ff]"
-                      />
-                    </label>
+                    </div>
                   )}
                   {selected.kind !== "text" && (
                     <>
@@ -3678,10 +6410,659 @@ export default function Editor({
                     </>
                   )}
                 </div>
+                {(selected.kind === "video" || selected.kind === "image") && (
+                  <div className="mt-4 border-t border-[#14263d] pt-3">
+                    <p className={INSPECTOR_SUBHEAD}>Position and transform</p>
+                    <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      <label className="block">
+                        <span className={labelClass}>Horizontal alignment</span>
+                        <select
+                          aria-label="Horizontal alignment"
+                          className={inputClass}
+                          value={selected.frame.alignX}
+                          disabled={locked}
+                          onChange={(event) =>
+                            patchSelectedFrame({ alignX: event.target.value as TimelineAlignX })
+                          }
+                        >
+                          <option value="left">Left</option>
+                          <option value="center">Center</option>
+                          <option value="right">Right</option>
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className={labelClass}>Vertical alignment</span>
+                        <select
+                          aria-label="Vertical alignment"
+                          className={inputClass}
+                          value={selected.frame.alignY}
+                          disabled={locked}
+                          onChange={(event) =>
+                            patchSelectedFrame({ alignY: event.target.value as TimelineAlignY })
+                          }
+                        >
+                          <option value="top">Top</option>
+                          <option value="middle">Middle</option>
+                          <option value="bottom">Bottom</option>
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className={labelClass}>Width: {Math.round(selected.frame.width * 100)}%</span>
+                        <input
+                          type="range"
+                          aria-label="Clip width"
+                          min={MIN_FRAME_SIZE}
+                          max={MAX_FRAME_SIZE}
+                          step={0.05}
+                          value={selected.frame.width}
+                          disabled={locked}
+                          onChange={(event) => patchSelectedFrame({ width: Number(event.target.value) })}
+                          className="w-full accent-[#5aa9ff]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className={labelClass}>Height: {Math.round(selected.frame.height * 100)}%</span>
+                        <input
+                          type="range"
+                          aria-label="Clip height"
+                          min={MIN_FRAME_SIZE}
+                          max={MAX_FRAME_SIZE}
+                          step={0.05}
+                          value={selected.frame.height}
+                          disabled={locked}
+                          onChange={(event) => patchSelectedFrame({ height: Number(event.target.value) })}
+                          className="w-full accent-[#5aa9ff]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className={labelClass}>Anchor X: {Math.round(selected.frame.anchorX * 100)}%</span>
+                        <input
+                          type="range"
+                          aria-label="Clip anchor X"
+                          min={0}
+                          max={1}
+                          step={0.05}
+                          value={selected.frame.anchorX}
+                          disabled={locked}
+                          onChange={(event) => patchSelectedFrame({ anchorX: Number(event.target.value) })}
+                          className="w-full accent-[#5aa9ff]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className={labelClass}>Anchor Y: {Math.round(selected.frame.anchorY * 100)}%</span>
+                        <input
+                          type="range"
+                          aria-label="Clip anchor Y"
+                          min={0}
+                          max={1}
+                          step={0.05}
+                          value={selected.frame.anchorY}
+                          disabled={locked}
+                          onChange={(event) => patchSelectedFrame({ anchorY: Number(event.target.value) })}
+                          className="w-full accent-[#5aa9ff]"
+                        />
+                      </label>
+                      <label className="block sm:col-span-2">
+                        <span className={labelClass}>Perspective: {selected.frame.perspective}</span>
+                        <input
+                          type="range"
+                          aria-label="Perspective"
+                          min={-MAX_PERSPECTIVE}
+                          max={MAX_PERSPECTIVE}
+                          step={1}
+                          value={selected.frame.perspective}
+                          disabled={locked}
+                          onChange={(event) => patchSelectedFrame({ perspective: Number(event.target.value) })}
+                          className="w-full accent-[#5aa9ff]"
+                        />
+                      </label>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] text-[#8fa7c7]">Fit:</span>
+                      <button
+                        type="button"
+                        className={ghostBtn}
+                        disabled={locked}
+                        aria-label="Fit to frame"
+                        aria-pressed={selected.frame.fit === "fit"}
+                        onClick={() => setSelectedFit("fit")}
+                      >
+                        Fit to frame
+                      </button>
+                      <button
+                        type="button"
+                        className={ghostBtn}
+                        disabled={locked}
+                        aria-label="Fill frame"
+                        aria-pressed={selected.frame.fit === "fill"}
+                        onClick={() => setSelectedFit("fill")}
+                      >
+                        Fill frame
+                      </button>
+                      <button
+                        type="button"
+                        className={ghostBtn}
+                        disabled={locked}
+                        aria-label="Stretch to frame"
+                        aria-pressed={selected.frame.fit === "stretch"}
+                        onClick={() => setSelectedFit("stretch")}
+                      >
+                        Stretch to frame
+                      </button>
+                      <span className="text-[11px] text-[#6f88a8]">
+                        {selected.frame.fit === "fit"
+                          ? "Shows the whole picture inside the frame."
+                          : selected.frame.fit === "fill"
+                            ? "Fills the frame and may cut the edges."
+                            : selected.frame.fit === "stretch"
+                              ? "Stretches the whole picture to the frame."
+                              : "Uses the default fit for this track."}
+                      </span>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-2">
+                      <label className="flex items-center gap-2 text-xs text-[#d5e3f7]">
+                        <input
+                          type="checkbox"
+                          aria-label="Mirror clip"
+                          checked={selected.mirror}
+                          disabled={locked}
+                          onChange={(event) => {
+                            const value = event.target.checked;
+                            commit((timeline) => setTimelineClipMirror(timeline, selected.id, value));
+                          }}
+                          className="h-4 w-4 accent-[#5aa9ff]"
+                        />
+                        Horizontal flip
+                      </label>
+                      <label className="flex items-center gap-2 text-xs text-[#d5e3f7]">
+                        <input
+                          type="checkbox"
+                          aria-label="Vertical flip"
+                          checked={selected.frame.flipY}
+                          disabled={locked}
+                          onChange={(event) => patchSelectedFrame({ flipY: event.target.checked })}
+                          className="h-4 w-4 accent-[#5aa9ff]"
+                        />
+                        Vertical flip
+                      </label>
+                      <label className="block">
+                        <span className={labelClass}>Aspect ratio crop</span>
+                        <select
+                          aria-label="Aspect ratio crop"
+                          className={`${inputClass} w-48`}
+                          value={selected.frame.aspect}
+                          disabled={locked}
+                          onChange={(event) => patchSelectedFrame({ aspect: event.target.value })}
+                        >
+                          {CROP_ASPECTS.map((entry) => (
+                            <option key={entry.id} value={entry.id}>
+                              {entry.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    <p className="mt-1 text-[11px] text-[#6f88a8]">
+                      Free crop: set the crop edges one by one in Looks. Aspect ratio crop cuts the picture to the
+                      chosen shape. Width and Height stretch the picture from its fit size.
+                    </p>
+                    <div className="mt-3">
+                      <p className={INSPECTOR_SUBHEAD}>Corner positioning</p>
+                      <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                        {([
+                          ["tlX", "Top left X"],
+                          ["tlY", "Top left Y"],
+                          ["trX", "Top right X"],
+                          ["trY", "Top right Y"],
+                          ["blX", "Bottom left X"],
+                          ["blY", "Bottom left Y"],
+                          ["brX", "Bottom right X"],
+                          ["brY", "Bottom right Y"],
+                        ] as const).map(([key, label]) => (
+                          <label key={key} className="flex items-center gap-2 text-[11px] text-[#8fa7c7]">
+                            <span className="w-24 shrink-0">{label}:</span>
+                            <input
+                              type="number"
+                              aria-label={`${label} corner`}
+                              className={`${inputClass} py-1 text-xs`}
+                              min={-50}
+                              max={50}
+                              step={1}
+                              value={Math.round(selected.frame.corners[key] * 100)}
+                              disabled={locked}
+                              onChange={(event) => {
+                                const value = Number(event.target.value);
+                                if (!Number.isFinite(value)) return;
+                                patchSelectedFrame({ corners: { ...selected.frame.corners, [key]: value / 100 } });
+                              }}
+                            />
+                            <span>%</span>
+                          </label>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        className={`${ghostBtn} mt-2`}
+                        disabled={locked}
+                        aria-label="Reset perspective and corners"
+                        onClick={() =>
+                          patchSelectedFrame({
+                            perspective: 0,
+                            corners: { tlX: 0, tlY: 0, trX: 0, trY: 0, brX: 0, brY: 0, blX: 0, blY: 0 },
+                          })
+                        }
+                      >
+                        Reset perspective and corners
+                      </button>
+                    </div>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      <label className="block">
+                        <span className={labelClass}>Border: {Math.round(selected.frame.borderWidth * 1000) / 10}%</span>
+                        <input
+                          type="range"
+                          aria-label="Border width"
+                          min={0}
+                          max={MAX_BORDER_WIDTH}
+                          step={0.005}
+                          value={selected.frame.borderWidth}
+                          disabled={locked}
+                          onChange={(event) => patchSelectedFrame({ borderWidth: Number(event.target.value) })}
+                          className="w-full accent-[#5aa9ff]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className={labelClass}>Border colour</span>
+                        <select
+                          aria-label="Border color"
+                          className={inputClass}
+                          value={selected.frame.borderColor}
+                          disabled={locked}
+                          onChange={(event) => patchSelectedFrame({ borderColor: event.target.value })}
+                        >
+                          {FRAME_COLORS.map((entry) => (
+                            <option key={entry.value} value={entry.value}>
+                              {entry.label}
+                            </option>
+                          ))}
+                          {!FRAME_COLORS.some((entry) => entry.value === selected.frame.borderColor) && (
+                            <option value={selected.frame.borderColor}>Custom</option>
+                          )}
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className={labelClass}>Rounded corners: {Math.round(selected.frame.cornerRadius * 100)}%</span>
+                        <input
+                          type="range"
+                          aria-label="Rounded corners"
+                          min={0}
+                          max={MAX_CORNER_RADIUS}
+                          step={0.01}
+                          value={selected.frame.cornerRadius}
+                          disabled={locked}
+                          onChange={(event) => patchSelectedFrame({ cornerRadius: Number(event.target.value) })}
+                          className="w-full accent-[#5aa9ff]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className={labelClass}>Reflection: {Math.round(selected.frame.reflection * 100)}%</span>
+                        <input
+                          type="range"
+                          aria-label="Reflection"
+                          min={0}
+                          max={1}
+                          step={0.05}
+                          value={selected.frame.reflection}
+                          disabled={locked}
+                          onChange={(event) => patchSelectedFrame({ reflection: Number(event.target.value) })}
+                          className="w-full accent-[#5aa9ff]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className={labelClass}>Motion blur: {Math.round(selected.frame.motionBlur * 100)}%</span>
+                        <input
+                          type="range"
+                          aria-label="Motion blur"
+                          min={0}
+                          max={1}
+                          step={0.05}
+                          value={selected.frame.motionBlur}
+                          disabled={locked}
+                          onChange={(event) => patchSelectedFrame({ motionBlur: Number(event.target.value) })}
+                          className="w-full accent-[#5aa9ff]"
+                        />
+                      </label>
+                      <label className="flex items-center gap-2 text-xs text-[#d5e3f7]">
+                        <input
+                          type="checkbox"
+                          aria-label="Shadow"
+                          checked={selected.frame.shadow}
+                          disabled={locked}
+                          onChange={(event) => patchSelectedFrame({ shadow: event.target.checked })}
+                          className="h-4 w-4 accent-[#5aa9ff]"
+                        />
+                        Drop shadow
+                      </label>
+                    </div>
+                    {selected.frame.shadow && (
+                      <div className="mt-2 grid gap-3 sm:grid-cols-3">
+                        <label className="block">
+                          <span className={labelClass}>Shadow blur: {Math.round(selected.frame.shadowBlur * 100)}%</span>
+                          <input
+                            type="range"
+                            aria-label="Shadow blur"
+                            min={0}
+                            max={MAX_SHADOW_BLUR}
+                            step={0.01}
+                            value={selected.frame.shadowBlur}
+                            disabled={locked}
+                            onChange={(event) => patchSelectedFrame({ shadowBlur: Number(event.target.value) })}
+                            className="w-full accent-[#5aa9ff]"
+                          />
+                        </label>
+                        <label className="block">
+                          <span className={labelClass}>
+                            Shadow offset Y: {Math.round(selected.frame.shadowOffsetY * 100)}%
+                          </span>
+                          <input
+                            type="range"
+                            aria-label="Shadow offset Y"
+                            min={-MAX_SHADOW_BLUR}
+                            max={MAX_SHADOW_BLUR}
+                            step={0.01}
+                            value={selected.frame.shadowOffsetY}
+                            disabled={locked}
+                            onChange={(event) => patchSelectedFrame({ shadowOffsetY: Number(event.target.value) })}
+                            className="w-full accent-[#5aa9ff]"
+                          />
+                        </label>
+                        <label className="block">
+                          <span className={labelClass}>Shadow opacity: {Math.round(selected.frame.shadowOpacity * 100)}%</span>
+                          <input
+                            type="range"
+                            aria-label="Shadow opacity"
+                            min={0}
+                            max={1}
+                            step={0.05}
+                            value={selected.frame.shadowOpacity}
+                            disabled={locked}
+                            onChange={(event) => patchSelectedFrame({ shadowOpacity: Number(event.target.value) })}
+                            className="w-full accent-[#5aa9ff]"
+                          />
+                        </label>
+                      </div>
+                    )}
+                    <p className="mt-1 text-[11px] text-[#6f88a8]">
+                      These controls change how this picture sits in the preview. Previews and exports use the same
+                      picture engine.
+                    </p>
+                  </div>
+                )}
+                {(selected.kind === "video" || selected.kind === "audio" || selected.kind === "image") && (
+                  <div className="mt-4 border-t border-[#14263d] pt-3">
+                    <p className={INSPECTOR_SUBHEAD}>Speed and playback</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {SPEED_PRESETS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          className={ghostBtn}
+                          disabled={locked}
+                          aria-label={preset.label}
+                          aria-pressed={Math.abs(selected.speed - preset.value) < 0.001}
+                          onClick={() => setSpeedPreset(preset.value, preset.label)}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                      <label className="flex items-center gap-2 text-xs text-[#d5e3f7]">
+                        <span className={labelClass}>Custom speed %</span>
+                        <input
+                          type="number"
+                          aria-label="Custom speed percent"
+                          className={`${inputClass} w-24 py-1 text-xs`}
+                          min={MIN_SPEED * 100}
+                          max={MAX_SPEED * 100}
+                          step={5}
+                          value={Math.round(selected.speed * 100)}
+                          disabled={locked}
+                          onChange={(event) => setSpeedPercent(Number(event.target.value))}
+                        />
+                      </label>
+                    </div>
+                    <p className="mt-1 text-[11px] text-[#6f88a8]">
+                      Half and Quarter make slow motion. Double makes fast motion. A speed over 100% plays faster and
+                      a speed under 100% plays slower. Use Length under Clip actions to change how long the clip lasts.
+                    </p>
+                    <div className="mt-3">
+                      <p className={INSPECTOR_SUBHEAD}>Speed ramp</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] text-[#8fa7c7]">Curve presets:</span>
+                        {SPEED_RAMPS.map((ramp) => (
+                          <button
+                            key={ramp.id}
+                            type="button"
+                            className={ghostBtn}
+                            disabled={locked}
+                            aria-label={`Apply ${ramp.label} speed ramp`}
+                            onClick={() => applySpeedRamp(ramp.id)}
+                          >
+                            {ramp.label}
+                          </button>
+                        ))}
+                        {hasSpeedRamp(selected) && (
+                          <button
+                            type="button"
+                            className={ghostBtn}
+                            disabled={locked}
+                            aria-label="Clear speed ramp"
+                            onClick={clearSpeedRampSelected}
+                          >
+                            Clear ramp
+                          </button>
+                        )}
+                      </div>
+                      <p className="mt-1 text-[11px] text-[#6f88a8]">
+                        A speed ramp changes speed through the clip. Pick a preset, or add Speed keyframes in Keyframes.
+                        The clip keeps its length and the ramp is scaled so its average speed matches the clip speed.
+                        {hasSpeedRamp(selected)
+                          ? ` Ramp on: ${keyframesFor(selected, "speed").length} speed keyframe(s).`
+                          : ""}
+                      </p>
+                    </div>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      {selected.kind === "video" && (
+                        <label className="block">
+                          <span className={labelClass}>Hold frame at end: {selected.holdSec.toFixed(1)} s</span>
+                          <input
+                            type="number"
+                            aria-label="Hold frame seconds"
+                            className={inputClass}
+                            min={0}
+                            max={MAX_HOLD_SECONDS}
+                            step={0.5}
+                            value={selected.holdSec}
+                            disabled={locked}
+                            onChange={(event) => setHoldFrameSeconds(Number(event.target.value))}
+                          />
+                        </label>
+                      )}
+                      {selected.kind === "video" && (
+                        <label className="block">
+                          <span className={labelClass}>Frame interpolation</span>
+                          <select
+                            aria-label="Frame interpolation"
+                            className={inputClass}
+                            value={selected.interpolation}
+                            disabled={locked}
+                            onChange={(event) => {
+                              const value = event.target.value;
+                              commit((timeline) =>
+                                setTimelineClipPlayback(timeline, selected.id, { interpolation: value })
+                              );
+                            }}
+                          >
+                            {INTERPOLATIONS.map((entry) => (
+                              <option key={entry.id} value={entry.id}>
+                                {entry.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                    </div>
+                    {selected.kind === "video" && selected.holdSec > 0 && (
+                      <p className="mt-1 text-[11px] text-[#6f88a8]">
+                        The picture stays on its last frame for {selected.holdSec.toFixed(1)} s after it plays. Its
+                        sound stops during the hold, and the hold adds to the clip length.
+                      </p>
+                    )}
+                    {selected.kind === "video" && selected.interpolation !== "" && (
+                      <p className="mt-1 text-[11px] text-[#6f88a8]">
+                        {selected.interpolation === "flow"
+                          ? "Optical flow keeps more of the frame before, so slow motion looks smoother."
+                          : "Frame blending mixes each slow frame with the one before it."}{" "}
+                        It only changes slow clips (under 100% speed).
+                      </p>
+                    )}
+                    {(selected.kind === "video" || selected.kind === "audio") && (
+                      <label className="mt-3 flex items-start gap-2 text-xs text-[#d5e3f7]">
+                        <input
+                          type="checkbox"
+                          aria-label="Maintain audio pitch"
+                          checked={selected.keepPitch}
+                          disabled={locked}
+                          onChange={(event) => {
+                            const value = event.target.checked;
+                            commit((timeline) =>
+                              setTimelineClipPlayback(timeline, selected.id, { keepPitch: value })
+                            );
+                          }}
+                          className="mt-0.5 h-4 w-4 accent-[#5aa9ff]"
+                        />
+                        <span>
+                          Maintain audio pitch at other speeds
+                          <span className="mt-1 block text-[11px] text-[#6f88a8]">
+                            On: the sound keeps its pitch. Off: pitch follows the speed, so it rises at fast speed and
+                            falls at slow speed.
+                          </span>
+                        </span>
+                      </label>
+                    )}
+                  </div>
+                )}
                 <p className="mt-3 text-[11px] text-[#6f88a8]">
                   Clip length: {formatTimecode(selectedLength)} · Source {formatTimecode(selected.inSec)} →{" "}
                   {formatTimecode(selected.outSec)}
                 </p>
+                <div className="mt-4 border-t border-[#14263d] pt-3">
+                  <p className={INSPECTOR_SUBHEAD}>Clip actions</p>
+                  <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {selected.kind !== "nest" && (
+                      <label className="block">
+                        <span className={labelClass}>Length (seconds)</span>
+                        <ClipDurationInput
+                          key={selected.id}
+                          seconds={selectedLength}
+                          disabled={locked}
+                          onApply={setSelectedDuration}
+                        />
+                      </label>
+                    )}
+                    {(selected.kind === "video" || selected.kind === "image" || selected.kind === "audio") && (
+                      <label className="block">
+                        <span className={labelClass}>Replace media</span>
+                        <select
+                          aria-label="Replace media file"
+                          className={inputClass}
+                          value=""
+                          disabled={locked || replaceChoices.length === 0}
+                          onChange={(event) => {
+                            const value = event.target.value;
+                            if (value) replaceSelectedMedia(value);
+                          }}
+                        >
+                          <option value="">
+                            {replaceChoices.length > 0 ? "Choose a file…" : "No other file in the library"}
+                          </option>
+                          {replaceChoices.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name} ({formatTimecode(item.duration)})
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    {selected.kind === "nest" && (
+                      <p className="text-[11px] text-[#8fa7c7] sm:col-span-2">
+                        Nested sequence with {selected.nest?.clips.length ?? 0} clips. It plays and exports as one clip.
+                      </p>
+                    )}
+                  </div>
+                  {(selected.kind === "video" || selected.kind === "audio") && (
+                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                      {selected.kind === "video" && (
+                        <label className="flex items-center gap-2 text-xs text-[#d5e3f7]">
+                          <input
+                            type="checkbox"
+                            aria-label="Reverse clip"
+                            checked={selected.reverse}
+                            disabled={locked}
+                            onChange={toggleReverseSelected}
+                            className="h-4 w-4 accent-[#5aa9ff]"
+                          />
+                          Reverse clip (plays backward, no sound)
+                        </label>
+                      )}
+                      <label className="flex items-center gap-2 text-xs text-[#d5e3f7]">
+                        <input
+                          type="checkbox"
+                          aria-label="Loop clip"
+                          checked={selected.repeat > 1}
+                          disabled={locked}
+                          onChange={toggleLoopSelected}
+                          className="h-4 w-4 accent-[#5aa9ff]"
+                        />
+                        Loop clip
+                      </label>
+                      {selected.repeat > 1 && (
+                        <label className="flex items-center gap-2 text-xs text-[#d5e3f7]">
+                          Loops:
+                          <input
+                            type="number"
+                            aria-label="Loop repeats"
+                            className={`${inputClass} w-20 py-1 text-xs`}
+                            min={2}
+                            max={MAX_REPEAT}
+                            step={1}
+                            value={selected.repeat}
+                            disabled={locked}
+                            onChange={(event) => {
+                              const value = Number(event.target.value);
+                              if (Number.isFinite(value) && value >= 1) setLoopRepeats(value);
+                            }}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  )}
+                  {selected.groupId && (
+                    <p className="mt-2 text-[11px] text-[#ffd98a]">
+                      {selected.groupId.startsWith("link-")
+                        ? `Linked to ${Math.max(0, clipsInGroup(project.timeline, selected).length - 1)} other clip(s). Linked clips move together.`
+                        : `In a group with ${Math.max(0, clipsInGroup(project.timeline, selected).length - 1)} other clip(s). Grouped clips move together.`}
+                    </p>
+                  )}
+                  {selected.reverse && selected.kind === "video" && (
+                    <p className="mt-1 text-[11px] text-[#6f88a8]">
+                      This video plays backward in the preview and in the export. Its sound is muted while reversed.
+                    </p>
+                  )}
+                  {selected.repeat > 1 && (
+                    <p className="mt-1 text-[11px] text-[#6f88a8]">
+                      The clip repeats {selected.repeat} times. Set Loops to 1 to turn looping off.
+                    </p>
+                  )}
+                </div>
                 </InspectorSection>
                 {(selected.kind === "video" || selected.kind === "image") && (
                   <InspectorSection title="Looks" hint="Colour, effects, framing and background">
@@ -3866,20 +7247,6 @@ export default function Editor({
                           Crop cuts the edges off this picture and stretches the rest to fit the frame.
                         </p>
                         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-                          <label className="flex items-center gap-2 text-xs text-[#d5e3f7]">
-                            <input
-                              type="checkbox"
-                              aria-label="Mirror clip"
-                              checked={selected.mirror}
-                              disabled={locked}
-                              onChange={(event) => {
-                                const value = event.target.checked;
-                                commit((timeline) => setTimelineClipMirror(timeline, selected.id, value));
-                              }}
-                              className="h-4 w-4 accent-[#5aa9ff]"
-                            />
-                            Flip left to right
-                          </label>
                           <label className="block">
                             <span className={labelClass}>Mask</span>
                             <select
@@ -4254,29 +7621,46 @@ export default function Editor({
                         className={inputClass}
                         value={kfProperty}
                         disabled={locked}
-                        onChange={(event) => setKfProperty(event.target.value as TimelineProperty)}
+                        onChange={(event) => {
+                          setKfProperty(event.target.value as TimelineProperty);
+                          setKfSelectedId(null);
+                        }}
                       >
-                        {PROPERTY_KEYS.filter((key) => key !== "volume" || selectedHasSound).map((key) => (
+                        {kfPropertyOptions.map((key) => (
                           <option key={key} value={key}>
                             {PROPERTY_RANGES[key].label}
                           </option>
                         ))}
                       </select>
                     </label>
-                    <label className="block">
-                      <span className={labelClass}>Value</span>
-                      <input
-                        type="number"
-                        aria-label="Keyframe value"
-                        className={inputClass}
-                        min={PROPERTY_RANGES[kfProperty].min}
-                        max={PROPERTY_RANGES[kfProperty].max}
-                        step={PROPERTY_RANGES[kfProperty].step}
-                        value={kfValue}
-                        disabled={locked}
-                        onChange={(event) => setKfValue(event.target.value)}
-                      />
-                    </label>
+                    {kfProperty === "textColor" ? (
+                      <label className="block">
+                        <span className={labelClass}>Color</span>
+                        <input
+                          type="color"
+                          aria-label="Keyframe color"
+                          className={`${inputClass} h-10 py-1`}
+                          value={/^#[0-9a-f]{6}$/i.test(kfColor) ? kfColor : "#ffffff"}
+                          disabled={locked}
+                          onChange={(event) => setKfColor(event.target.value)}
+                        />
+                      </label>
+                    ) : (
+                      <label className="block">
+                        <span className={labelClass}>Value</span>
+                        <input
+                          type="number"
+                          aria-label="Keyframe value"
+                          className={inputClass}
+                          min={PROPERTY_RANGES[kfProperty].min}
+                          max={PROPERTY_RANGES[kfProperty].max}
+                          step={PROPERTY_RANGES[kfProperty].step}
+                          value={kfValue}
+                          disabled={locked}
+                          onChange={(event) => setKfValue(event.target.value)}
+                        />
+                      </label>
+                    )}
                     <div className="flex items-end">
                       <button
                         type="button"
@@ -4291,6 +7675,148 @@ export default function Editor({
                       </button>
                     </div>
                   </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Keyframe controls">
+                    <button type="button" className={ghostBtn} disabled={locked} aria-label="Previous keyframe" onClick={() => jumpKeyframe(-1)}>
+                      Previous
+                    </button>
+                    <button type="button" className={ghostBtn} disabled={locked} aria-label="Next keyframe" onClick={() => jumpKeyframe(1)}>
+                      Next
+                    </button>
+                    <button type="button" className={ghostBtn} disabled={locked || !kfSelected} aria-label="Copy keyframe" onClick={copySelectedKeyframe}>
+                      Copy
+                    </button>
+                    <button type="button" className={ghostBtn} disabled={locked || !kfClipboardLabel} aria-label="Paste keyframe" onClick={pasteKeyframeAtPlayhead} title={kfClipboardLabel ? `Paste the copied ${kfClipboardLabel.toLowerCase()} keyframe at the playhead` : "Copy a keyframe first"}>
+                      Paste
+                    </button>
+                    <button type="button" className={ghostBtn} disabled={locked || !kfSelected} aria-label="Duplicate keyframe" onClick={duplicateSelectedKeyframe}>
+                      Duplicate
+                    </button>
+                    <button type="button" className={ghostBtn} disabled={locked || !kfSelected} aria-label="Remove keyframe" onClick={removeSelectedKeyframe}>
+                      Remove
+                    </button>
+                    <button
+                      type="button"
+                      className={`${ghostBtn} ${motionPathOn ? "border-[#5aa9ff] bg-[#12325a] text-[#eaf2ff]" : ""}`}
+                      aria-label="Motion path"
+                      aria-pressed={motionPathOn}
+                      title="Show the position path on the preview"
+                      onClick={() => setMotionPathOn((on) => !on)}
+                    >
+                      Motion path {motionPathOn ? "on" : "off"}
+                    </button>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Keyframe easing">
+                    <span className="text-[11px] text-[#8fa7c7]">Easing:</span>
+                    {([
+                      { id: "linear", label: "Linear interpolation" },
+                      { id: "easeIn", label: "Ease in" },
+                      { id: "easeOut", label: "Ease out" },
+                      { id: "easeInOut", label: "Ease in/out" },
+                      { id: "bezier", label: "Custom Bézier curves" },
+                    ] as { id: KeyframeEase; label: string }[]).map((entry) => {
+                      const activeEase = kfSelected?.ease === entry.id;
+                      return (
+                        <button
+                          key={entry.id}
+                          type="button"
+                          className={`${ghostBtn} ${activeEase ? "border-[#5aa9ff] bg-[#12325a] text-[#eaf2ff]" : ""}`}
+                          disabled={locked || !kfSelected}
+                          aria-label={entry.label}
+                          aria-pressed={activeEase}
+                          onClick={() => applyKeyframeEaseToSelected(entry.id)}
+                        >
+                          {entry.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {kfSelected ? (
+                    <div className="mt-2 grid gap-2 rounded-lg border border-[#234b80] bg-[#0a1a30] p-2 sm:grid-cols-4">
+                      <label className="block">
+                        <span className={labelClass}>Selected keyframe time</span>
+                        <input
+                          type="number"
+                          aria-label="Move keyframe time"
+                          className={inputClass}
+                          min={0}
+                          max={selected ? timelineClipLength(selected) : 0}
+                          step={0.05}
+                          value={kfSelected.atSec}
+                          disabled={locked}
+                          onChange={(event) => {
+                            const nextTime = Number(event.target.value);
+                            if (!Number.isFinite(nextTime) || !selected) return;
+                            commit((timeline) => updateKeyframe(timeline, selected.id, kfSelected.id, { atSec: nextTime }));
+                          }}
+                        />
+                      </label>
+                      {kfSelected.property === "textColor" ? (
+                        <label className="block">
+                          <span className={labelClass}>Color</span>
+                          <input
+                            type="color"
+                            aria-label="Selected keyframe color"
+                            className={`${inputClass} h-10 py-1`}
+                            value={/^#[0-9a-f]{6}$/i.test(kfSelected.color ?? "") ? (kfSelected.color as string) : "#ffffff"}
+                            disabled={locked}
+                            onChange={(event) => {
+                              const color = event.target.value;
+                              if (!selected) return;
+                              commit((timeline) => updateKeyframe(timeline, selected.id, kfSelected.id, { color }));
+                            }}
+                          />
+                        </label>
+                      ) : (
+                        <label className="block">
+                          <span className={labelClass}>Value</span>
+                          <input
+                            type="number"
+                            aria-label="Selected keyframe value"
+                            className={inputClass}
+                            min={PROPERTY_RANGES[kfSelected.property].min}
+                            max={PROPERTY_RANGES[kfSelected.property].max}
+                            step={PROPERTY_RANGES[kfSelected.property].step}
+                            value={kfSelected.value}
+                            disabled={locked}
+                            onChange={(event) => {
+                              const nextValue = Number(event.target.value);
+                              if (!Number.isFinite(nextValue) || !selected) return;
+                              commit((timeline) => updateKeyframe(timeline, selected.id, kfSelected.id, { value: nextValue }));
+                            }}
+                          />
+                        </label>
+                      )}
+                      {kfSelected.ease === "bezier" ? (
+                        <>
+                          {([
+                            { index: 0, label: "Bézier P1 X", min: 0, max: 1 },
+                            { index: 1, label: "Bézier P1 Y", min: -1, max: 2 },
+                            { index: 2, label: "Bézier P2 X", min: 0, max: 1 },
+                            { index: 3, label: "Bézier P2 Y", min: -1, max: 2 },
+                          ] as const).map((entry) => (
+                            <label key={entry.index} className="block">
+                              <span className={labelClass}>{entry.label}</span>
+                              <input
+                                type="number"
+                                aria-label={entry.label}
+                                className={inputClass}
+                                min={entry.min}
+                                max={entry.max}
+                                step={0.05}
+                                value={(kfSelected.bezier ?? DEFAULT_BEZIER)[entry.index]}
+                                disabled={locked}
+                                onChange={(event) => updateSelectedBezier(entry.index, event.target.value)}
+                              />
+                            </label>
+                          ))}
+                        </>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-[11px] text-[#6f88a8]">
+                      Select a keyframe in the list or the graph to copy, move, curve or remove it.
+                    </p>
+                  )}
                   {kfList.length === 0 ? (
                     <p className="mt-2 text-[11px] text-[#6f88a8]">
                       No {PROPERTY_RANGES[kfProperty].label.toLowerCase()} keyframes on this clip yet.
@@ -4300,12 +7826,29 @@ export default function Editor({
                       {kfList.map((frame) => (
                         <li
                           key={frame.id}
-                          className="flex flex-wrap items-center gap-2 rounded-lg border border-[#1c3049] bg-[#081221] px-2 py-1.5 text-[11px] text-[#c5d8f0]"
+                          className={`flex flex-wrap items-center gap-2 rounded-lg border px-2 py-1.5 text-[11px] text-[#c5d8f0] ${
+                            kfSelectedId === frame.id ? "border-[#5aa9ff] bg-[#0a1a30]" : "border-[#1c3049] bg-[#081221]"
+                          }`}
                         >
-                          <span className="tabular-nums">{formatTimecode(frame.atSec)}</span>
-                          <span className="tabular-nums font-semibold text-[#eaf2ff]">
-                            {Math.round(frame.value * 100) / 100}
-                          </span>
+                          <button
+                            type="button"
+                            className="rounded px-1 py-0.5 tabular-nums text-[#9db4d2] hover:bg-[#152a47]"
+                            aria-label={`Select keyframe at ${frame.atSec}`}
+                            aria-pressed={kfSelectedId === frame.id}
+                            onClick={() => setKfSelectedId(kfSelectedId === frame.id ? null : frame.id)}
+                          >
+                            {formatTimecode(frame.atSec)}
+                          </button>
+                          {frame.property === "textColor" ? (
+                            <span className="inline-flex items-center gap-1 tabular-nums font-semibold text-[#eaf2ff]">
+                              <span className="h-3 w-3 rounded-sm border border-[#1c3049]" style={{ background: frame.color || "#ffffff" }} />
+                              {frame.color ?? "#ffffff"}
+                            </span>
+                          ) : (
+                            <span className="tabular-nums font-semibold text-[#eaf2ff]">
+                              {Math.round(frame.value * 100) / 100}
+                            </span>
+                          )}
                           <select
                             aria-label={`Keyframe ease at ${frame.atSec}`}
                             className={`${inputClass} w-auto py-1 text-xs`}
@@ -4313,6 +7856,7 @@ export default function Editor({
                             disabled={locked}
                             onChange={(event) => {
                               const value = event.target.value;
+                              setKfSelectedId(frame.id);
                               commit((timeline) => setKeyframeEase(timeline, selected.id, frame.id, value));
                             }}
                           >
@@ -4327,7 +7871,10 @@ export default function Editor({
                             className={ghostBtn}
                             disabled={locked}
                             aria-label={`Remove keyframe at ${frame.atSec}`}
-                            onClick={() => commit((timeline) => removeKeyframe(timeline, selected.id, frame.id))}
+                            onClick={() => {
+                              if (kfSelectedId === frame.id) setKfSelectedId(null);
+                              commit((timeline) => removeKeyframe(timeline, selected.id, frame.id));
+                            }}
                           >
                             Remove
                           </button>
@@ -4335,98 +7882,28 @@ export default function Editor({
                       ))}
                     </ul>
                   )}
+                  <div className="mt-3">
+                    <span className={labelClass}>Graph editor</span>
+                    <KeyframeGraph
+                      frames={kfList}
+                      property={kfProperty}
+                      base={kfProperty === "textColor" ? selected?.textStyle.color ?? "#ffffff" : selected ? keyframeBaseValue(selected, kfProperty) : 0}
+                      length={selected ? timelineClipLength(selected) : 1}
+                      selectedId={kfSelectedId}
+                      disabled={locked}
+                      onSelect={setKfSelectedId}
+                      onMove={moveGraphKeyframe}
+                      onBezier={changeGraphBezier}
+                    />
+                  </div>
                   <p className="mt-1 text-[11px] text-[#6f88a8]">
                     Keyframe times are measured from the start of the clip. Set the value, put the playhead inside the
-                    clip, then add the keyframe. The ease shapes the move into each keyframe.
+                    clip, then add the keyframe. Drag a point in the graph to move it in time and value. The ease shapes
+                    the move into each keyframe. Turn on Motion path to see the position path on the preview.
                   </p>
                 </InspectorSection>
                 </div>
               </div>
-            )}
-          </section>
-
-          <section aria-label="Captions and transcript" className={`${panelClass} p-3 sm:p-4`}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-[#eaf2ff]">Captions and transcript</h2>
-              <span className="text-[11px] text-[#8fa7c7]">
-                {captionList.length} {captionList.length === 1 ? "text clip" : "text clips"}
-              </span>
-            </div>
-            <p className="mt-1 text-[11px] text-[#8fa7c7]">
-              Make timed captions from a voice or video clip. Each caption is a text clip on the Captions track, so you
-              can restyle it in the inspector.
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                className={secondaryBtn}
-                onClick={() => void makeCaptions()}
-                disabled={captionBusy || exporting || recState !== "idle"}
-                aria-label="Make captions from selected clip"
-              >
-                <Captions className="h-4 w-4" aria-hidden="true" />
-                {captionBusy ? "Making captions…" : "Make captions"}
-              </button>
-              {selected && (selected.kind === "audio" || selected.kind === "video") ? (
-                <span className="text-[11px] text-[#8fa7c7]">From &quot;{selected.name}&quot;</span>
-              ) : (
-                <span className="text-[11px] text-[#6f88a8]">Select a voice or video clip first.</span>
-              )}
-            </div>
-            {captionKeyReady === false && (
-              <p className="mt-2 text-[11px] text-[#6f88a8]">
-                Automatic captions need a speech-to-text key on this computer. Add CLIPWRIGHT_STT_KEY (or OPENAI_API_KEY)
-                to the server environment and restart the site. You can still add or import captions by hand.
-              </p>
-            )}
-            {captionError && (
-              <p role="alert" className="mt-2 rounded-lg border border-[#5a3243] bg-[#2a1a26] px-3 py-2 text-xs text-[#ffb9b0]">
-                {captionError}
-              </p>
-            )}
-            {captionNote && (
-              <p role="status" className="mt-2 rounded-lg border border-[#234b80] bg-[#0d2240] px-3 py-2 text-xs text-[#a9d1ff]">
-                {captionNote}
-              </p>
-            )}
-            {captionList.length > 0 && (
-              <ul className="mt-3 max-h-[260px] space-y-1.5 overflow-y-auto pr-1">
-                {captionList.map((entry, index) => (
-                  <li
-                    key={entry.id}
-                    className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#1c3049] bg-[#0a1526] px-2 py-1.5"
-                  >
-                    <span className="shrink-0 text-[10px] tabular-nums text-[#6f88a8]">
-                      {formatTimecode(entry.startSec)}
-                    </span>
-                    <input
-                      type="text"
-                      aria-label={`Caption ${index + 1} text`}
-                      className={`${inputClass} min-w-[140px] flex-1 py-1 text-xs`}
-                      value={entry.text}
-                      onChange={(event) => updateCaptionText(entry.id, event.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className={ghostBtn}
-                      onClick={() => cutCaptionRange(entry.id)}
-                      aria-label={`Cut out caption ${index + 1}`}
-                      title="Remove this time from every track and close the gap"
-                    >
-                      Cut out
-                    </button>
-                    <button
-                      type="button"
-                      className={ghostBtn}
-                      onClick={() => deleteCaptionClip(entry.id)}
-                      aria-label={`Delete caption ${index + 1}`}
-                      title="Remove this caption only"
-                    >
-                      Delete
-                    </button>
-                  </li>
-                ))}
-              </ul>
             )}
           </section>
           </div>
@@ -4434,7 +7911,28 @@ export default function Editor({
       </div>
 
       {step === "edit" && (
-        <section aria-label="Timeline" className={`${panelClass} min-w-0 p-3 sm:p-4`}>
+        <>
+        {editGrid && !timelineCollapsed && (
+          <div
+            role="separator"
+            aria-label="Resize timeline height"
+            aria-orientation="horizontal"
+            tabIndex={0}
+            title="Drag to change the timeline height. Double-click to reset."
+            onPointerDown={(event) => beginPanelResize("timeline", event)}
+            onDoubleClick={() => setTimelineHeight(420)}
+            onKeyDown={(event) => nudgePanel("timeline", event)}
+            style={{ gridColumn: "1 / -1", gridRow: 4 }}
+            className="group relative z-10 -my-3 flex h-6 cursor-row-resize touch-none items-center justify-center"
+          >
+            <span className="h-1 w-16 rounded-full bg-[#223650] transition group-hover:bg-[#308CF0] motion-reduce:transition-none" aria-hidden="true" />
+          </div>
+        )}
+        <section
+          aria-label="Timeline"
+          style={editGrid ? { gridColumn: "1 / -1", gridRow: 5 } : undefined}
+          className={`${panelClass} min-w-0 p-3 sm:p-4 ${timelineCollapsed ? "hidden" : ""}`}
+        >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-[#eaf2ff]">Timeline</h2>
@@ -4447,7 +7945,7 @@ export default function Editor({
               <Type className="h-4 w-4" aria-hidden="true" />
               Add text
             </button>
-            <button type="button" className={ghostBtn} onClick={addStickerClip} aria-label="Add sticker clip">
+            <button type="button" className={ghostBtn} onClick={() => addStickerClip()} aria-label="Add sticker clip">
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Add sticker
             </button>
@@ -4507,11 +8005,268 @@ export default function Editor({
                 <Magnet className="h-4 w-4" aria-hidden="true" />
               </button>
             </span>
+            <button
+              type="button"
+              className={ghostBtn}
+              onClick={toggleProxy}
+              aria-label="Proxy preview"
+              aria-pressed={proxyOn}
+              title="Proxy preview draws the preview at half size while you edit. Exports keep full size."
+              style={proxyOn ? { background: "#15365f", color: "#b9dcff" } : undefined}
+            >
+              Proxy
+            </button>
+          </div>
+        </div>
+        <div
+          className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg border border-[#1c3049] bg-[#0d1b30] p-2"
+          role="group"
+          aria-label="Timeline navigation"
+        >
+          <div className="flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={() => {
+                engineRef.current?.pause();
+                seekTo(0);
+              }}
+              aria-label="Jump to beginning"
+              title="Jump to the beginning of the timeline"
+            >
+              <SkipBack className="h-3.5 w-3.5" aria-hidden="true" />
+              Start
+            </button>
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={() => jumpToClip(-1)}
+              aria-label="Previous clip"
+              title="Jump to the start of the previous clip"
+            >
+              Prev clip
+            </button>
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={() => stepFrame(-1)}
+              aria-label="Previous frame"
+              title="Step back one frame"
+            >
+              Prev frame
+            </button>
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={() => stepFrame(1)}
+              aria-label="Next frame"
+              title="Step forward one frame"
+            >
+              Next frame
+            </button>
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={() => jumpToClip(1)}
+              aria-label="Next clip"
+              title="Jump to the start of the next clip"
+            >
+              Next clip
+            </button>
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={() => {
+                engineRef.current?.pause();
+                seekTo(duration);
+              }}
+              aria-label="Jump to end"
+              title="Jump to the end of the timeline"
+            >
+              End
+            </button>
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={stopPlayback}
+              aria-label="Stop timeline"
+              title="Stop playback and go back to the start of the playback range"
+            >
+              <Square className="h-3.5 w-3.5" aria-hidden="true" />
+              Stop
+            </button>
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={() => setLoopOn((value) => !value)}
+              aria-pressed={loopOn}
+              aria-label="Loop playback"
+              title={loopOn ? "Loop playback is on. Play starts again at the end of the range." : "Loop playback is off"}
+              style={loopOn ? NAV_ON : undefined}
+            >
+              Loop
+            </button>
+          </div>
+          <span aria-hidden="true" className="h-5 w-px bg-[#223650]" />
+          <div className="flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={setInPointAtPlayhead}
+              aria-label="Set in point"
+              title="Set the start of the playback range at the playhead"
+            >
+              Set in point
+            </button>
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={setOutPointAtPlayhead}
+              aria-label="Set out point"
+              title="Set the end of the playback range at the playhead"
+            >
+              Set out point
+            </button>
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={setRangeFromSelection}
+              disabled={!rangeSel}
+              aria-label="Set playback range"
+              title="Use the section you dragged on the ruler as the playback range"
+            >
+              Set playback range
+            </button>
+            {hasPlayRange && (
+              <button
+                type="button"
+                className={NAV_BTN}
+                onClick={clearPlayRange}
+                aria-label="Clear playback range"
+                title="Play the whole timeline again"
+              >
+                Clear range
+              </button>
+            )}
+            {hasPlayRange && (
+              <span className="text-[10px] text-[#ffd166]" aria-label="Playback range display">
+                Range {formatTimecode(rangeStart)} → {formatTimecode(rangeEnd)}
+              </span>
+            )}
+          </div>
+          <span aria-hidden="true" className="h-5 w-px bg-[#223650]" />
+          <div className="flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={zoomToSelection}
+              aria-label="Zoom to selection"
+              title="Zoom to the selected clips or the selected section"
+            >
+              <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
+              Zoom to selection
+            </button>
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={() => scrollTimelineBy(-260)}
+              aria-label="Scroll timeline left"
+              title="Scroll the timeline left"
+            >
+              Scroll left
+            </button>
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={() => scrollTimelineBy(260)}
+              aria-label="Scroll timeline right"
+              title="Scroll the timeline right"
+            >
+              Scroll right
+            </button>
+            <label className="flex items-center gap-1 text-[11px] text-[#8fa7c7]">
+              Playback quality
+              <select
+                aria-label="Playback quality"
+                className={`${inputClass} w-auto py-1 text-xs`}
+                value={proxyOn ? "draft" : "full"}
+                onChange={(event) => setProxyOn(event.target.value === "draft")}
+              >
+                <option value="full">Full</option>
+                <option value="draft">Draft (half size)</option>
+              </select>
+            </label>
+          </div>
+          <span aria-hidden="true" className="h-5 w-px bg-[#223650]" />
+          <div className="flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={() => setSnapPlayhead((value) => !value)}
+              aria-pressed={snapPlayhead}
+              aria-label="Snap to playhead"
+              title="Clips snap to the playhead"
+              style={snapPlayhead ? NAV_ON : undefined}
+            >
+              Snap playhead
+            </button>
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={() => setSnapEdges((value) => !value)}
+              aria-pressed={snapEdges}
+              aria-label="Snap to clip edges"
+              title="Clips snap to the edges of other clips"
+              style={snapEdges ? NAV_ON : undefined}
+            >
+              Snap clip edges
+            </button>
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={() => setSnapMarkers((value) => !value)}
+              aria-pressed={snapMarkers}
+              aria-label="Snap to markers"
+              title="Clips snap to markers"
+              style={snapMarkers ? NAV_ON : undefined}
+            >
+              Snap markers
+            </button>
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={toggleMagnetic}
+              aria-pressed={magneticOn}
+              aria-label="Magnetic timeline"
+              title="Clips pull together after a move"
+              style={magneticOn ? NAV_ON : undefined}
+            >
+              Magnetic
+            </button>
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={() => setGridOn((value) => !value)}
+              aria-pressed={gridOn}
+              aria-label="Timeline grid"
+              title="Show or hide the timeline grid lines"
+              style={gridOn ? NAV_ON : undefined}
+            >
+              Grid
+            </button>
+          </div>
+          <div className="ml-auto flex flex-wrap items-center gap-2 text-[11px] text-[#c5d8f0] tabular-nums">
+            <span aria-label="Timecode display">
+              {formatTimecode(time)} / {formatTimecode(duration)}
+            </span>
+            <span aria-label="Frame counter" className="text-[#8fa7c7]">
+              Frame {Math.round(time * 30)} of {Math.round(duration * 30)}
+            </span>
           </div>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] text-[#8fa7c7]">Add track:</span>
-          {(["video", "overlay", "audio"] as TrackKind[]).map((kind) => (
+          {TRACK_KINDS.map((kind) => (
             <button
               key={kind}
               type="button"
@@ -4543,6 +8298,15 @@ export default function Editor({
                 </button>
                 <button
                   type="button"
+                  className="cursor-pointer text-[#d9c79f] hover:text-[#ffffff]"
+                  onClick={(event) => openMarkerEdit(marker, event.currentTarget)}
+                  aria-label={`Rename ${marker.label}`}
+                  title="Rename marker"
+                >
+                  <Pencil className="h-3 w-3" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
                   className="cursor-pointer text-[#b9a57e] hover:text-[#ffb9b0]"
                   onClick={() => commit((timeline) => removeMarker(timeline, marker.id))}
                   aria-label={`Remove ${marker.label}`}
@@ -4552,6 +8316,34 @@ export default function Editor({
                 </button>
               </span>
             ))}
+          </div>
+        )}
+        {rangeSel && (
+          <div
+            className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg border border-[#4a4468] bg-[#1c1f3d] px-2 py-1.5 text-[11px] text-[#f0d9a8]"
+            role="group"
+            aria-label="Selected timeline range"
+          >
+            <span>
+              Selected section: {formatTimecode(rangeSel.startSec)} → {formatTimecode(rangeSel.endSec)}
+            </span>
+            <button
+              type="button"
+              className={ghostBtn}
+              onClick={cutSelectedRange}
+              aria-label="Cut selected section"
+              title="Remove this time from every unlocked track and close the gap"
+            >
+              Cut section
+            </button>
+            <button
+              type="button"
+              className={ghostBtn}
+              onClick={() => setRangeSel(null)}
+              aria-label="Clear selected range"
+            >
+              Clear
+            </button>
           </div>
         )}
         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -4577,8 +8369,80 @@ export default function Editor({
           <span className="text-[11px] text-[#6f88a8]">{templateHint}</span>
         </div>
 
-        <div ref={timelineScrollRef} className="mt-3 overflow-x-auto rounded-xl border border-[#1c3049] bg-[#0b1829]">
+        <div
+          ref={timelineScrollRef}
+          onPointerDownCapture={timelinePointerDownCapture}
+          onPointerMove={timelineHandMove}
+          onPointerUp={timelineHandEnd}
+          onPointerCancel={timelineHandEnd}
+          style={{ maxHeight: timelineHeight }}
+          className={`mt-3 overflow-x-auto overflow-y-auto rounded-xl border border-[#1c3049] bg-[#0b1829] ${
+            editTool === "hand" ? "cursor-grab" : ""
+          }`}
+        >
           <div style={{ width: TRACK_HEADER_WIDTH + laneWidth }}>
+            <div className={`border-b border-[#16263d] bg-[#0d1b30] px-2 py-1.5 ${editMode === "simple" ? "hidden" : ""}`}>
+              <div
+                role="toolbar"
+                aria-label="Editing tools"
+                data-timeline-edit-tools=""
+                className="sticky left-0 z-30 inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-[#223650] bg-[#0b1829] p-0.5"
+              >
+                {EDIT_TOOLS.map((tool) => (
+                  <button
+                    key={tool.id}
+                    type="button"
+                    className={TOOL_BTN}
+                    onClick={() => chooseEditTool(tool)}
+                    aria-label={tool.label}
+                    aria-pressed={editTool === tool.id}
+                    title={`${tool.label}: ${tool.hint}`}
+                    style={editTool === tool.id ? NAV_ON : undefined}
+                  >
+                    {tool.icon}
+                  </button>
+                ))}
+                <span className="mx-0.5 h-5 w-px bg-[#223650]" aria-hidden="true" />
+                <button
+                  type="button"
+                  className={TOOL_BTN}
+                  onClick={() => {
+                    setMultiSelectOn((value) => !value);
+                    setNote(
+                      multiSelectOn
+                        ? "Multi-select off. A click selects one clip again."
+                        : "Multi-select on. Click clips to add them to the selection."
+                    );
+                  }}
+                  aria-label="Multi-select"
+                  aria-pressed={multiSelectOn}
+                  title="Multi-select: select more than one clip without holding Shift"
+                  style={multiSelectOn ? NAV_ON : undefined}
+                >
+                  <SquareDashed className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className={TOOL_BTN}
+                  onClick={() => groupSelected(true)}
+                  aria-label="Group tool"
+                  title="Group tool: group the selected clips so they move together"
+                >
+                  <Group className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className={TOOL_BTN}
+                  onClick={toggleMagnetic}
+                  aria-label="Snap tool"
+                  aria-pressed={magneticOn}
+                  title="Snap tool: toggle magnetic alignment. Clips pull together after a move."
+                  style={magneticOn ? NAV_ON : undefined}
+                >
+                  <Magnet className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
             <div className="border-b border-[#16263d] bg-[#0d1b30] px-2 py-1.5">
               <div
                 role="toolbar"
@@ -4698,10 +8562,10 @@ export default function Editor({
                 className="relative h-7 flex-none cursor-pointer border-b border-[#16263d] bg-[#0b1829]"
                 style={{ width: laneWidth }}
                 aria-hidden="true"
-                onPointerDown={(event) => {
-                  const rect = event.currentTarget.getBoundingClientRect();
-                  seekTo((event.clientX - rect.left) / pxPerSec);
-                }}
+                onPointerDown={rulerPointerDown}
+                onPointerMove={moveRangeSelect}
+                onPointerUp={endRangeSelect}
+                onPointerCancel={cancelRangeSelect}
               >
                 {ticks.map((tick) => (
                   <span
@@ -4712,6 +8576,28 @@ export default function Editor({
                     {rulerLabel(tick, tickStep)}
                   </span>
                 ))}
+                {inPoint !== null && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-0 bottom-0 z-10 border-l-2 border-[#7dffb0]"
+                    style={{ left: inPoint * pxPerSec }}
+                  >
+                    <span className="absolute top-0 left-0 bg-[#7dffb0] px-0.5 text-[8px] leading-3 font-semibold text-[#061326]">
+                      IN
+                    </span>
+                  </span>
+                )}
+                {outPoint !== null && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-0 bottom-0 z-10 border-l-2 border-[#ff9f7a]"
+                    style={{ left: outPoint * pxPerSec }}
+                  >
+                    <span className="absolute top-0 left-0 bg-[#ff9f7a] px-0.5 text-[8px] leading-3 font-semibold text-[#061326]">
+                      OUT
+                    </span>
+                  </span>
+                )}
                 {project.timeline.markers.map((marker) => (
                   <span
                     key={marker.id}
@@ -4722,6 +8608,16 @@ export default function Editor({
                     <span className="absolute top-0.5 left-0 h-2 w-2 -translate-x-1/2 rotate-45 bg-[#ffd166]" />
                   </span>
                 ))}
+                {rangeShow && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-0 bottom-0 z-10 border-x border-[#ffd166] bg-[#ffd166]/25"
+                    style={{
+                      left: rangeShow.startSec * pxPerSec,
+                      width: Math.max(1, (rangeShow.endSec - rangeShow.startSec) * pxPerSec),
+                    }}
+                  />
+                )}
                 <span
                   className="pointer-events-none absolute top-0 bottom-0 z-30 w-0.5 bg-[#5aa9ff]"
                   style={{ left: playheadPx }}
@@ -4732,6 +8628,7 @@ export default function Editor({
             {project.timeline.tracks.map((track, trackIndex) => {
               const trackClips = project.timeline.clips.filter((clip) => clip.trackId === track.id);
               const trackColors = TRACK_COLORS[track.kind] ?? TRACK_COLORS.video;
+              const customColor = /^#[0-9a-f]{3,8}$/i.test(track.color) ? track.color : "";
               const isDropTarget = Boolean(
                 drag?.some(
                   (entry) =>
@@ -4745,8 +8642,8 @@ export default function Editor({
                     className="sticky left-0 z-20 shrink-0 border-r border-[#16263d] px-2 py-1.5"
                     style={{
                       width: TRACK_HEADER_WIDTH,
-                      background: trackColors.bg,
-                      borderLeft: `4px solid ${trackColors.border}`,
+                      background: customColor ? `${customColor}33` : trackColors.bg,
+                      borderLeft: `4px solid ${customColor || trackColors.border}`,
                     }}
                     data-track-kind={track.kind}
                   >
@@ -4848,7 +8745,7 @@ export default function Editor({
                           <LockOpen className="h-3.5 w-3.5" aria-hidden="true" />
                         )}
                       </button>
-                      {(track.kind === "video" || track.kind === "audio") && (
+                      {(track.kind === "video" || track.kind === "audio" || track.kind === "overlay") && (
                         <button
                           type="button"
                           onClick={() => toggleTrackFlag(track.id, "muted")}
@@ -4866,6 +8763,18 @@ export default function Editor({
                           )}
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => toggleTrackFlag(track.id, "solo")}
+                        aria-pressed={track.solo}
+                        aria-label={`${track.solo ? "Unsolo" : "Solo"} ${track.name}`}
+                        title={track.solo ? "Solo is on. Turn it off to hear and see the other tracks." : "Solo this track: other tracks go quiet and out of view."}
+                        className={`rounded-md px-1 py-0.5 text-[10px] font-bold transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] ${
+                          track.solo ? "bg-[#15365f] text-[#ffd166]" : "text-[#6f88a8] hover:bg-[#102036] hover:text-[#e6effc]"
+                        }`}
+                      >
+                        S
+                      </button>
                       {track.kind !== "audio" && (
                         <button
                           type="button"
@@ -4884,6 +8793,40 @@ export default function Editor({
                           )}
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => toggleTrackFlag(track.id, "collapsed")}
+                        aria-pressed={track.collapsed}
+                        aria-label={`${track.collapsed ? "Expand" : "Collapse"} ${track.name}`}
+                        title={track.collapsed ? "Expand track" : "Collapse track"}
+                        className={`rounded-md p-1 transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] ${
+                          track.collapsed ? "text-[#5aa9ff]" : "text-[#6f88a8] hover:bg-[#102036] hover:text-[#e6effc]"
+                        }`}
+                      >
+                        {track.collapsed ? (
+                          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => duplicateTrackById(track.id)}
+                        aria-label={`Duplicate ${track.name}`}
+                        title="Duplicate track with its clips"
+                        className="rounded-md p-1 text-[#6f88a8] transition hover:bg-[#102036] hover:text-[#e6effc] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff]"
+                      >
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <ConfirmButton
+                        label="Delete track"
+                        confirmLabel="Delete?"
+                        ariaLabel={`Delete ${track.name}`}
+                        title="Delete this track and its clips"
+                        icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                        className="rounded-md p-1 text-[#6f88a8] transition hover:bg-[#102036] hover:text-[#ffb9b0] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff]"
+                        onConfirm={() => deleteTrackById(track.id)}
+                      />
                       {trackClips.length === 0 && (
                         <button
                           type="button"
@@ -4896,17 +8839,113 @@ export default function Editor({
                         </button>
                       )}
                     </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px]">
+                      <button
+                        type="button"
+                        onClick={() => selectClipsOnTrack(track.id)}
+                        aria-label={`Select clips on ${track.name}`}
+                        title="Select all clips on this track"
+                        className={MINI_BTN}
+                      >
+                        Select clips
+                      </button>
+                      <ConfirmButton
+                        label="Clear clips"
+                        confirmLabel="Remove all?"
+                        ariaLabel={`Clear clips on ${track.name}`}
+                        title="Remove all clips on this track"
+                        className={MINI_BTN}
+                        onConfirm={() => clearClipsOnTrack(track.id)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => groupTrackWithAbove(track.id)}
+                        aria-label={`${track.group ? "Ungroup" : "Group"} ${track.name}`}
+                        title="Group this track with the track above it"
+                        className={`${MINI_BTN} ${track.group ? "text-[#ffd166]" : ""}`}
+                      >
+                        {track.group ? "Ungroup" : "Group"}
+                      </button>
+                      {track.group && (
+                        <span
+                          className="rounded-full border border-[#ffd166]/50 bg-[#0a1526]/80 px-1.5 py-0.5 text-[9px] font-medium text-[#ffe2a0]"
+                          title="Grouped track"
+                        >
+                          Grouped
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] text-[#9db4d2]">
+                      <label className="flex items-center gap-1" title="Track volume in percent">
+                        Vol
+                        <input
+                          type="number"
+                          aria-label={`Volume for ${track.name}`}
+                          min={0}
+                          max={200}
+                          step={5}
+                          value={Math.round(track.volume * 100)}
+                          disabled={track.locked}
+                          onChange={(event) => setTrackLevel(track.id, "volume", Number(event.target.value))}
+                          className="w-11 rounded border border-[#223650] bg-[#081221] px-1 py-0.5 text-[10px] text-[#eaf2ff] tabular-nums focus:border-[#5aa9ff] focus:outline-none disabled:opacity-50"
+                        />
+                      </label>
+                      {track.kind !== "audio" && (
+                        <label className="flex items-center gap-1" title="Track picture opacity in percent">
+                          Opacity
+                          <input
+                            type="number"
+                            aria-label={`Opacity for ${track.name}`}
+                            min={0}
+                            max={100}
+                            step={5}
+                            value={Math.round(track.opacity * 100)}
+                            disabled={track.locked}
+                            onChange={(event) => setTrackLevel(track.id, "opacity", Number(event.target.value))}
+                            className="w-11 rounded border border-[#223650] bg-[#081221] px-1 py-0.5 text-[10px] text-[#eaf2ff] tabular-nums focus:border-[#5aa9ff] focus:outline-none disabled:opacity-50"
+                          />
+                        </label>
+                      )}
+                      <label className="flex items-center gap-1" title="Track colour">
+                        Color
+                        <select
+                          aria-label={`Color for ${track.name}`}
+                          value={track.color}
+                          onChange={(event) => setTrackColor(track.id, event.target.value)}
+                          className="w-16 rounded border border-[#223650] bg-[#081221] px-1 py-0.5 text-[10px] text-[#eaf2ff] focus:border-[#5aa9ff] focus:outline-none"
+                        >
+                          {TRACK_COLOR_CHOICES.map((choice) => (
+                            <option key={choice.id} value={choice.value}>
+                              {choice.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
                   </div>
 
                   <div
-                    className={`relative h-16 flex-none ${
-                      isDropTarget ? "ring-2 ring-[#5aa9ff] ring-inset" : ""
-                    }`}
+                    className={`relative min-h-16 flex-none self-stretch ${
+                      track.collapsed ? "hidden" : ""
+                    } ${isDropTarget ? "ring-2 ring-[#5aa9ff] ring-inset" : ""}`}
                     data-track-lane={track.id}
+                    onDragOver={handleLaneDragOver}
+                    onDrop={(event) => handleLaneDrop(event, track.id)}
+                    onPointerDown={lanePointerDown}
+                    onPointerMove={(event) => {
+                      if (editTool === "range") moveRangeSelect(event);
+                    }}
+                    onPointerUp={(event) => {
+                      if (editTool === "range") endRangeSelect(event);
+                    }}
+                    onPointerCancel={() => {
+                      if (editTool === "range") cancelRangeSelect();
+                    }}
                     style={{
                       width: laneWidth,
-                      backgroundImage:
-                        "linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px)",
+                      backgroundImage: gridOn
+                        ? "linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px)"
+                        : undefined,
                       backgroundSize: `${Math.max(8, tickStep * pxPerSec)}px 100%`,
                     }}
                   >
@@ -4989,7 +9028,7 @@ export default function Editor({
                             event.stopPropagation();
                             selectOnly(clip.id);
                             const menuWidth = 232;
-                            const menuHeight = 380;
+                            const menuHeight = 620;
                             setClipMenu({
                               id: clip.id,
                               x: Math.max(8, Math.min(event.clientX, window.innerWidth - menuWidth - 8)),
@@ -5063,6 +9102,24 @@ export default function Editor({
                               {transitionLabel(clip.transition)}
                             </span>
                           )}
+                          {clip.reverse && (
+                            <span className="pointer-events-none ml-1 shrink-0 rounded-full border border-[#7cbcff]/50 bg-[#0a1526]/85 px-1.5 text-[9px] font-medium text-[#a9d1ff]">
+                              Reverse
+                            </span>
+                          )}
+                          {clip.repeat > 1 && (
+                            <span className="pointer-events-none ml-1 shrink-0 rounded-full border border-[#ffd166]/50 bg-[#0a1526]/85 px-1.5 text-[9px] font-medium text-[#ffe2a0]">
+                              Loop ×{clip.repeat}
+                            </span>
+                          )}
+                          {clip.groupId && (
+                            <span
+                              className="pointer-events-none ml-1 shrink-0 rounded-full border border-[#ffd166]/50 bg-[#0a1526]/85 px-1.5 text-[9px] font-medium text-[#ffe2a0]"
+                              title={clip.groupId.startsWith("link-") ? "Linked clip" : "Grouped clip"}
+                            >
+                              {clip.groupId.startsWith("link-") ? "Linked" : "Group"}
+                            </span>
+                          )}
                           {clipWidth >= 96 && (
                             <span
                               aria-hidden="true"
@@ -5096,6 +9153,16 @@ export default function Editor({
                         </div>
                       );
                     })}
+                    {rangeShow && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-0 bottom-0 z-10 border-x border-[#ffd166]/60 bg-[#ffd166]/10"
+                        style={{
+                          left: rangeShow.startSec * pxPerSec,
+                          width: Math.max(1, (rangeShow.endSec - rangeShow.startSec) * pxPerSec),
+                        }}
+                      />
+                    )}
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute top-0 bottom-0 z-20 w-px bg-[#5aa9ff]"
@@ -5119,6 +9186,45 @@ export default function Editor({
               Open Media
             </button>
           </div>
+        )}
+        {transitionMenu && (
+          <>
+            <div
+              className="fixed inset-0 z-40"
+              aria-hidden="true"
+              onPointerDown={() => setTransitionMenu(null)}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                setTransitionMenu(null);
+              }}
+            />
+            <div
+              role="menu"
+              aria-label="Transition choices"
+              className="fixed z-50 w-52 overflow-y-auto rounded-xl border border-[#223650] bg-[#0d1b30] p-1 text-left shadow-2xl"
+              style={{ left: transitionMenu.left, top: transitionMenu.top, maxHeight: 320 }}
+            >
+              {TRANSITION_GROUPS.map((group) => (
+                <div key={group.id}>
+                  <p className="px-2 py-1 text-[10px] font-semibold tracking-wider text-[#6f88a8] uppercase">
+                    {group.label}
+                  </p>
+                  {group.items.map((entry) => (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      role="menuitem"
+                      aria-label={`Replace with ${entry.label}`}
+                      className="block w-full rounded px-2 py-1 text-left text-xs text-[#d5e3f7] transition hover:bg-[#17304d] motion-reduce:transition-none"
+                      onClick={() => replaceSelectedTransition(entry.id)}
+                    >
+                      {entry.label}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </>
         )}
           {clipMenu && menuClip && (
             <>
@@ -5184,6 +9290,32 @@ export default function Editor({
                     duplicateClip(menuClip);
                   }}
                 />
+                <ClipMenuItem
+                  label="Freeze frame at playhead"
+                  disabled={exporting || recState !== "idle" || duration <= 0}
+                  onPick={() => {
+                    setClipMenu(null);
+                    void freezeFrameAtPlayhead();
+                  }}
+                />
+                {menuClip.kind === "video" && (
+                  <ClipMenuItem
+                    label="Reverse clip"
+                    onPick={() => {
+                      setClipMenu(null);
+                      commit((timeline) => setTimelineClipReverse(timeline, menuClip.id, !menuClip.reverse));
+                    }}
+                  />
+                )}
+                {(menuClip.kind === "video" || menuClip.kind === "audio") && (
+                  <ClipMenuItem
+                    label="Loop clip"
+                    onPick={() => {
+                      setClipMenu(null);
+                      commit((timeline) => setTimelineClipRepeat(timeline, menuClip.id, menuClip.repeat > 1 ? 1 : 2));
+                    }}
+                  />
+                )}
                 <div className="my-1 h-px bg-[#16263d]" aria-hidden="true" />
                 <ClipMenuItem
                   label="Move up a track"
@@ -5296,14 +9428,202 @@ export default function Editor({
               {trackNoteTip.text}
             </div>
           )}
+          {markerEdit && (() => {
+            const editing = project.timeline.markers.find((marker) => marker.id === markerEdit.id);
+            if (!editing) return null;
+            return (
+              <div
+                className="fixed z-50 w-64 rounded-xl border border-[#223650] bg-[#0d1b30] p-2.5 shadow-2xl"
+                style={{ left: markerEdit.left, top: markerEdit.top }}
+                role="dialog"
+                aria-label="Marker name editor"
+              >
+                <label className="block">
+                  <span className={`${labelClass} text-[10px]`}>Name for {editing.label}</span>
+                  <input
+                    type="text"
+                    aria-label="Marker name"
+                    className={`${inputClass} py-1 text-xs`}
+                    maxLength={60}
+                    value={markerEdit.draft}
+                    autoFocus
+                    onChange={(event) => setMarkerEdit({ ...markerEdit, draft: event.target.value })}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        saveMarkerEdit(markerEdit.id, markerEdit.draft);
+                      } else if (event.key === "Escape") {
+                        event.preventDefault();
+                        setMarkerEdit(null);
+                      }
+                    }}
+                  />
+                </label>
+                <p className="mt-1 text-[10px] text-[#6f88a8]">Markers show on the ruler and clips can snap to them.</p>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    className={secondaryBtn}
+                    aria-label="Save marker name"
+                    onClick={() => saveMarkerEdit(markerEdit.id, markerEdit.draft)}
+                  >
+                    Save name
+                  </button>
+                  <button
+                    type="button"
+                    className={ghostBtn}
+                    aria-label="Close marker name editor"
+                    onClick={() => setMarkerEdit(null)}
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
           <p className="mt-2 text-[11px] text-[#6f88a8]">
             Click the ruler or use the playhead slider to move. Drag a clip to move it, drag a clip edge to trim it, or
             drag a clip up or down to another track. Ctrl + Arrow Up or Arrow Down moves the selected clip to the next
             track. Arrow buttons on each track header move the track. A track higher in the list draws in front in the
-            preview. Clips snap to the playhead and to other clips.
+            preview. Clips snap to the playhead and to other clips. Drag across the ruler to select a time range, then
+            press Cut section to remove it.
           </p>
         </section>
+        <FoldPanel
+          label="Captions and transcript"
+          title="Captions and transcript"
+          badge={`${captionList.length} ${captionList.length === 1 ? "text clip" : "text clips"}`}
+          hint="Speech to text, captions and transcript"
+          style={editGrid ? { gridColumn: "1 / -1", gridRow: 6 } : undefined}
+        >
+          <div className="grid min-w-0 gap-2">
+            <InspectorSection title="Speech to text" hint="Turn speech in a clip into timed captions" defaultOpen>
+              <p className="text-[11px] text-[#8fa7c7]">
+                Make timed captions from a voice or video clip. Each caption is a text clip on the Captions track, so
+                you can restyle it in the inspector.
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className={secondaryBtn}
+                  onClick={() => void makeCaptions()}
+                  disabled={captionBusy || exporting || recState !== "idle"}
+                  aria-label="Make captions from selected clip"
+                >
+                  <Captions className="h-4 w-4" aria-hidden="true" />
+                  {captionBusy ? "Making captions…" : "Make captions"}
+                </button>
+                {selected && (selected.kind === "audio" || selected.kind === "video") ? (
+                  <span className="text-[11px] text-[#8fa7c7]">From &quot;{selected.name}&quot;</span>
+                ) : (
+                  <span className="text-[11px] text-[#6f88a8]">Select a voice or video clip first.</span>
+                )}
+              </div>
+              {captionKeyReady === false && (
+                <p className="mt-2 text-[11px] text-[#6f88a8]">
+                  Automatic captions need a speech-to-text key on this computer. Add CLIPWRIGHT_STT_KEY (or
+                  OPENAI_API_KEY) to the server environment and restart the site. You can still add or import captions
+                  by hand.
+                </p>
+              )}
+              {captionError && (
+                <p role="alert" className="mt-2 rounded-lg border border-[#5a3243] bg-[#2a1a26] px-3 py-2 text-xs text-[#ffb9b0]">
+                  {captionError}
+                </p>
+              )}
+              {captionNote && (
+                <p role="status" className="mt-2 rounded-lg border border-[#234b80] bg-[#0d2240] px-3 py-2 text-xs text-[#a9d1ff]">
+                  {captionNote}
+                </p>
+              )}
+            </InspectorSection>
+
+            <InspectorSection
+              title="Captions"
+              hint={`${captionList.length} ${captionList.length === 1 ? "text clip" : "text clips"}`}
+              defaultOpen={captionList.length > 0}
+            >
+              {captionList.length === 0 ? (
+                <p className="text-[11px] text-[#8fa7c7]">
+                  No captions yet. Make captions from a voice or video clip in Speech to text, or add a caption clip
+                  from the Captions tab in the asset library.
+                </p>
+              ) : (
+                <ul className="max-h-[260px] space-y-1.5 overflow-y-auto pr-1">
+                  {captionList.map((entry, index) => (
+                    <li
+                      key={entry.id}
+                      className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#1c3049] bg-[#0a1526] px-2 py-1.5"
+                    >
+                      <span className="shrink-0 text-[10px] tabular-nums text-[#6f88a8]">
+                        {formatTimecode(entry.startSec)}
+                      </span>
+                      <input
+                        type="text"
+                        aria-label={`Caption ${index + 1} text`}
+                        className={`${inputClass} min-w-[140px] flex-1 py-1 text-xs`}
+                        value={entry.text}
+                        onChange={(event) => updateCaptionText(entry.id, event.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className={ghostBtn}
+                        onClick={() => cutCaptionRange(entry.id)}
+                        aria-label={`Cut out caption ${index + 1}`}
+                        title="Remove this time from every track and close the gap"
+                      >
+                        Cut out
+                      </button>
+                      <button
+                        type="button"
+                        className={ghostBtn}
+                        onClick={() => deleteCaptionClip(entry.id)}
+                        aria-label={`Delete caption ${index + 1}`}
+                        title="Remove this caption only"
+                      >
+                        Delete
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </InspectorSection>
+
+            <InspectorSection title="Transcript" hint="All caption and title text as one script">
+              {transcriptFull ? (
+                <>
+                  <label className="block">
+                    <span className={labelClass}>Transcript</span>
+                    <textarea
+                      aria-label="Transcript text"
+                      readOnly
+                      className={`${inputClass} min-h-28 resize-y font-normal`}
+                      value={transcriptFull}
+                    />
+                  </label>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      className={secondaryBtn}
+                      onClick={() => void copyTranscript()}
+                      aria-label="Copy transcript"
+                    >
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy transcript
+                    </button>
+                    <span className="text-[11px] text-[#6f88a8]">One line for each caption or title clip.</span>
+                  </div>
+                </>
+              ) : (
+                <p className="text-[11px] text-[#8fa7c7]">
+                  No text yet. Captions and titles on the timeline appear here as a transcript you can copy.
+                </p>
+              )}
+            </InspectorSection>
+          </div>
+        </FoldPanel>
+        </>
       )}
+      <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );
 }

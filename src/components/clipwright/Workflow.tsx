@@ -16,6 +16,16 @@ export type WorkflowStep = {
   icon: typeof Clapperboard;
 };
 
+/** Accent colour for each step: icon colour and a soft tinted background. */
+export const STEP_TINTS: Record<WorkflowStepId, { fg: string; bg: string }> = {
+  storyboard: { fg: "#5aa9ff", bg: "rgba(90,169,255,0.16)" },
+  prompter: { fg: "#a78bfa", bg: "rgba(167,139,250,0.16)" },
+  recorder: { fg: "#34d399", bg: "rgba(52,211,153,0.16)" },
+  cuts: { fg: "#fbbf24", bg: "rgba(251,191,36,0.16)" },
+  edit: { fg: "#38bdf8", bg: "rgba(56,189,248,0.16)" },
+  export: { fg: "#f472b6", bg: "rgba(244,114,182,0.16)" },
+};
+
 export const WORKFLOW_STEPS: WorkflowStep[] = [
   { id: "storyboard", number: 1, label: "Storyboard", hint: "Plan the story scene by scene.", icon: Clapperboard },
   { id: "prompter", number: 2, label: "Prompter", hint: "Read the script aloud and record your voice.", icon: MonitorPlay },
@@ -39,6 +49,7 @@ export function WorkflowBar({
         {WORKFLOW_STEPS.map((step, index) => {
           const Icon = step.icon;
           const active = step.id === current;
+          const tint = STEP_TINTS[step.id];
           return (
             <li key={step.id} className="flex shrink-0 items-center gap-1">
               {index > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#3a567c]" aria-hidden="true" />}
@@ -62,7 +73,7 @@ export function WorkflowBar({
                 >
                   {step.number}
                 </span>
-                <Icon className={`h-3.5 w-3.5 ${active ? "text-[#5aa9ff]" : ""}`} aria-hidden="true" />
+                <Icon className="h-3.5 w-3.5" style={{ color: active ? tint.fg : undefined }} aria-hidden="true" />
                 {step.label}
               </button>
             </li>

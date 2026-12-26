@@ -27,7 +27,7 @@ import {
   type ProjectDraft,
   type VideoTemplate,
 } from "@/lib/clipwright";
-import { copyClipMedia, copyVoiceMedia, deleteProjectMedia, deleteVoiceMedia } from "@/lib/clipwright-media";
+import { copyClipMedia, copyProjectRecordings, copyVoiceMedia, deleteProjectMedia, deleteProjectRecordings, deleteVoiceMedia } from "@/lib/clipwright-media";
 
 const HISTORY_LIMIT = 40;
 
@@ -326,6 +326,7 @@ export function useStudioStore() {
     const ids = mediaIds(source);
     if (ids.length > 0) void copyClipMedia(source.id, copy.id, ids);
     void copyVoiceMedia(source.id, copy.id);
+    void copyProjectRecordings(source.id, copy.id);
     setNotice({ kind: "ok", text: `Duplicated "${source.name}" with its clips and media.` });
   }, []);
 
@@ -337,6 +338,7 @@ export function useStudioStore() {
       const ids = mediaIds(target);
       if (ids.length > 0) void deleteProjectMedia(id, ids);
       void deleteVoiceMedia(id);
+      void deleteProjectRecordings(id);
     }
     const remaining = current.filter((project) => project.id !== id);
     applyProjects(remaining);
@@ -401,6 +403,7 @@ export function useStudioStore() {
       const ids = mediaIds(project);
       if (ids.length > 0) void deleteProjectMedia(project.id, ids);
       void deleteVoiceMedia(project.id);
+      void deleteProjectRecordings(project.id);
     }
     const restored = nextProjects.slice(0, MAX_PROJECTS);
     applyProjects(restored);
@@ -435,6 +438,7 @@ export function useStudioStore() {
       const ids = mediaIds(project);
       if (ids.length > 0) void deleteProjectMedia(project.id, ids);
       void deleteVoiceMedia(project.id);
+      void deleteProjectRecordings(project.id);
     }
     applyProjects([]);
     applyBrand({ ...DEFAULT_BRAND });

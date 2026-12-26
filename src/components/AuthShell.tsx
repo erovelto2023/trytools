@@ -15,7 +15,7 @@ export default function AuthShell({
 }) {
   return (
     <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl items-center gap-12 px-5 py-10 sm:px-6 lg:grid-cols-[1.05fr_0.95fr]">
-      <div className="relative hidden overflow-hidden rounded-3xl bg-slate-900 p-10 lg:block">
+      <div className="tt-auth-panel relative hidden overflow-hidden rounded-3xl bg-slate-900 p-10 lg:block">
         <div className="pointer-events-none absolute -top-24 -right-16 h-80 w-80 rounded-full bg-brand-500/30 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-28 -left-16 h-72 w-72 rounded-full bg-violet-500/25 blur-3xl" />
 
@@ -25,7 +25,7 @@ export default function AuthShell({
           <h2 className="mt-14 max-w-sm text-[32px] leading-tight font-semibold tracking-tight text-white">
             One dashboard for every little job.
           </h2>
-          <p className="mt-3 max-w-sm text-sm leading-6 text-slate-300">
+          <p className="tt-auth-muted mt-3 max-w-sm text-sm leading-6">
             Save the tools you reach for, pick up where you left off and keep everything in one
             place.
           </p>
@@ -46,10 +46,10 @@ export default function AuthShell({
           </ul>
 
           <div className="mt-12 rounded-2xl border border-white/10 bg-white/5 p-4">
-            <p className="text-[12px] leading-6 text-slate-300">
+            <p className="tt-auth-muted text-[12px] leading-6">
               “I replaced four bookmarked tool sites with TryTools. Everything is just… there.”
             </p>
-            <p className="mt-2 text-[11px] text-slate-500">— Early user feedback</p>
+            <p className="tt-auth-muted mt-2 text-[11px]">— Early user feedback</p>
           </div>
         </div>
       </div>

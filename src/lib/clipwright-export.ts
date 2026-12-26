@@ -40,6 +40,8 @@ export function exportFrameSize(aspect: AspectId, shortSide: number): { width: n
   if (aspect === "16:9") return { width: evenSize((side * 16) / 9), height: evenSize(side) };
   if (aspect === "1:1") return { width: evenSize(side), height: evenSize(side) };
   if (aspect === "4:5") return { width: evenSize(side), height: evenSize((side * 5) / 4) };
+  if (aspect === "4:3") return { width: evenSize((side * 4) / 3), height: evenSize(side) };
+  if (aspect === "21:9") return { width: evenSize((side * 21) / 9), height: evenSize(side) };
   return { width: evenSize(side), height: evenSize((side * 16) / 9) };
 }
 
