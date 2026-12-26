@@ -359,7 +359,7 @@ const EDITOR_SHORTCUTS: { keys: string; label: string }[] = [
   { keys: "Space", label: "Play or pause the timeline" },
   { keys: "Arrow Left / Right", label: "Step the playhead one frame (hold Shift for one second)" },
   { keys: "Home / End", label: "Jump the playhead to the start or the end" },
-  { keys: "I / O", label: "Set the in point or the out point at the playhead" },
+  { keys: "I / O", label: "Set the in point or the out point at the playhead. Drag the IN or OUT flag on the ruler to move it, or click its × to remove it." },
   { keys: "M", label: "Add a marker at the playhead" },
   { keys: "S", label: "Split the selected clip at the playhead" },
   { keys: "Delete", label: "Delete the selected clip" },

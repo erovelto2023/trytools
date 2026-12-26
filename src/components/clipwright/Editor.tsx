@@ -442,85 +442,167 @@ const TRACK_COLORS: Record<TrackKind, { bg: string; border: string; text: string
   adjustment: { bg: "#3a2330", border: "#f08ab0", text: "#ffeaf2", label: "#f5a9c6" },
 };
 
-/** Small icon button for the timeline tool strip. */
-const TOOL_BTN =
-  "inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[#c2c2c9] transition hover:bg-[#2a2a31] hover:text-[#ffffff] disabled:cursor-not-allowed disabled:opacity-30 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8]";
+/** Shared look for the small buttons in the timeline tool strips. */
+const TOOL_BTN_BASE =
+  "inline-flex h-6 cursor-pointer items-center justify-center rounded text-[#c2c2c9] transition hover:bg-[#2a2a31] hover:text-[#ffffff] disabled:cursor-not-allowed disabled:opacity-30 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8]";
+/** Small icon-only button for the timeline tool strip. */
+const TOOL_BTN = `${TOOL_BTN_BASE} w-6`;
+/** Tool strip button that also shows a short text label next to its icon. */
+const TOOL_LABEL_BTN = `${TOOL_BTN_BASE} shrink-0 gap-1 px-1.5 text-[10px] whitespace-nowrap`;
 
 /** Tools that change what a click or drag on the timeline does. */
-const EDIT_TOOLS: { id: EditTool; label: string; hint: string; icon: ReactNode }[] = [
+const EDIT_TOOLS: { id: EditTool; label: string; short: string; hint: string; icon: ReactNode }[] = [
   {
     id: "select",
     label: "Selection tool",
+    short: "Select",
     hint: "Select and move clips",
     icon: <MousePointer2 className="h-4 w-4" aria-hidden="true" />,
   },
   {
     id: "split",
     label: "Split tool",
+    short: "Split",
     hint: "Click a clip to cut it at the playhead, or at the click point when the playhead is outside it",
     icon: <Scissors className="h-4 w-4" aria-hidden="true" />,
   },
   {
     id: "razor",
     label: "Razor tool",
+    short: "Razor",
     hint: "Click a clip to cut it where you click",
     icon: <Slice className="h-4 w-4" aria-hidden="true" />,
   },
   {
     id: "trim",
     label: "Trim tool",
+    short: "Trim",
     hint: "Drag a clip to trim its nearest edge",
     icon: <Crop className="h-4 w-4" aria-hidden="true" />,
   },
   {
     id: "ripple",
     label: "Ripple edit",
+    short: "Ripple",
     hint: "Trim a clip and move the clips after it to close the gap",
     icon: <ChevronsLeftRight className="h-4 w-4" aria-hidden="true" />,
   },
   {
     id: "roll",
     label: "Roll edit",
+    short: "Roll",
     hint: "Click a cut between two clips, then drag to move the edit point",
     icon: <MoveHorizontal className="h-4 w-4" aria-hidden="true" />,
   },
   {
     id: "slip",
     label: "Slip edit",
+    short: "Slip",
     hint: "Drag a clip sideways to change the footage inside it. The clip stays in place.",
     icon: <Scaling className="h-4 w-4" aria-hidden="true" />,
   },
   {
     id: "slide",
     label: "Slide edit",
+    short: "Slide",
     hint: "Drag a clip to move it, while the clips beside it grow or shrink",
     icon: <Move className="h-4 w-4" aria-hidden="true" />,
   },
   {
     id: "hand",
     label: "Hand tool",
+    short: "Hand",
     hint: "Drag the timeline to move the view",
     icon: <Hand className="h-4 w-4" aria-hidden="true" />,
   },
   {
     id: "zoom",
     label: "Zoom tool",
+    short: "Zoom",
     hint: "Click the timeline to zoom in. Hold Alt and click to zoom out.",
     icon: <ZoomIn className="h-4 w-4" aria-hidden="true" />,
   },
   {
     id: "marker",
     label: "Marker tool",
+    short: "Marker",
     hint: "Click the ruler or a track to add a marker",
     icon: <Flag className="h-4 w-4" aria-hidden="true" />,
   },
   {
     id: "range",
     label: "Range selection",
+    short: "Range",
     hint: "Drag across a track to select a section of time",
     icon: <Scan className="h-4 w-4" aria-hidden="true" />,
   },
 ];
+
+/** Draggable IN or OUT flag on the timeline ruler. Click × on the flag to remove it. */
+function RangeFlag({
+  kind,
+  at,
+  pxPerSec,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onKeyDown,
+  onRemove,
+}: {
+  kind: "in" | "out";
+  at: number;
+  pxPerSec: number;
+  onPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
+  onPointerMove: (event: ReactPointerEvent<HTMLElement>) => void;
+  onPointerUp: (event: ReactPointerEvent<HTMLElement>) => void;
+  onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => void;
+  onRemove: () => void;
+}) {
+  const isIn = kind === "in";
+  const label = isIn ? "IN" : "OUT";
+  const word = isIn ? "in" : "out";
+  /* IN extends left of its line and OUT extends right, so two close points never cover each other. */
+  return (
+    <div data-range-flag="" className="absolute top-0 bottom-0 z-[45] w-0" style={{ left: at * pxPerSec }}>
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute top-0 bottom-0 -left-[1px] border-l-2 ${isIn ? "border-[#7dffb0]" : "border-[#ff9f7a]"}`}
+      />
+      <div className={`absolute top-0 flex items-stretch ${isIn ? "right-0" : "left-0"}`}>
+        <button
+          type="button"
+          aria-label={`Move ${label} point at ${formatTimecode(at)}. Drag or use arrow keys.`}
+          title={`${isIn ? "In" : "Out"} point ${formatTimecode(at)}. Drag to move it. Arrow keys nudge it. Delete removes it.`}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onKeyDown={onKeyDown}
+          className={`flex h-4 cursor-ew-resize touch-none items-center rounded-l-sm px-1 text-[8px] leading-none font-bold text-[#061326] transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#24d3d8] motion-reduce:transition-none ${
+            isIn ? "bg-[#7dffb0] hover:bg-[#a8ffcb]" : "bg-[#ff9f7a] hover:bg-[#ffc2a8]"
+          }`}
+        >
+          {label}
+        </button>
+        <button
+          type="button"
+          aria-label={`Remove ${label} point`}
+          title={`Remove the ${word} point`}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation();
+            onRemove();
+          }}
+          className={`grid h-4 w-4 cursor-pointer place-items-center rounded-r-sm text-[10px] leading-none font-bold text-[#061326] hover:bg-[#ff9b9b] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#24d3d8] ${
+            isIn ? "bg-[#7dffb0]" : "bg-[#ff9f7a]"
+          }`}
+        >
+          ×
+        </button>
+      </div>
+    </div>
+  );
+}
 
 const TRANSITION_FAVORITES_KEY = "clipwright-transition-favorites-v1";
 
@@ -1378,6 +1460,7 @@ export default function Editor({
   const [storage, setStorage] = useState<StorageInfo | null>(null);
   const [drag, setDrag] = useState<DragPreview[] | null>(null);
   const [qualityId, setQualityId] = useState("standard");
+  const [exportRangeOnly, setExportRangeOnly] = useState(true);
   const [formatId, setFormatId] = useState<ExportFormatId>("auto");
   const [fpsId, setFpsId] = useState("30");
   const [bitrateId, setBitrateId] = useState<ExportBitrateId>("auto");
@@ -1419,6 +1502,7 @@ export default function Editor({
   const rangeDragRef = useRef<{ startSec: number; endSec: number } | null>(null);
   const rangeEdgeRef = useRef<{ pointerId: number; edge: "start" | "end"; rect: DOMRect } | null>(null);
   const scrubRef = useRef<{ pointerId: number; rect: DOMRect } | null>(null);
+  const ioDragRef = useRef<{ pointerId: number; kind: "in" | "out"; rect: DOMRect } | null>(null);
   const followRef = useRef(true);
   const ppsRef = useRef(64);
   const [clipMenu, setClipMenu] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -1868,6 +1952,7 @@ export default function Editor({
   const kfSelected = kfList.find((frame) => frame.id === kfSelectedId) ?? null;
   const kfPropertyOptions = PROPERTY_KEYS.filter((key) => (selected ? kfPropertyAllowed(key, selected) : true));
   const templateHint = TIMELINE_TEMPLATES.find((entry) => entry.id === templateId)?.hint ?? "";
+  const activeToolDef = EDIT_TOOLS.find((tool) => tool.id === editTool) ?? EDIT_TOOLS[0];
   const rangeShow = rangeDrag ?? rangeSel;
   const replaceChoices = useMemo(() => {
     if (!selected || selected.kind === "text" || selected.kind === "shape" || selected.kind === "nest") {
@@ -2033,11 +2118,36 @@ export default function Editor({
   const rangeStart = inPoint ?? 0;
   const rangeEnd = Math.min(duration, outPoint ?? duration);
   const hasPlayRange = (inPoint !== null || outPoint !== null) && rangeEnd > rangeStart + 0.05;
+  const exportUsesRange = exportRangeOnly && hasPlayRange;
+  const exportLength = exportUsesRange ? rangeEnd - rangeStart : duration;
 
   useEffect(() => {
     loopRef.current = loopOn;
     playRangeRef.current = hasPlayRange ? { startSec: rangeStart, endSec: rangeEnd } : null;
   }, [loopOn, hasPlayRange, rangeStart, rangeEnd]);
+
+  /* Keeps the playback range inside the timeline when edits make it shorter. */
+  useEffect(() => {
+    if (inPoint === null && outPoint === null) return;
+    const max = Math.max(0, round2(duration));
+    const nextIn = inPoint === null ? null : Math.min(inPoint, max);
+    const nextOut = outPoint === null ? null : Math.min(outPoint, max);
+    const start = nextIn ?? 0;
+    const end = nextOut ?? max;
+    if (end <= start + 0.05) {
+      setInPoint(null);
+      setOutPoint(null);
+      setNote("Playback range cleared. The timeline is now shorter than the range.");
+      return;
+    }
+    if (nextIn !== inPoint || nextOut !== outPoint) {
+      setInPoint(nextIn);
+      setOutPoint(nextOut);
+      setNote(`Playback range adjusted to ${formatTimecode(start)} → ${formatTimecode(end)}. The timeline is shorter now.`);
+    }
+    // Only a change of the timeline length can move the points.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [duration]);
 
   function togglePlay() {
     const engine = engineRef.current;
@@ -2120,10 +2230,88 @@ export default function Editor({
     );
   }
 
+  /** Puts keyboard focus on the playhead, so focus does not fall back to the top of the page when a control goes away. */
+  function focusPlayhead() {
+    timelineScrollRef.current
+      ?.querySelector<HTMLElement>('[role="slider"][aria-label="Timeline playhead"]')
+      ?.focus({ preventScroll: true });
+  }
+
   function clearPlayRange() {
     setInPoint(null);
     setOutPoint(null);
     setNote("Playback range cleared. Play uses the whole timeline.");
+    focusPlayhead();
+  }
+
+  /** Removes one end of the playback range. */
+  function clearRangePoint(kind: "in" | "out") {
+    if (kind === "in") setInPoint(null);
+    else setOutPoint(null);
+    setNote(`${kind === "in" ? "In point" : "Out point"} removed.`);
+    focusPlayhead();
+  }
+
+  /** Moves one end of the playback range. It stops 0.1 s short of the other end and returns the new time. */
+  function setRangePoint(kind: "in" | "out", at: number): number {
+    if (kind === "in") {
+      const next = outPoint !== null ? Math.min(at, Math.max(0, round2(outPoint - 0.1))) : at;
+      setInPoint(next);
+      return next;
+    }
+    const next = inPoint !== null ? Math.max(at, Math.min(duration, round2(inPoint + 0.1))) : at;
+    setOutPoint(next);
+    return next;
+  }
+
+  /** Starts a drag when the user grabs the IN or OUT flag on the ruler. */
+  function beginIoDrag(kind: "in" | "out", event: ReactPointerEvent<HTMLElement>) {
+    if (event.button > 0) return;
+    const ruler = timelineScrollRef.current?.querySelector<HTMLElement>("[data-timeline-ruler]");
+    if (!ruler) return;
+    event.preventDefault();
+    event.stopPropagation();
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // The drag still works while the pointer stays on the flag.
+    }
+    ioDragRef.current = { pointerId: event.pointerId, kind, rect: ruler.getBoundingClientRect() };
+  }
+
+  function moveIoDrag(event: ReactPointerEvent<HTMLElement>) {
+    const info = ioDragRef.current;
+    if (!info || info.pointerId !== event.pointerId) return;
+    setRangePoint(info.kind, scrubTimeAt(info.rect, event.clientX));
+  }
+
+  function endIoDrag(event: ReactPointerEvent<HTMLElement>) {
+    const info = ioDragRef.current;
+    if (!info || info.pointerId !== event.pointerId) return;
+    ioDragRef.current = null;
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      // The pointer capture may already be gone.
+    }
+  }
+
+  /** Arrow keys on an IN or OUT flag move that point. Delete removes the flag. */
+  function handleIoKey(kind: "in" | "out", event: ReactKeyboardEvent<HTMLElement>) {
+    if (event.key === "Delete" || event.key === "Backspace") {
+      event.preventDefault();
+      event.stopPropagation();
+      clearRangePoint(kind);
+      return;
+    }
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    event.stopPropagation();
+    const current = kind === "in" ? inPoint : outPoint;
+    if (current === null) return;
+    const delta = (event.key === "ArrowLeft" ? -1 : 1) * (event.shiftKey ? 0.1 : frameStep);
+    const next = setRangePoint(kind, round2(Math.max(0, Math.min(duration, current + delta))));
+    setNote(`${kind === "in" ? "In point" : "Out point"} at ${formatTimecode(next)}.`);
   }
 
   /** Scrolls the timeline lanes left or right. */
@@ -2237,7 +2425,11 @@ export default function Editor({
 
   /** Arrow keys on the playhead handle move the playhead. */
   function handlePlayheadKey(event: ReactKeyboardEvent<HTMLElement>) {
-    if (event.key === "ArrowLeft") {
+    if (event.key === " ") {
+      event.preventDefault();
+      event.stopPropagation();
+      togglePlay();
+    } else if (event.key === "ArrowLeft") {
       event.preventDefault();
       event.stopPropagation();
       stepFrame(-1);
@@ -2297,6 +2489,7 @@ export default function Editor({
   /** Hand tool: drags the timeline view inside its scroll box. */
   function timelinePointerDownCapture(event: ReactPointerEvent<HTMLDivElement>) {
     if (editTool !== "hand") return;
+    if (event.target instanceof HTMLElement && event.target.closest("[data-range-flag]")) return;
     const el = timelineScrollRef.current;
     if (!el) return;
     event.stopPropagation();
@@ -4998,6 +5191,7 @@ export default function Editor({
         format: formatId,
         fps: exportFrameRate(Number(fpsId)),
         bitrate: bitrateId,
+        range: exportUsesRange ? { startSec: rangeStart, endSec: rangeEnd } : undefined,
         onProgress: (progress) => setExportProgress(Math.max(0, Math.min(1, progress.ratio))),
         shouldCancel: () => cancelExportRef.current,
       });
@@ -5006,7 +5200,7 @@ export default function Editor({
       exportUrlRef.current = url;
       setExportResult({
         url,
-        name: `${safeFileName(project.name)}-${project.aspect.replace(":", "x")}-${quality.id}.${result.extension}`,
+        name: `${safeFileName(project.name)}-${project.aspect.replace(":", "x")}-${quality.id}${exportUsesRange ? "-range" : ""}.${result.extension}`,
         size: result.size,
         width: result.width,
         height: result.height,
@@ -5014,7 +5208,9 @@ export default function Editor({
       });
       setExportProgress(1);
       setNote(
-        `Exported a ${result.width} × ${result.height} ${result.extension.toUpperCase()} video at ${result.fps} fps (${formatMediaBytes(result.size)}).`
+        exportUsesRange
+          ? `Exported the playback range (${formatTimecode(rangeStart)} → ${formatTimecode(rangeEnd)}) as a ${result.width} × ${result.height} ${result.extension.toUpperCase()} video (${formatMediaBytes(result.size)}).`
+          : `Exported a ${result.width} × ${result.height} ${result.extension.toUpperCase()} video at ${result.fps} fps (${formatMediaBytes(result.size)}).`
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : "The export could not finish.";
@@ -5879,7 +6075,7 @@ export default function Editor({
               </label>
               <div>
                 <span className={labelClass}>Estimated file size</span>
-                <p className="text-sm text-[#e6effc]">{estimateExportText(duration, quality, bitrateId)}</p>
+                <p className="text-sm text-[#e6effc]">{estimateExportText(exportLength, quality, bitrateId)}</p>
                 <p className="text-[11px] text-[#6f88a8]">
                   Frame: {exportFrame.width} × {exportFrame.height} · {project.aspect}
                 </p>
@@ -5940,6 +6136,24 @@ export default function Editor({
                 </select>
               </label>
             </div>
+            <label className="mt-3 flex items-start gap-2 text-xs text-[#c5d8f0]">
+              <input
+                type="checkbox"
+                aria-label="Export the in–out range only"
+                className="mt-0.5 h-4 w-4 accent-[#308CF0]"
+                checked={exportUsesRange}
+                disabled={exporting || !hasPlayRange}
+                onChange={(event) => setExportRangeOnly(event.target.checked)}
+              />
+              <span>
+                Export the in–out range only
+                <span className="block text-[11px] text-[#6f88a8]">
+                  {hasPlayRange
+                    ? `Exports ${formatTimecode(rangeStart)} → ${formatTimecode(rangeEnd)} (${formatTimecode(rangeEnd - rangeStart)}). Uncheck to export the whole timeline.`
+                    : "Set an in and out point on the timeline to export a range. Without a range, the whole timeline is exported."}
+                </span>
+              </span>
+            </label>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -5960,6 +6174,7 @@ export default function Editor({
               onClick={() => void runExport()}
               disabled={exporting || duration <= 0 || recState !== "idle"}
               aria-label="Export timeline video"
+              title={exportUsesRange ? `Export only ${formatTimecode(rangeStart)} → ${formatTimecode(rangeEnd)}` : "Export the whole timeline"}
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               {exporting ? "Exporting…" : "Export video"}
@@ -8351,6 +8566,17 @@ export default function Editor({
           className={`min-w-0 rounded-lg border border-[#26262a] bg-[#161618] p-2 ${timelineCollapsed ? "hidden" : ""}`}
         >
         <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={togglePlay}
+            disabled={duration <= 0}
+            aria-label={playing ? "Pause timeline" : "Play timeline"}
+            title={playing ? "Pause the timeline (Space)" : "Play the timeline (Space)"}
+            className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded border border-[#24d3d8]/70 bg-[#123b3e] px-2 text-[10px] font-semibold text-[#c6f4f6] transition hover:bg-[#1a5257] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8] disabled:cursor-not-allowed disabled:opacity-35 motion-reduce:transition-none"
+          >
+            {playing ? <Pause className="h-3.5 w-3.5" aria-hidden="true" /> : <Play className="h-3.5 w-3.5" aria-hidden="true" />}
+            {playing ? "Pause" : "Play"}
+          </button>
           <div
             role="toolbar"
             aria-label="Timeline tools"
@@ -8467,7 +8693,7 @@ export default function Editor({
               <button
                 key={tool.id}
                 type="button"
-                className={TOOL_BTN}
+                className={TOOL_LABEL_BTN}
                 onClick={() => chooseEditTool(tool)}
                 aria-label={tool.label}
                 aria-pressed={editTool === tool.id}
@@ -8475,6 +8701,7 @@ export default function Editor({
                 style={editTool === tool.id ? NAV_ON : undefined}
               >
                 {tool.icon}
+                <span>{tool.short}</span>
               </button>
             ))}
             <span className="mx-0.5 h-5 w-px bg-[#2c2c32]" aria-hidden="true" />
@@ -8594,6 +8821,47 @@ export default function Editor({
             </button>
           </div>
         </div>
+        {editMode !== "simple" && (
+          <p className="mt-1 text-[10px] leading-relaxed text-[#8a8a93]" data-tool-hint="">
+            <span className="font-semibold text-[#c6c6cd]">{activeToolDef.label}:</span> {activeToolDef.hint}.
+          </p>
+        )}
+        {(inPoint !== null || outPoint !== null) && (
+          <div
+            role="group"
+            aria-label="Playback range"
+            className="mt-1.5 flex flex-wrap items-center gap-1.5 rounded-md border border-[#4f4433] bg-[#2a2312] px-1.5 py-1 text-[10px] text-[#f0d9a8]"
+          >
+            <span className="tabular-nums">
+              Playback range: {formatTimecode(rangeStart)} → {formatTimecode(rangeEnd)}
+              {hasPlayRange ? ` (${formatTimecode(rangeEnd - rangeStart)})` : ""}
+            </span>
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={togglePlay}
+              disabled={!hasPlayRange || duration <= 0}
+              aria-label={playing ? "Pause playback range" : "Play playback range"}
+              title="Play only the in to out range"
+            >
+              {playing ? <Pause className="h-3.5 w-3.5" aria-hidden="true" /> : <Play className="h-3.5 w-3.5" aria-hidden="true" />}
+              {playing ? "Pause" : "Play range"}
+            </button>
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={clearPlayRange}
+              aria-label="Clear playback range"
+              title="Remove the in and out points and play the whole timeline"
+            >
+              Clear range
+            </button>
+            {!hasPlayRange && (
+              <span className="text-[10px] text-[#ffb9b0]">The range is empty. Move the out point later, or clear the range.</span>
+            )}
+            <span className="hidden text-[10px] text-[#b9a57e] sm:inline">Drag a flag to move it. Click × on a flag to remove it.</span>
+          </div>
+        )}
         <details className="group/options relative mt-1.5">
           <summary className="inline-flex h-6 cursor-pointer list-none items-center gap-1 rounded-md border border-[#2c2c32] bg-[#1a1a1d] px-2 text-[10px] text-[#b9b9c2] hover:bg-[#2a2a31] [&::-webkit-details-marker]:hidden">
             <span aria-hidden="true" className="text-[8px] transition group-open/options:rotate-90">▶</span>
@@ -8737,22 +9005,6 @@ export default function Editor({
             >
               Set playback range
             </button>
-            {hasPlayRange && (
-              <button
-                type="button"
-                className={NAV_BTN}
-                onClick={clearPlayRange}
-                aria-label="Clear playback range"
-                title="Play the whole timeline again"
-              >
-                Clear range
-              </button>
-            )}
-            {hasPlayRange && (
-              <span className="text-[10px] text-[#ffd166]" aria-label="Playback range display">
-                Range {formatTimecode(rangeStart)} → {formatTimecode(rangeEnd)}
-              </span>
-            )}
           </div>
           <span aria-hidden="true" className="h-5 w-px bg-[#223650]" />
           <div className="flex shrink-0 items-center gap-1">
@@ -8912,7 +9164,8 @@ export default function Editor({
           <p className="text-[10px] leading-relaxed text-[#7b7b85]">
             Drag the playhead handle on the ruler to move the playhead, or click the ruler. Drag on the ruler or on empty
             track space to select a section, then play, cut, delete or trim the timeline to it. Double-click a clip to
-            rename it. Keys: Space plays, arrows step frames, I and O set in and out points, M adds a marker, S splits, L
+            rename it. To change the playback range, drag the IN or OUT flag on the ruler. Click × on a flag to remove
+            it. Keys: Space plays, arrows step frames, I and O set in and out points, M adds a marker, S splits, L
             toggles loop, F toggles follow playhead, + and - zoom, Delete removes the selected clip, Esc clears the
             selection.
           </p>
@@ -9046,7 +9299,7 @@ export default function Editor({
               </div>
               <div
                 data-timeline-ruler=""
-                className="relative h-6 flex-none cursor-pointer border-b border-[#232327] bg-[#141417]"
+                className="relative h-8 flex-none cursor-pointer border-b border-[#232327] bg-[#141417]"
                 style={{ width: laneWidth }}
                 onPointerDown={rulerPointerDown}
                 onPointerMove={moveRangeSelect}
@@ -9063,26 +9316,28 @@ export default function Editor({
                   </span>
                 ))}
                 {inPoint !== null && (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-0 bottom-0 z-10 border-l-2 border-[#7dffb0]"
-                    style={{ left: inPoint * pxPerSec }}
-                  >
-                    <span className="absolute top-0 left-0 bg-[#7dffb0] px-0.5 text-[8px] leading-3 font-semibold text-[#061326]">
-                      IN
-                    </span>
-                  </span>
+                  <RangeFlag
+                    kind="in"
+                    at={inPoint}
+                    pxPerSec={pxPerSec}
+                    onPointerDown={(event) => beginIoDrag("in", event)}
+                    onPointerMove={moveIoDrag}
+                    onPointerUp={endIoDrag}
+                    onKeyDown={(event) => handleIoKey("in", event)}
+                    onRemove={() => clearRangePoint("in")}
+                  />
                 )}
                 {outPoint !== null && (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-0 bottom-0 z-10 border-l-2 border-[#ff9f7a]"
-                    style={{ left: outPoint * pxPerSec }}
-                  >
-                    <span className="absolute top-0 left-0 bg-[#ff9f7a] px-0.5 text-[8px] leading-3 font-semibold text-[#061326]">
-                      OUT
-                    </span>
-                  </span>
+                  <RangeFlag
+                    kind="out"
+                    at={outPoint}
+                    pxPerSec={pxPerSec}
+                    onPointerDown={(event) => beginIoDrag("out", event)}
+                    onPointerMove={moveIoDrag}
+                    onPointerUp={endIoDrag}
+                    onKeyDown={(event) => handleIoKey("out", event)}
+                    onRemove={() => clearRangePoint("out")}
+                  />
                 )}
                 {project.timeline.markers.map((marker) => (
                   <span
@@ -9173,7 +9428,7 @@ export default function Editor({
                   onPointerUp={endPlayheadScrub}
                   onPointerCancel={endPlayheadScrub}
                   onKeyDown={handlePlayheadKey}
-                  className="absolute top-0 z-40 flex h-6 cursor-ew-resize touch-none items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8]"
+                  className="absolute top-0 z-40 flex h-8 cursor-ew-resize touch-none items-end focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8]"
                   style={{ left: playheadPx, touchAction: "none" }}
                 >
                   <span

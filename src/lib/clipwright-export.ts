@@ -138,6 +138,8 @@ export type ExportOptions = {
   fps?: number;
   /** Video bitrate boost over the quality preset. */
   bitrate?: ExportBitrateId;
+  /** Exports only this part of the timeline. The file starts at startSec and ends at endSec. */
+  range?: { startSec: number; endSec: number };
   mime?: string;
   onProgress?: (progress: ExportProgress) => void;
   /** Return true to stop the render. Nothing is saved in that case. */
@@ -203,8 +205,16 @@ function wait(ms: number): Promise<void> {
 export async function exportTimeline(options: ExportOptions): Promise<ExportResult> {
   const problem = exportSupportProblem();
   if (problem) throw new Error(problem);
-  const duration = timelineDuration(options.timeline);
-  if (duration <= 0) throw new Error("The timeline is empty. Add a clip first.");
+  const timelineLength = timelineDuration(options.timeline);
+  if (timelineLength <= 0) throw new Error("The timeline is empty. Add a clip first.");
+  const rawStart = options.range ? Number(options.range.startSec) : 0;
+  const rawEnd = options.range ? Number(options.range.endSec) : timelineLength;
+  const exportStart = Number.isFinite(rawStart) ? Math.min(Math.max(0, rawStart), timelineLength) : 0;
+  const exportEnd = Number.isFinite(rawEnd)
+    ? Math.min(Math.max(exportStart, rawEnd), timelineLength)
+    : timelineLength;
+  const duration = exportEnd - exportStart;
+  if (duration < 0.05) throw new Error("The export range is empty. Move the out point later, or clear the range.");
   const quality = options.quality ?? EXPORT_QUALITIES[1];
   const { width, height } = exportFrameSize(options.aspect, quality.shortSide);
   const fps = exportFrameRate(Number(options.fps ?? 30));
@@ -251,7 +261,7 @@ export async function exportTimeline(options: ExportOptions): Promise<ExportResu
     });
     recorder.start(200);
     options.onProgress?.({ ratio: 0, seconds: 0, duration });
-    engine.play(0);
+    engine.play(exportStart);
     let cancelled = false;
     const hardStopAt = performance.now() + (duration + 20) * 1000;
     await new Promise<void>((resolve) => {
@@ -262,12 +272,9 @@ export async function exportTimeline(options: ExportOptions): Promise<ExportResu
           return;
         }
         const now = engine.currentTime;
-        options.onProgress?.({
-          ratio: duration > 0 ? Math.min(1, now / duration) : 1,
-          seconds: Math.min(now, duration),
-          duration,
-        });
-        if (!engine.isPlaying && now >= duration - 0.02) {
+        const elapsed = Math.max(0, Math.min(now - exportStart, duration));
+        options.onProgress?.({ ratio: duration > 0 ? Math.min(1, elapsed / duration) : 1, seconds: elapsed, duration });
+        if (now >= exportEnd - 0.02) {
           resolve();
           return;
         }
@@ -280,6 +287,7 @@ export async function exportTimeline(options: ExportOptions): Promise<ExportResu
       step();
     });
     engine.pause();
+    if (!cancelled) engine.seek(exportEnd);
     await wait(160);
     if (recorder.state !== "inactive") recorder.stop();
     await stopped;
