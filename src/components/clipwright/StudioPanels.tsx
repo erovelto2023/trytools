@@ -32,7 +32,8 @@ import {
   X,
 } from "lucide-react";
 import { formatTimecode } from "@/lib/clipwright";
-import { CLIP_EFFECTS, CLIP_FX, CLIP_LOOKS, TRANSITION_GROUPS } from "@/lib/clipwright-timeline";
+import { drawFxThumb, drawFxThumbBase } from "@/lib/clipwright-fx";
+import { CLIP_EFFECTS, CLIP_FX, CLIP_FX_GROUPS, CLIP_LOOKS, TRANSITION_GROUPS, effectAt } from "@/lib/clipwright-timeline";
 
 /** Drag payload written by the asset library and read by the timeline lanes. */
 export const LIBRARY_DRAG_TYPE = "application/x-clipwright-asset";
@@ -190,9 +191,9 @@ export function StudioTopBar({
   onShortcuts: () => void;
 }) {
   const chip =
-    "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#308CF0] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none";
-  const idle = "border-[#223650] bg-[#15243A] text-[#E7EFFB] hover:border-[#308CF0] hover:bg-[#1B385A]";
-  const active = "border-[#308CF0] bg-[#1B385A] text-[#E7EFFB]";
+    "inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[11px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8] disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none";
+  const idle = "border-[#2c2c32] bg-[#202024] text-[#d6d6dc] hover:border-[#3d3d45] hover:bg-[#2a2a2f] hover:text-[#ffffff]";
+  const active = "border-[#00c2c8] bg-[#123b3e] text-[#c6f4f6]";
   const undoTitle = onUndo
     ? "Undo the last change (Ctrl+Z)"
     : "Undo is not available in this view.";
@@ -203,31 +204,32 @@ export function StudioTopBar({
     <div
       role="toolbar"
       aria-label="Studio toolbar"
-      className="flex flex-wrap items-center gap-2 rounded-xl border border-[#1c3049] bg-[#101D31] px-3 py-2"
+      className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#26262a] bg-[#18181b] px-2 py-1.5"
     >
-      <span className="mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#308CF0] text-[#061326]" aria-hidden="true">
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[#00c2c8] text-[#061415]" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           <rect x="3" y="6" width="18" height="12" rx="2" />
           <path d="M3 10h18M8 6l2 4M14 6l2 4" />
           <path d="M11 12.2l3 1.8-3 1.8z" fill="currentColor" stroke="none" />
         </svg>
       </span>
-      <span className="min-w-0">
-        <span className="block text-[10px] font-semibold tracking-[0.16em] text-[#93A9C5] uppercase">Clipwright Studio</span>
-        <span className="block max-w-[220px] truncate text-sm font-semibold text-[#E7EFFB]" title={projectName}>
+      <span className="flex min-w-0 items-center gap-2">
+        <span className="text-[13px] font-semibold tracking-tight text-[#f1f1f3]">Clipwright</span>
+        <span className="hidden max-w-[200px] truncate text-[11px] text-[#8b8b93] sm:block" title={projectName}>
           {projectName}
         </span>
       </span>
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] ${
-          saved && !storageWarning
-            ? "border-[#1f4d40] bg-[#0e2a24] text-[#22B88A]"
-            : "border-[#5a4a26] bg-[#2a2312] text-[#F0A64A]"
-        }`}
+        className="inline-flex items-center gap-1 rounded-md px-1 text-[10px]"
         title={saved && !storageWarning ? "Every change is saved in this browser." : "The browser could not save the newest changes."}
       >
-        <span className={`h-1.5 w-1.5 rounded-full ${saved && !storageWarning ? "bg-[#22B88A]" : "bg-[#F0A64A]"}`} aria-hidden="true" />
-        {saved && !storageWarning ? "Saved locally" : "Not saved"}
+        <span
+          className={`h-1.5 w-1.5 rounded-full ${saved && !storageWarning ? "bg-[#2ec4a0]" : "bg-[#f2b04c]"}`}
+          aria-hidden="true"
+        />
+        <span className={saved && !storageWarning ? "text-[#2ec4a0]" : "text-[#f2b04c]"}>
+          {saved && !storageWarning ? "Saved locally" : "Not saved"}
+        </span>
       </span>
 
       <span className="mx-1 hidden h-6 w-px bg-[#223650] sm:block" aria-hidden="true" />
@@ -246,11 +248,11 @@ export function StudioTopBar({
 
       <span className="mx-1 hidden h-6 w-px bg-[#223650] sm:block" aria-hidden="true" />
 
-      <div className="inline-flex items-center rounded-lg border border-[#223650] bg-[#0c1729] p-0.5" role="group" aria-label="Editing mode">
+      <div className="inline-flex items-center rounded-md border border-[#2c2c32] bg-[#121214] p-0.5" role="group" aria-label="Editing mode">
         <button
           type="button"
-          className={`rounded-md px-2.5 py-1 text-xs font-medium transition motion-reduce:transition-none ${
-            mode === "simple" ? "bg-[#308CF0] text-[#061326]" : "text-[#93A9C5] hover:text-[#E7EFFB]"
+          className={`rounded px-2 py-0.5 text-[11px] font-medium transition motion-reduce:transition-none ${
+            mode === "simple" ? "bg-[#00c2c8] text-[#061415]" : "text-[#9c9ca5] hover:text-[#f1f1f3]"
           }`}
           aria-pressed={mode === "simple"}
           aria-label="Simple editing mode"
@@ -261,8 +263,8 @@ export function StudioTopBar({
         </button>
         <button
           type="button"
-          className={`rounded-md px-2.5 py-1 text-xs font-medium transition motion-reduce:transition-none ${
-            mode === "advanced" ? "bg-[#308CF0] text-[#061326]" : "text-[#93A9C5] hover:text-[#E7EFFB]"
+          className={`rounded px-2 py-0.5 text-[11px] font-medium transition motion-reduce:transition-none ${
+            mode === "advanced" ? "bg-[#00c2c8] text-[#061415]" : "text-[#9c9ca5] hover:text-[#f1f1f3]"
           }`}
           aria-pressed={mode === "advanced"}
           aria-label="Advanced editing mode"
@@ -298,7 +300,7 @@ export function StudioTopBar({
         </button>
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#308CF0] bg-[#308CF0] px-3 py-1.5 text-xs font-semibold text-[#061326] transition hover:bg-[#5aa9ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#308CF0] motion-reduce:transition-none"
+          className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[#00c2c8] px-3 text-[11px] font-semibold text-[#061415] transition hover:bg-[#3fdfe4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8] motion-reduce:transition-none"
           onClick={onExport}
           aria-label="Go to the Export step"
           title="Open the Export step"
@@ -354,9 +356,18 @@ const EDITOR_SHORTCUTS: { keys: string; label: string }[] = [
   { keys: "Ctrl+V", label: "Paste the copied clip at the playhead" },
   { keys: "Ctrl+D", label: "Duplicate the selected clip" },
   { keys: "Ctrl+Arrow Up / Down", label: "Move the selected clip to the next track" },
+  { keys: "Space", label: "Play or pause the timeline" },
+  { keys: "Arrow Left / Right", label: "Step the playhead one frame (hold Shift for one second)" },
+  { keys: "Home / End", label: "Jump the playhead to the start or the end" },
+  { keys: "I / O", label: "Set the in point or the out point at the playhead" },
+  { keys: "M", label: "Add a marker at the playhead" },
+  { keys: "S", label: "Split the selected clip at the playhead" },
+  { keys: "Delete", label: "Delete the selected clip" },
+  { keys: "L / F", label: "Turn loop playback or follow playhead on and off" },
+  { keys: "+ / -", label: "Zoom the timeline in or out" },
   { keys: "Arrow keys", label: "Move, resize, or rotate the selected object on the preview" },
   { keys: "?", label: "Show or hide the workspace shortcut list" },
-  { keys: "Esc", label: "Close this list" },
+  { keys: "Esc", label: "Close this list, or clear the timeline selection" },
 ];
 
 export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -405,6 +416,145 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
       </div>
     </div>
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Live effect thumbnails                                              */
+/* ------------------------------------------------------------------ */
+
+const THUMB_W = 192;
+const THUMB_H = 96;
+/** Share of the full effect strength used in thumbnails, so each effect is easy to see. */
+const THUMB_AMOUNT = 0.78;
+
+let thumbBase: HTMLCanvasElement | null = null;
+
+/** The demo picture behind every effect thumbnail. It is drawn once and reused. */
+function getThumbBase(w: number, h: number): HTMLCanvasElement {
+  if (thumbBase && thumbBase.width === w && thumbBase.height === h) return thumbBase;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (ctx) drawFxThumbBase(ctx, w, h);
+  thumbBase = canvas;
+  return canvas;
+}
+
+type ThumbTick = (now: number) => void;
+
+/** One shared animation loop drives every visible effect thumbnail. */
+const thumbTicks = new Set<ThumbTick>();
+let thumbRaf = 0;
+let thumbLast = 0;
+const THUMB_FRAME_MS = 42;
+
+function runThumbTicks(now: number) {
+  if (thumbTicks.size === 0) {
+    thumbRaf = 0;
+    return;
+  }
+  thumbRaf = requestAnimationFrame(runThumbTicks);
+  if (document.hidden || now - thumbLast < THUMB_FRAME_MS) return;
+  thumbLast = now;
+  thumbTicks.forEach((tick) => tick(now));
+}
+
+function joinThumbTicks(tick: ThumbTick): () => void {
+  thumbTicks.add(tick);
+  if (!thumbRaf) {
+    thumbLast = 0;
+    thumbRaf = requestAnimationFrame(runThumbTicks);
+  }
+  return () => {
+    thumbTicks.delete(tick);
+  };
+}
+
+/** A small number from a text, used to give each thumbnail its own start point in the effect loop. */
+function thumbSeed(text: string): number {
+  let value = 7;
+  for (let i = 0; i < text.length; i += 1) value = (value * 31 + text.charCodeAt(i)) % 1000003;
+  return value;
+}
+
+/** Monitor frame width for the animations, in seconds. */
+const ANIM_LOOP = 2.2;
+
+/**
+ * A small live canvas for one library card. It draws the demo picture, then the
+ * picture effect (fx) or clip animation (anim) on top. It only animates while
+ * the card is on screen, and it shows one still frame when the user prefers
+ * reduced motion.
+ */
+function FxThumb({ fx, anim }: { fx?: string; anim?: string }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => setInView(entries.some((entry) => entry.isIntersecting)),
+      { rootMargin: "120px" }
+    );
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!inView) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    const base = getThumbBase(w, h);
+    const inAnim = anim !== undefined;
+    const id = inAnim ? anim : (fx ?? "");
+    const offset = ((thumbSeed(`${inAnim ? "anim" : "fx"}:${id}`) % 1000) / 1000) * 2.4;
+    const still = id === "";
+    const motion =
+      typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const paintFrame = (t: number) => {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+      ctx.filter = "none";
+      ctx.clearRect(0, 0, w, h);
+      if (inAnim) {
+        const local = ((t % ANIM_LOOP) + ANIM_LOOP) % ANIM_LOOP;
+        const state = effectAt(id, local, ANIM_LOOP);
+        ctx.globalAlpha = state.opacity;
+        ctx.translate(w / 2 + state.xOffset * w, h / 2);
+        ctx.scale(state.scale, state.scale);
+        ctx.drawImage(base, -w / 2, -h / 2, w, h);
+        ctx.restore();
+        return;
+      }
+      ctx.drawImage(base, 0, 0, w, h);
+      ctx.restore();
+      drawFxThumb(ctx, id, w, h, THUMB_AMOUNT, t);
+    };
+
+    if (still || motion) {
+      paintFrame(offset + 0.9);
+      return;
+    }
+
+    const start = performance.now();
+    const tick: ThumbTick = (now) => paintFrame(offset + ((now - start) / 1000) * 0.8);
+    paintFrame(offset);
+    return joinThumbTicks(tick);
+  }, [inView, fx, anim]);
+
+  return <canvas ref={canvasRef} width={THUMB_W} height={THUMB_H} className="absolute inset-0 h-full w-full" aria-hidden="true" />;
 }
 
 export function StudioLibrary({
@@ -562,7 +712,7 @@ export function StudioLibrary({
         thumbClass: "bg-[#1e2b52] text-[#9db4ff]",
       }));
   } else if (tab === "effects") {
-    categories = [{ id: "all", label: "All" }, { id: "anim", label: "Animations" }, { id: "fx", label: "Picture FX" }];
+    categories = [{ id: "all", label: "All" }, { id: "anim", label: "Animations" }, ...CLIP_FX_GROUPS.map((group) => ({ id: group.id, label: group.label }))];
     const anim = CLIP_EFFECTS.map((entry, index) => ({
       key: `effect:${entry.id}`,
       id: entry.id,
@@ -573,16 +723,28 @@ export function StudioLibrary({
       group: "anim",
       thumbClass: "bg-[#2a1f4d] text-[#c4a8ff]",
     }));
-    const fx = CLIP_FX.map((entry, index) => ({
-      key: `fx:${entry.id}`,
-      id: entry.id,
-      label: index === 0 ? "No picture effect" : entry.label,
-      sub: "Picture effect",
-      asset: "fx" as StudioAssetKind,
-      icon: SlidersHorizontal,
-      group: "fx",
-      thumbClass: "bg-[#3a2440] text-[#ff9ad5]",
-    }));
+    const fxStyles: Record<string, { icon: IconType; thumbClass: string }> = {
+      light: { icon: Sparkles, thumbClass: "bg-[#3a2f18] text-[#ffd166]" },
+      color: { icon: Wand2, thumbClass: "bg-[#3a2440] text-[#ff9ad5]" },
+      particles: { icon: Star, thumbClass: "bg-[#1e3a2f] text-[#7ee2a8]" },
+      pattern: { icon: Grid3x3, thumbClass: "bg-[#123b3e] text-[#5ee6ea]" },
+      distort: { icon: Film, thumbClass: "bg-[#2a2a30] text-[#e6e6ea]" },
+      retro: { icon: Clapperboard, thumbClass: "bg-[#2f2a3d] text-[#c4a8ff]" },
+    };
+    const fx = CLIP_FX.map((entry, index) => {
+      const style = fxStyles[entry.group] ?? fxStyles.distort;
+      const groupLabel = CLIP_FX_GROUPS.find((group) => group.id === entry.group)?.label ?? "Picture";
+      return {
+        key: `fx:${entry.id}`,
+        id: entry.id,
+        label: index === 0 ? "No picture effect" : entry.label,
+        sub: `${groupLabel} effect`,
+        asset: "fx" as StudioAssetKind,
+        icon: style.icon,
+        group: entry.group,
+        thumbClass: style.thumbClass,
+      };
+    });
     cards = [...anim, ...fx].filter((card) => category === "all" || card.group === category).filter((card) => matches(card.label, card.sub));
   } else if (tab === "filters") {
     cards = CLIP_LOOKS.filter((look) => matches(look.label)).map((look) => ({
@@ -610,25 +772,17 @@ export function StudioLibrary({
 
   const unavailable = UNAVAILABLE[tab];
   const filteredCaptions = captions.filter((caption) => matches(caption.name));
-  const panelBox = "rounded-lg border border-[#1c3049] bg-[#15243A]";
+  const panelBox = "rounded-md border border-[#26262a] bg-[#1d1d21]";
   const smallBtn =
-    "inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#2a4468] bg-[#15243A] px-2.5 py-1.5 text-[11px] font-medium text-[#E7EFFB] transition hover:border-[#308CF0] hover:bg-[#1B385A] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none";
+    "inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-md border border-[#2c2c32] bg-[#202024] px-2.5 text-[11px] font-medium text-[#e6e6ea] transition hover:border-[#3d3d45] hover:bg-[#2a2a2f] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none";
 
   return (
-    <div className="flex min-w-0 flex-col gap-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-[#E7EFFB]">Assets</h2>
-        <button type="button" onClick={onCollapse} aria-label="Collapse asset library" title="Hide the asset library" className="grid h-6 w-6 place-items-center rounded-md border border-[#223650] bg-[#15243A] text-[#93A9C5] hover:text-[#E7EFFB]">
-          <PanelLeftClose className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      </div>
-
-      <div className="flex min-w-0 items-start gap-2">
+    <div className="flex h-full min-w-0 flex-col gap-2">
+      <div className="flex items-center gap-1 border-b border-[#26262a] pb-1">
         <div
           role="tablist"
           aria-label="Asset library tabs"
-          aria-orientation="vertical"
-          className="flex w-[76px] shrink-0 flex-col gap-0.5 rounded-xl border border-[#14263d] bg-[#0a1526] p-1"
+          className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {TABS.map((entry) => {
             const Icon = entry.icon;
@@ -642,29 +796,56 @@ export function StudioLibrary({
                 aria-label={`${entry.label} assets`}
                 title={entry.label}
                 onClick={() => selectTab(entry.id)}
-                className={`flex flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-[10px] leading-tight font-medium transition motion-reduce:transition-none ${
-                  on ? "bg-[#1B385A] text-[#E7EFFB] shadow-[inset_2px_0_0_#308CF0]" : "text-[#93A9C5] hover:bg-[#101f35] hover:text-[#E7EFFB]"
+                className={`inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-[11px] leading-none font-medium whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8] motion-reduce:transition-none ${
+                  on ? "bg-[#2a2a30] text-[#2fe0e5]" : "text-[#9c9ca5] hover:bg-[#242428] hover:text-[#f1f1f3]"
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="max-w-full truncate">{entry.short}</span>
               </button>
             );
           })}
         </div>
-        <div className="min-w-0 flex-1 space-y-2.5">
+        <button type="button" onClick={onCollapse} aria-label="Collapse asset library" title="Hide the asset library" className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-[#9c9ca5] hover:bg-[#242428] hover:text-[#f1f1f3]">
+          <PanelLeftClose className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </div>
 
-      <label className="relative block">
-        <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#93A9C5]" aria-hidden="true" />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+
+      <div className="flex items-center gap-1.5">
+      <label className="relative block min-w-0 flex-1">
+        <Search className="pointer-events-none absolute top-1/2 left-2 h-3.5 w-3.5 -translate-y-1/2 text-[#9c9ca5]" aria-hidden="true" />
         <input
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           aria-label="Search assets"
           placeholder={`Search ${TABS.find((entry) => entry.id === tab)?.label.toLowerCase() ?? "assets"}…`}
-          className="w-full rounded-lg border border-[#223650] bg-[#0c1729] py-1.5 pr-2 pl-8 text-xs text-[#E7EFFB] placeholder:text-[#6f88a8] focus:border-[#308CF0] focus:outline-none"
+          className="w-full rounded-md border border-[#2c2c32] bg-[#121214] py-1 pr-2 pl-7 text-[11px] text-[#f1f1f3] placeholder:text-[#6f6f79] focus:border-[#24d3d8] focus:outline-none"
         />
       </label>
+      {(tab === "media" || tab === "audio") && (
+        <>
+          <button type="button" className={smallBtn} onClick={() => uploadRef.current?.click()} disabled={busy} aria-label="Add files to the asset library">
+            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+            {busy ? "Reading…" : "Import"}
+          </button>
+          <input
+            ref={uploadRef}
+            type="file"
+            accept="video/*,audio/*,image/*"
+            multiple
+            className="sr-only"
+            aria-label="Choose files for the asset library"
+            onChange={(event) => {
+              onUpload(event.target.files);
+              event.target.value = "";
+            }}
+          />
+        </>
+      )}
+      </div>
 
       {recent.length > 0 && (
         <div className="flex flex-wrap items-center gap-1" aria-label="Recently used assets">
@@ -710,27 +891,6 @@ export function StudioLibrary({
           >
             <Star className="h-3 w-3" aria-hidden="true" /> Favorites
           </button>
-        </div>
-      )}
-
-      {(tab === "media" || tab === "audio") && (
-        <div>
-          <button type="button" className={smallBtn} onClick={() => uploadRef.current?.click()} disabled={busy} aria-label="Add files to the asset library">
-            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-            {busy ? "Reading…" : "Add files"}
-          </button>
-          <input
-            ref={uploadRef}
-            type="file"
-            accept="video/*,audio/*,image/*"
-            multiple
-            className="sr-only"
-            aria-label="Choose files for the asset library"
-            onChange={(event) => {
-              onUpload(event.target.files);
-              event.target.value = "";
-            }}
-          />
         </div>
       )}
 
@@ -838,12 +998,13 @@ export function StudioLibrary({
           })}
         </ul>
       ) : (
-        <ul className="max-h-[520px] space-y-1.5 overflow-y-auto pr-0.5">
+        <div className="max-h-[520px] min-h-0 flex-1 overflow-y-auto pr-0.5">
+        <ul className="grid grid-cols-2 content-start gap-1.5">
           {cards.map((card) => {
             const Icon = card.icon;
             const on = favorites.includes(card.key);
             return (
-              <li key={card.key} className={`${panelBox} flex items-stretch gap-1 p-1`}>
+              <li key={card.key} className="relative overflow-hidden rounded-md border border-[#26262a] bg-[#1d1d21]">
                 <button
                   type="button"
                   draggable
@@ -861,20 +1022,29 @@ export function StudioLibrary({
                     perform(card.asset, card.id);
                     remember({ tab, asset: card.asset, id: card.id, label: card.label });
                   }}
-                  className="flex min-w-0 flex-1 cursor-grab items-center gap-2 rounded-md px-1 py-1 text-left transition hover:bg-[#1B385A] active:cursor-grabbing motion-reduce:transition-none"
+                  className="block w-full cursor-grab text-left transition hover:brightness-110 active:cursor-grabbing motion-reduce:transition-none"
                 >
-                  <span className={`grid h-9 w-12 shrink-0 place-items-center overflow-hidden rounded-md ${card.thumbClass ?? "bg-[#1B385A] text-[#E7EFFB]"}`} aria-hidden="true">
-                    {card.emoji ? (
-                      <span className="text-lg leading-none">{card.emoji}</span>
+                  <span
+                    className={`relative flex w-full items-center justify-center overflow-hidden ${
+                      card.asset === "fx" || card.asset === "effect" ? "aspect-[2/1] bg-[#141418]" : "h-16"
+                    } ${card.thumbClass ?? "bg-[#1B385A] text-[#E7EFFB]"}`}
+                    aria-hidden="true"
+                  >
+                    {card.asset === "fx" ? (
+                      <FxThumb fx={card.id} />
+                    ) : card.asset === "effect" ? (
+                      <FxThumb anim={card.id} />
+                    ) : card.emoji ? (
+                      <span className="text-2xl leading-none">{card.emoji}</span>
                     ) : card.swatch ? (
                       <span className="h-full w-full" style={{ background: "linear-gradient(135deg, #f4b183, #5aa9ff 55%, #16304f)", ...card.swatch }} />
                     ) : Icon ? (
-                      <Icon className="h-4 w-4" />
+                      <Icon className="h-5 w-5" />
                     ) : null}
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-medium text-[#E7EFFB]" title={card.label}>{card.label}</span>
-                    <span className="block truncate text-[10px] text-[#93A9C5]">{card.sub}</span>
+                  <span className="block min-w-0 px-1.5 py-1">
+                    <span className="block truncate text-[11px] font-medium text-[#f1f1f3]" title={card.label}>{card.label}</span>
+                    <span className="block truncate text-[10px] text-[#8b8b93]">{card.sub}</span>
                   </span>
                 </button>
                 <button
@@ -883,22 +1053,22 @@ export function StudioLibrary({
                   aria-pressed={on}
                   title="Favorite"
                   onClick={() => toggleFavorite(card.key)}
-                  className={`grid w-6 shrink-0 place-items-center rounded-md ${on ? "text-[#F0A64A]" : "text-[#6f88a8] hover:text-[#F0A64A]"}`}
+                  className={`absolute top-1 right-1 grid h-5 w-5 place-items-center rounded-full bg-[#0c0c0e]/70 ${on ? "text-[#F0A64A]" : "text-[#b9b9c2] hover:text-[#F0A64A]"}`}
                 >
-                  <Star className="h-3.5 w-3.5" aria-hidden="true" fill={on ? "currentColor" : "none"} />
+                  <Star className="h-3 w-3" aria-hidden="true" fill={on ? "currentColor" : "none"} />
                 </button>
               </li>
             );
           })}
         </ul>
+        </div>
       )}
 
-      <p className="text-[10px] leading-relaxed text-[#93A9C5]">
+      <p className="text-[10px] leading-relaxed text-[#7b7b85]">
         Click an asset to add or apply it. Drag media, text, or stickers straight onto a timeline track. Drag transitions,
         effects, and filters onto a clip.
       </p>
         </div>
-      </div>
     </div>
   );
 }

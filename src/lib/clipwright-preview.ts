@@ -19,6 +19,7 @@ import {
   type TimelineGrade,
   type VisualLayer,
 } from "./clipwright-timeline.ts";
+import { drawClipFx } from "./clipwright-fx.ts";
 
 export type PreviewMediaKind = "video" | "audio" | "image";
 export type PreviewMedia = Record<string, { url: string; kind: PreviewMediaKind }>;
@@ -1401,6 +1402,7 @@ export class TimelinePreview {
       else if (clip.fx === "vhs") drawVhs(ctx, width, height, amount, time);
       else if (clip.fx === "leak") drawLeak(ctx, width, height, amount, time);
       else if (clip.fx === "glitch") drawGlitchBars(ctx, width, height, amount, time);
+      else drawClipFx(ctx, clip.fx, width, height, amount, time);
     }
     if (txFx) {
       const alpha = Math.max(0, Math.min(1, layer.opacity));

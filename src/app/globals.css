@@ -1071,3 +1071,117 @@
 .cc-root:fullscreen .cc-toast {
   position: fixed;
 }
+
+/* Clipwright editor: CapCut-style neutral dark palette with teal accent, scoped to the editor workspace. */
+.cw-capcut .accent-\[\#308CF0\] { accent-color: #00bfc5 !important; }
+.cw-capcut .accent-\[\#5aa9ff\] { accent-color: #24d3d8 !important; }
+.cw-capcut .bg-\[\#050b15\] { background-color: #0c0c0e !important; }
+.cw-capcut .bg-\[\#061326\]\/70 { background-color: rgba(7, 25, 26, 0.7) !important; }
+.cw-capcut .bg-\[\#061326\]\/75 { background-color: rgba(7, 25, 26, 0.75) !important; }
+.cw-capcut .bg-\[\#081221\] { background-color: #141417 !important; }
+.cw-capcut .bg-\[\#0a1526\] { background-color: #161619 !important; }
+.cw-capcut .bg-\[\#0a1526\]\/80 { background-color: rgba(22, 22, 25, 0.8) !important; }
+.cw-capcut .bg-\[\#0a1526\]\/85 { background-color: rgba(22, 22, 25, 0.85) !important; }
+.cw-capcut .bg-\[\#0a1a30\] { background-color: #123b3e !important; }
+.cw-capcut .bg-\[\#0b1729\] { background-color: #18181b !important; }
+.cw-capcut .bg-\[\#0b1829\] { background-color: #17171a !important; }
+.cw-capcut .bg-\[\#0b1829\]\/60 { background-color: rgba(23, 23, 26, 0.6) !important; }
+.cw-capcut .bg-\[\#0c1729\] { background-color: #17171a !important; }
+.cw-capcut .bg-\[\#0c1a2e\] { background-color: #18181b !important; }
+.cw-capcut .bg-\[\#0d1b30\] { background-color: #1b1b1f !important; }
+.cw-capcut .bg-\[\#0d2240\] { background-color: #124649 !important; }
+.cw-capcut .bg-\[\#0e1c31\] { background-color: #161618 !important; }
+.cw-capcut .bg-\[\#0e2a24\] { background-color: #0f2a22 !important; }
+.cw-capcut .bg-\[\#0f2a33\] { background-color: #1b3531 !important; }
+.cw-capcut .bg-\[\#101D31\] { background-color: #1a1a1d !important; }
+.cw-capcut .bg-\[\#10294a\] { background-color: #124649 !important; }
+.cw-capcut .bg-\[\#112541\] { background-color: #222226 !important; }
+.cw-capcut .bg-\[\#12325a\] { background-color: #134547 !important; }
+.cw-capcut .bg-\[\#142d4d\] { background-color: #1c3a3d !important; }
+.cw-capcut .bg-\[\#15243A\] { background-color: #26262b !important; }
+.cw-capcut .bg-\[\#152a47\] { background-color: #2a2a31 !important; }
+.cw-capcut .bg-\[\#15365f\] { background-color: #113b3e !important; }
+.cw-capcut .bg-\[\#16263d\] { background-color: #232327 !important; }
+.cw-capcut .bg-\[\#1B385A\] { background-color: #2c2c32 !important; }
+.cw-capcut .bg-\[\#1c1f3d\] { background-color: #1C1F3D !important; }
+.cw-capcut .bg-\[\#1c3557\] { background-color: #262c33 !important; }
+.cw-capcut .bg-\[\#1e2b52\] { background-color: #2a2a30 !important; }
+.cw-capcut .bg-\[\#223650\] { background-color: #303036 !important; }
+.cw-capcut .bg-\[\#22B88A\] { background-color: #2ec4a0 !important; }
+.cw-capcut .bg-\[\#2a1a26\] { background-color: #2A1A26 !important; }
+.cw-capcut .bg-\[\#2a1f4d\] { background-color: #2a2440 !important; }
+.cw-capcut .bg-\[\#2a2312\] { background-color: #33290f !important; }
+.cw-capcut .bg-\[\#308CF0\] { background-color: #00bfc5 !important; }
+.cw-capcut .bg-\[\#3a2440\] { background-color: #38242f !important; }
+.cw-capcut .bg-\[\#5aa9ff\] { background-color: #24d3d8 !important; }
+.cw-capcut .bg-\[\#5aa9ff\]\/5 { background-color: rgba(36, 211, 216, 0.05) !important; }
+.cw-capcut .bg-\[\#5aa9ff\]\/50 { background-color: rgba(36, 211, 216, 0.5) !important; }
+.cw-capcut .bg-\[\#6cc0ff\] { background-color: #3fd7dc !important; }
+.cw-capcut .bg-\[\#6cc0ff\]\/90 { background-color: rgba(63, 215, 220, 0.9) !important; }
+.cw-capcut .bg-\[\#7cc4ff\] { background-color: #5fe0e5 !important; }
+.cw-capcut .bg-\[\#F0A64A\] { background-color: #f2b04c !important; }
+.cw-capcut .border-\[\#061326\] { border-color: #07191a !important; }
+.cw-capcut .border-\[\#14263d\] { border-color: #232327 !important; }
+.cw-capcut .border-\[\#16263d\] { border-color: #232327 !important; }
+.cw-capcut .border-\[\#1a2c45\] { border-color: #28282d !important; }
+.cw-capcut .border-\[\#1b2d47\] { border-color: #25252a !important; }
+.cw-capcut .border-\[\#1c3049\] { border-color: #2a2a2f !important; }
+.cw-capcut .border-\[\#1f4d40\] { border-color: #1e4a3f !important; }
+.cw-capcut .border-\[\#223650\] { border-color: #303036 !important; }
+.cw-capcut .border-\[\#234b80\] { border-color: #1e5f63 !important; }
+.cw-capcut .border-\[\#2a4468\] { border-color: #3a3a42 !important; }
+.cw-capcut .border-\[\#308CF0\] { border-color: #00bfc5 !important; }
+.cw-capcut .border-\[\#308CF0\]\/60 { border-color: rgba(0, 191, 197, 0.6) !important; }
+.cw-capcut .border-\[\#4a4468\] { border-color: #4f4433 !important; }
+.cw-capcut .border-\[\#5a3243\] { border-color: #5a3540 !important; }
+.cw-capcut .border-\[\#5a4a26\] { border-color: #5a4a26 !important; }
+.cw-capcut .border-\[\#5aa9ff\] { border-color: #24d3d8 !important; }
+.cw-capcut .border-\[\#7cbcff\]\/50 { border-color: rgba(95, 224, 229, 0.5) !important; }
+.cw-capcut .border-\[\#F0A64A\] { border-color: #f2b04c !important; }
+.cw-capcut .focus-visible\:outline-\[\#308CF0\]:focus-visible { outline-color: #00bfc5 !important; }
+.cw-capcut .focus-visible\:outline-\[\#5aa9ff\]:focus-visible { outline-color: #24d3d8 !important; }
+.cw-capcut .focus\:border-\[\#308CF0\]:focus { border-color: #00bfc5 !important; }
+.cw-capcut .focus\:border-\[\#5aa9ff\]:focus { border-color: #24d3d8 !important; }
+.cw-capcut .group:hover .group-hover\:bg-\[\#308CF0\] { background-color: #00bfc5 !important; }
+.cw-capcut .hover\:bg-\[\#101f35\]:hover { background-color: #242428 !important; }
+.cw-capcut .hover\:bg-\[\#102036\]:hover { background-color: #242428 !important; }
+.cw-capcut .hover\:bg-\[\#13294a\]:hover { background-color: #242428 !important; }
+.cw-capcut .hover\:bg-\[\#142741\]:hover { background-color: #2a2a31 !important; }
+.cw-capcut .hover\:bg-\[\#152a47\]:hover { background-color: #2a2a31 !important; }
+.cw-capcut .hover\:bg-\[\#17304d\]:hover { background-color: #2a2a31 !important; }
+.cw-capcut .hover\:bg-\[\#17304e\]:hover { background-color: #2a2a31 !important; }
+.cw-capcut .hover\:bg-\[\#1B385A\]:hover { background-color: #2c2c32 !important; }
+.cw-capcut .hover\:bg-\[\#351f2c\]:hover { background-color: #3a2028 !important; }
+.cw-capcut .hover\:bg-\[\#3a1a22\]:hover { background-color: #3a2028 !important; }
+.cw-capcut .hover\:bg-\[\#5aa9ff\]:hover { background-color: #24d3d8 !important; }
+.cw-capcut .hover\:bg-\[\#7cbcff\]:hover { background-color: #5fe0e5 !important; }
+.cw-capcut .hover\:bg-\[\#9dd4ff\]:hover { background-color: #8ee9ed !important; }
+.cw-capcut .hover\:border-\[\#2f4d74\]:hover { border-color: #4a4a54 !important; }
+.cw-capcut .hover\:border-\[\#308CF0\]:hover { border-color: #00bfc5 !important; }
+.cw-capcut .hover\:border-\[\#35557f\]:hover { border-color: #4a4a54 !important; }
+.cw-capcut .hover\:border-\[\#7a3d52\]:hover { border-color: #7a4050 !important; }
+.cw-capcut .hover\:text-\[\#E7EFFB\]:hover { color: #f1f1f3 !important; }
+.cw-capcut .hover\:text-\[\#F0A64A\]:hover { color: #f2b04c !important; }
+.cw-capcut .hover\:text-\[\#e6effc\]:hover { color: #ededf0 !important; }
+.cw-capcut .placeholder\:text-\[\#52709a\]::placeholder { color: #6f6f79 !important; }
+.cw-capcut .placeholder\:text-\[\#6f88a8\]::placeholder { color: #7b7b85 !important; }
+.cw-capcut .ring-\[\#5aa9ff\] { --tw-ring-color: #24d3d8 !important; }
+.cw-capcut .text-\[\#061326\] { color: #07191a !important; }
+.cw-capcut .text-\[\#22B88A\] { color: #2ec4a0 !important; }
+.cw-capcut .text-\[\#5aa9ff\] { color: #24d3d8 !important; }
+.cw-capcut .text-\[\#6f88a8\] { color: #7b7b85 !important; }
+.cw-capcut .text-\[\#7fd0ff\] { color: #63e1e6 !important; }
+.cw-capcut .text-\[\#8fa7c7\] { color: #9a9aa3 !important; }
+.cw-capcut .text-\[\#93A9C5\] { color: #9c9ca5 !important; }
+.cw-capcut .text-\[\#9db4d2\] { color: #a6a6ae !important; }
+.cw-capcut .text-\[\#E7EFFB\] { color: #f1f1f3 !important; }
+.cw-capcut .text-\[\#F0A64A\] { color: #f2b04c !important; }
+.cw-capcut .text-\[\#a9d1ff\] { color: #b9eff2 !important; }
+.cw-capcut .text-\[\#b9cdea\] { color: #c0c0c8 !important; }
+.cw-capcut .text-\[\#b9dcff\] { color: #c6f4f6 !important; }
+.cw-capcut .text-\[\#c5d8f0\] { color: #c6c6cd !important; }
+.cw-capcut .text-\[\#d5e3f7\] { color: #d6d6dc !important; }
+.cw-capcut .text-\[\#d7ebff\] { color: #dcf7f8 !important; }
+.cw-capcut .text-\[\#e6effc\] { color: #ededf0 !important; }
+.cw-capcut .text-\[\#eaf2ff\] { color: #f3f3f5 !important; }
+.cw-capcut .text-\[\#f2f7ff\] { color: #fafafb !important; }

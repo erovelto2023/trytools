@@ -85,6 +85,7 @@ import {
   CLIP_EFFECTS,
   CROP_ASPECTS,
   CLIP_FX,
+  CLIP_FX_GROUPS,
   CLIP_LOOKS,
   CLIP_MASKS,
   CLIP_SHAPES,
@@ -159,6 +160,7 @@ import {
   motionPathPoints,
   neighborKeyframe,
   pasteKeyframe,
+  liftTimelineRanges,
   linkTimelineClips,
   moveTimelineClip,
   moveTrack,
@@ -403,13 +405,13 @@ type RecEntry = {
   stopping: boolean;
 };
 
-const TRACK_HEADER_WIDTH = 200;
-const TIMELINE_ACCENT = "#5aa9ff";
+const TRACK_HEADER_WIDTH = 136;
+const TIMELINE_ACCENT = "#2ce0e6";
 
 /** Small button for timeline navigation controls. */
 const NAV_BTN =
-  "inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-[#223650] bg-[#0b1829] px-2 text-[11px] text-[#c5d8f0] transition hover:bg-[#17304d] hover:text-[#ffffff] disabled:cursor-not-allowed disabled:opacity-35 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff]";
-const NAV_ON = { background: "#15365f", color: "#b9dcff" };
+  "inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded border border-[#2c2c32] bg-[#1a1a1d] px-1.5 text-[10px] whitespace-nowrap text-[#b9b9c2] transition hover:bg-[#2a2a31] hover:text-[#ffffff] disabled:cursor-not-allowed disabled:opacity-35 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8]";
+const NAV_ON = { background: "#123b3e", color: "#c6f4f6" };
 const MINI_BTN =
   "rounded px-1.5 py-0.5 text-[10px] font-medium text-[#b9cdea] transition hover:bg-[#102036] hover:text-white disabled:cursor-not-allowed disabled:opacity-30 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff]";
 
@@ -420,9 +422,9 @@ const EDITOR_STEPS: { id: EditorStep; number: number; label: string; hint: strin
 ];
 
 const CLIP_COLORS: Record<string, { bg: string; border: string; text: string }> = {
-  video: { bg: "#173a63", border: "#3f7fd0", text: "#eaf2ff" },
-  image: { bg: "#1d3a5c", border: "#5aa9ff", text: "#eaf2ff" },
-  audio: { bg: "#1b4a5c", border: "#3fb7d9", text: "#e6f8ff" },
+  video: { bg: "#12454b", border: "#1f9aa2", text: "#f0fdfd" },
+  image: { bg: "#173c47", border: "#3a9fbd", text: "#f0fbfd" },
+  audio: { bg: "#153f3a", border: "#35b8a6", text: "#e9fbf5" },
   text: { bg: "#3a3160", border: "#a78bfa", text: "#f0ecff" },
   shape: { bg: "#1d4b5c", border: "#5ac8fa", text: "#e6f8ff" },
   nest: { bg: "#243a66", border: "#7c9cff", text: "#e8edff" },
@@ -430,19 +432,19 @@ const CLIP_COLORS: Record<string, { bg: string; border: string; text: string }> 
 
 /** Track header colours by track type. */
 const TRACK_COLORS: Record<TrackKind, { bg: string; border: string; text: string; label: string }> = {
-  video: { bg: "#15365f", border: "#3f7fd0", text: "#eaf2ff", label: "#9dc4ff" },
+  video: { bg: "#173a3d", border: "#1f9aa2", text: "#e6fbfb", label: "#8ad4d8" },
   overlay: { bg: "#2f2a55", border: "#a78bfa", text: "#f0ecff", label: "#c9b8ff" },
-  image: { bg: "#1b3a50", border: "#5aa9ff", text: "#eaf6ff", label: "#9fd0ff" },
+  image: { bg: "#1b3540", border: "#3a9fbd", text: "#eaf6ff", label: "#9fd0e0" },
   text: { bg: "#3d3418", border: "#ffd166", text: "#fff3d0", label: "#ffd98a" },
   captions: { bg: "#3a2c1d", border: "#f0a95c", text: "#fff0dc", label: "#ffc78f" },
-  audio: { bg: "#143f4d", border: "#3fb7d9", text: "#e6f8ff", label: "#8ad9ee" },
+  audio: { bg: "#16362f", border: "#35b8a6", text: "#e6f8f1", label: "#86d9c9" },
   effects: { bg: "#123a33", border: "#4fd1a5", text: "#e4fff6", label: "#8ce6c8" },
   adjustment: { bg: "#3a2330", border: "#f08ab0", text: "#ffeaf2", label: "#f5a9c6" },
 };
 
 /** Small icon button for the timeline tool strip. */
 const TOOL_BTN =
-  "inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[#b9cdea] transition hover:bg-[#17304d] hover:text-[#ffffff] disabled:cursor-not-allowed disabled:opacity-35 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff]";
+  "inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[#c2c2c9] transition hover:bg-[#2a2a31] hover:text-[#ffffff] disabled:cursor-not-allowed disabled:opacity-30 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8]";
 
 /** Tools that change what a click or drag on the timeline does. */
 const EDIT_TOOLS: { id: EditTool; label: string; hint: string; icon: ReactNode }[] = [
@@ -1197,23 +1199,23 @@ function InspectorSection({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <section className="rounded-lg border border-[#1a2c45] bg-[#0b1729]">
+    <section className="rounded-md border border-[#26262a] bg-[#1a1a1d]">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full cursor-pointer items-center justify-between gap-2 px-2.5 py-2 text-left transition hover:bg-[#101f35] motion-reduce:transition-none"
+        className="flex w-full cursor-pointer items-center justify-between gap-2 px-2.5 py-1.5 text-left transition hover:bg-[#242428] motion-reduce:transition-none"
       >
         <span className="flex min-w-0 items-center gap-1.5">
           <ChevronRight
-            className={`h-3.5 w-3.5 shrink-0 text-[#8fa7c7] transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
+            className={`h-3 w-3 shrink-0 text-[#9a9aa3] transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
             aria-hidden="true"
           />
-          <span className="truncate text-xs font-semibold text-[#eaf2ff]">{title}</span>
+          <span className="truncate text-[11px] font-semibold text-[#e6e6ea]">{title}</span>
         </span>
-        {hint && <span className={`truncate text-[10px] text-[#6f88a8] ${open ? "hidden" : ""}`}>{hint}</span>}
+        {hint && <span className={`truncate text-[10px] text-[#7b7b85] ${open ? "hidden" : ""}`}>{hint}</span>}
       </button>
-      <div className={`border-t border-[#14263d] p-2.5 ${open ? "" : "hidden"}`}>{children}</div>
+      <div className={`border-t border-[#232327] p-2.5 ${open ? "" : "hidden"}`}>{children}</div>
     </section>
   );
 }
@@ -1246,34 +1248,34 @@ function FoldPanel({
     if (forceOpen) setOpen(true);
   }, [forceOpen]);
   return (
-    <section aria-label={label} style={style} className={`${panelClass} min-w-0`}>
+    <section aria-label={label} style={style} className="min-w-0 rounded-md border border-[#26262a] bg-[#1a1a1d]">
       <div className="flex items-center gap-2">
         <button
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((value) => !value)}
-          className={`flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-2xl px-3 py-2.5 text-left transition hover:bg-[#101f35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] motion-reduce:transition-none ${action ? "" : "sm:px-4"}`}
+          className={`flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-left transition hover:bg-[#242428] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8] motion-reduce:transition-none ${action ? "" : "sm:px-2.5"}`}
         >
           <ChevronRight
-            className={`h-4 w-4 shrink-0 text-[#8fa7c7] transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
+            className={`h-3 w-3 shrink-0 text-[#9a9aa3] transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
             aria-hidden="true"
           />
-          <span className="truncate text-sm font-semibold text-[#eaf2ff]">{title}</span>
+          <span className="truncate text-[11px] font-semibold text-[#e6e6ea]">{title}</span>
           {badge && (
-            <span className="rounded-full border border-[#223650] bg-[#0a1526] px-2 py-0.5 text-[10px] font-medium text-[#9db4d2]">
+            <span className="shrink-0 whitespace-nowrap rounded-full border border-[#2c2c32] bg-[#141417] px-1.5 py-0.5 text-[10px] font-medium text-[#a8a8b0]">
               {badge}
             </span>
           )}
-          {hint && (
-            <span className={`ml-auto text-right text-[11px] text-[#6f88a8] ${open ? "hidden" : action ? "hidden sm:inline" : ""}`}>
+          {hint && !badge && (
+            <span className={`ml-auto text-right text-[10px] text-[#7b7b85] ${open ? "hidden" : action ? "hidden sm:inline" : ""}`}>
               {hint}
             </span>
           )}
         </button>
         {action && <div className="flex shrink-0 items-center gap-1.5 pr-2.5 sm:pr-3">{action}</div>}
       </div>
-      <div id={panelId} className={open ? "border-t border-[#14263d] p-3 sm:p-4" : "hidden"}>
+      <div id={panelId} className={open ? "border-t border-[#232327] p-2.5 sm:p-3" : "hidden"}>
         {children}
       </div>
     </section>
@@ -1402,6 +1404,8 @@ export default function Editor({
   const [proxyOn, setProxyOn] = useState(false);
   const [editTool, setEditTool] = useState<EditTool>("select");
   const [multiSelectOn, setMultiSelectOn] = useState(false);
+  const [followPlayhead, setFollowPlayhead] = useState(true);
+  const [clipRename, setClipRename] = useState<{ id: string; draft: string } | null>(null);
   const [transitionMenu, setTransitionMenu] = useState<{ left: number; top: number } | null>(null);
   const [transitionFavorites, setTransitionFavorites] = useState<TransitionFavorite[]>([]);
   const rollRef = useRef<RollInfo | null>(null);
@@ -1413,6 +1417,10 @@ export default function Editor({
   const [rangeDrag, setRangeDrag] = useState<{ startSec: number; endSec: number } | null>(null);
   const rangeAnchorRef = useRef<{ pointerId: number; atSec: number; x: number } | null>(null);
   const rangeDragRef = useRef<{ startSec: number; endSec: number } | null>(null);
+  const rangeEdgeRef = useRef<{ pointerId: number; edge: "start" | "end"; rect: DOMRect } | null>(null);
+  const scrubRef = useRef<{ pointerId: number; rect: DOMRect } | null>(null);
+  const followRef = useRef(true);
+  const ppsRef = useRef(64);
   const [clipMenu, setClipMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [clipboardName, setClipboardName] = useState("");
   const clipClipboardRef = useRef<TimelineClip | null>(null);
@@ -1443,7 +1451,7 @@ export default function Editor({
   const [editMode, setEditMode] = useState<StudioEditMode>("advanced");
   const [libraryWidth, setLibraryWidth] = useState(330);
   const [inspectorWidth, setInspectorWidth] = useState(340);
-  const [timelineHeight, setTimelineHeight] = useState(420);
+  const [timelineHeight, setTimelineHeight] = useState(300);
   const [libraryCollapsed, setLibraryCollapsed] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
   const [timelineCollapsed, setTimelineCollapsed] = useState(false);
@@ -1458,7 +1466,7 @@ export default function Editor({
         const data = JSON.parse(raw) as Record<string, unknown>;
         if (typeof data.libraryWidth === "number") setLibraryWidth(Math.min(420, Math.max(230, Math.round(data.libraryWidth))));
         if (typeof data.inspectorWidth === "number") setInspectorWidth(Math.min(520, Math.max(300, Math.round(data.inspectorWidth))));
-        if (typeof data.timelineHeight === "number") setTimelineHeight(Math.min(900, Math.max(180, Math.round(data.timelineHeight))));
+        if (typeof data.timelineHeight === "number") setTimelineHeight(Math.min(900, Math.max(160, Math.round(data.timelineHeight))));
         if (typeof data.libraryCollapsed === "boolean") setLibraryCollapsed(data.libraryCollapsed);
         if (typeof data.inspectorCollapsed === "boolean") setInspectorCollapsed(data.inspectorCollapsed);
         if (typeof data.timelineCollapsed === "boolean") setTimelineCollapsed(data.timelineCollapsed);
@@ -1530,6 +1538,7 @@ export default function Editor({
             setTime(nextTime);
           }
           setPlaying(isPlaying);
+          if (isPlaying && followRef.current) keepPlayheadVisible(nextTime);
           // Playback range: loop back to the in point, or stop at the out point.
           const range = playRangeRef.current;
           if (isPlaying && range && nextTime >= range.endSec - 0.02) {
@@ -1682,6 +1691,8 @@ export default function Editor({
     projectRef.current = project;
     onUpdateRef.current = onUpdate;
     stopVoiceoverRef.current = stopVoiceover;
+    followRef.current = followPlayhead;
+    ppsRef.current = pxPerSec;
   });
 
   /* Elapsed time of a running voiceover take. */
@@ -1883,6 +1894,120 @@ export default function Editor({
   }));
   const handleClip = selected && (selected.kind === "video" || selected.kind === "image" || selected.kind === "shape") ? selected : null;
 
+  /* Editor keyboard shortcuts for the timeline. They do not fire while you type or use a control. */
+  useEffect(() => {
+    if (step !== "edit") return;
+    function onKey(event: KeyboardEvent) {
+      if (event.defaultPrevented) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (clipMenu || transitionMenu || trackNoteEdit || markerEdit || clipRename || shortcutsOpen) return;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (
+        target &&
+        target.closest(
+          "input, textarea, select, button, a, [contenteditable='true'], [role='button'], [role='slider'], [role='menuitem'], [role='menu']"
+        )
+      ) {
+        return;
+      }
+      const key = event.key;
+      if (key === " ") {
+        event.preventDefault();
+        togglePlay();
+        return;
+      }
+      if (key === "ArrowLeft" || key === "ArrowRight") {
+        event.preventDefault();
+        const direction = key === "ArrowLeft" ? -1 : 1;
+        if (event.shiftKey) {
+          engineRef.current?.pause();
+          seekTo(
+            Math.min(timelineDuration(projectRef.current.timeline), Math.max(0, round2(timeRef.current + direction)))
+          );
+        } else {
+          stepFrame(direction);
+        }
+        return;
+      }
+      if (key === "Home") {
+        event.preventDefault();
+        engineRef.current?.pause();
+        seekTo(0);
+        return;
+      }
+      if (key === "End") {
+        event.preventDefault();
+        engineRef.current?.pause();
+        seekTo(timelineDuration(projectRef.current.timeline));
+        return;
+      }
+      if (key === "i" || key === "I") {
+        setInPointAtPlayhead();
+        return;
+      }
+      if (key === "o" || key === "O") {
+        setOutPointAtPlayhead();
+        return;
+      }
+      if (key === "m" || key === "M") {
+        addMarkerAtPlayhead();
+        return;
+      }
+      if (key === "l" || key === "L") {
+        setLoopOn((value) => !value);
+        return;
+      }
+      if (key === "f" || key === "F") {
+        setFollowPlayhead((value) => !value);
+        return;
+      }
+      if (key === "s" || key === "S") {
+        if (selected && inside && !locked) splitSelected();
+        return;
+      }
+      if (key === "Delete" || key === "Backspace") {
+        if (selected && !locked) {
+          event.preventDefault();
+          deleteSelected();
+        }
+        return;
+      }
+      if (key === "+" || key === "=") {
+        event.preventDefault();
+        setPxPerSec((value) => Math.min(200, value + 16));
+        return;
+      }
+      if (key === "-" || key === "_") {
+        event.preventDefault();
+        setPxPerSec((value) => Math.max(24, value - 16));
+        return;
+      }
+      if (key === "Escape") {
+        if (rangeSel) {
+          setRangeSel(null);
+          setNote("Selected section cleared.");
+        } else if (selectedId) {
+          selectOnly(null);
+        }
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [
+    step,
+    clipMenu,
+    transitionMenu,
+    trackNoteEdit,
+    markerEdit,
+    clipRename,
+    shortcutsOpen,
+    selected,
+    inside,
+    locked,
+    selectedId,
+    rangeSel,
+  ]);
+
   function seekTo(value: number) {
     const engine = engineRef.current;
     const next = Math.min(duration, Math.max(0, value));
@@ -1890,6 +2015,18 @@ export default function Editor({
     lastShownRef.current = next;
     setTime(next);
     engine?.seek(next);
+  }
+
+  /** Scrolls the timeline so the playhead stays in view. */
+  function keepPlayheadVisible(sec: number) {
+    const el = timelineScrollRef.current;
+    if (!el) return;
+    const x = TRACK_HEADER_WIDTH + sec * ppsRef.current;
+    const left = el.scrollLeft + TRACK_HEADER_WIDTH;
+    const right = el.scrollLeft + el.clientWidth;
+    if (x > right - 48 || x < left + 16) {
+      el.scrollLeft = Math.max(0, x - TRACK_HEADER_WIDTH - 32);
+    }
   }
 
   const frameStep = 1 / 30;
@@ -2050,6 +2187,77 @@ export default function Editor({
     setNote(`Timeline zoom ${zoomOut ? "out" : "in"}: ${next} pixels per second.`);
   }
 
+  /** Time under the pointer while the playhead handle is dragged. */
+  function scrubTimeAt(rect: DOMRect, clientX: number): number {
+    const raw = Math.max(0, Math.min(Math.max(duration, 0.1), (clientX - rect.left) / pxPerSec));
+    if (!snapOn) return round2(raw);
+    const timeline = projectRef.current.timeline;
+    const candidates = [0];
+    for (const clip of timeline.clips) {
+      candidates.push(clip.startSec, timelineClipEnd(clip));
+    }
+    for (const marker of timeline.markers) candidates.push(marker.atSec);
+    return Math.max(0, Math.min(duration, round2(snapTime(raw, candidates, 8 / pxPerSec))));
+  }
+
+  /** Starts a scrub when the user drags the playhead handle on the ruler. */
+  function beginPlayheadScrub(event: ReactPointerEvent<HTMLElement>) {
+    if (event.button > 0) return;
+    const ruler = timelineScrollRef.current?.querySelector<HTMLElement>("[data-timeline-ruler]");
+    if (!ruler) return;
+    event.preventDefault();
+    event.stopPropagation();
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // The drag still works while the pointer stays on the handle.
+    }
+    scrubRef.current = { pointerId: event.pointerId, rect: ruler.getBoundingClientRect() };
+    engineRef.current?.pause();
+    seekTo(scrubTimeAt(scrubRef.current.rect, event.clientX));
+  }
+
+  function movePlayheadScrub(event: ReactPointerEvent<HTMLElement>) {
+    const info = scrubRef.current;
+    if (!info || info.pointerId !== event.pointerId) return;
+    seekTo(scrubTimeAt(info.rect, event.clientX));
+  }
+
+  function endPlayheadScrub(event: ReactPointerEvent<HTMLElement>) {
+    const info = scrubRef.current;
+    if (!info || info.pointerId !== event.pointerId) return;
+    scrubRef.current = null;
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      // The pointer capture may already be gone.
+    }
+    setNote(`Playhead at ${formatTimecode(timeRef.current)}.`);
+  }
+
+  /** Arrow keys on the playhead handle move the playhead. */
+  function handlePlayheadKey(event: ReactKeyboardEvent<HTMLElement>) {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      event.stopPropagation();
+      stepFrame(-1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      event.stopPropagation();
+      stepFrame(1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      event.stopPropagation();
+      engineRef.current?.pause();
+      seekTo(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      event.stopPropagation();
+      engineRef.current?.pause();
+      seekTo(duration);
+    }
+  }
+
   /** Ruler clicks run the active tool, or drag a range as before. */
   function rulerPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     const atSec = rangeTimeAt(event.currentTarget, event.clientX);
@@ -2076,7 +2284,14 @@ export default function Editor({
       zoomAtTime(atSec, event.altKey || event.shiftKey, event.clientX);
       return;
     }
-    if (editTool === "range") startRangeSelect(event);
+    if (editTool === "range") {
+      startRangeSelect(event);
+      return;
+    }
+    if (editTool === "select" && event.target === event.currentTarget) {
+      if (selectedId !== null || alsoSelected.length > 0) selectOnly(null);
+      startRangeSelect(event);
+    }
   }
 
   /** Hand tool: drags the timeline view inside its scroll box. */
@@ -3684,6 +3899,31 @@ export default function Editor({
     commit((timeline) => trimTimelineClip(timeline, selected.id, { outSec: newOut }, selectedMax));
   }
 
+  /** Opens the inline name box on a clip. Double-click does this. */
+  function startClipRename(clip: TimelineClip) {
+    const track = project.timeline.tracks.find((entry) => entry.id === clip.trackId);
+    if (track?.locked) return;
+    selectOnly(clip.id);
+    setClipRename({ id: clip.id, draft: clip.name });
+  }
+
+  /** Saves the inline clip name. For a text clip, the text changes too. */
+  function saveClipRename(id: string, draft: string) {
+    setClipRename(null);
+    const name = draft.replace(/\s+/g, " ").trim().slice(0, 60);
+    if (!name) return;
+    const clip = projectRef.current.timeline.clips.find((entry) => entry.id === id);
+    if (!clip) return;
+    commit((timeline) => {
+      const target = timeline.clips.find((entry) => entry.id === id);
+      if (!target) return timeline;
+      if (target.kind === "text") return setTimelineClipText(timeline, id, name);
+      if (target.name === name) return timeline;
+      return { ...timeline, clips: timeline.clips.map((entry) => (entry.id === id ? { ...entry, name } : entry)) };
+    });
+    setNote(`Renamed the clip to "${name}".`);
+  }
+
   function duplicateClip(clip: TimelineClip) {
     const before = project.timeline;
     const next = duplicateTimelineClip(before, clip.id);
@@ -3850,7 +4090,7 @@ export default function Editor({
       } else if (kind === "inspector") {
         setInspectorWidth(Math.round(Math.min(520, Math.max(300, startInspector - (moveEvent.clientX - startX)))));
       } else {
-        setTimelineHeight(Math.round(Math.min(900, Math.max(180, startTimeline + (moveEvent.clientY - startY)))));
+        setTimelineHeight(Math.round(Math.min(900, Math.max(160, startTimeline + (moveEvent.clientY - startY)))));
       }
     }
     function onUp() {
@@ -3877,7 +4117,7 @@ export default function Editor({
     } else {
       const delta = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
       if (delta === 0) handled = false;
-      else setTimelineHeight((value) => Math.min(900, Math.max(180, value + delta * stepSize)));
+      else setTimelineHeight((value) => Math.min(900, Math.max(160, value + delta * stepSize)));
     }
     if (!handled) return;
     event.preventDefault();
@@ -4149,7 +4389,9 @@ export default function Editor({
     }
     if (dragged && dragged.endSec - dragged.startSec >= 0.1) {
       setRangeSel(dragged);
-      setNote(`Selected ${formatTimecode(dragged.startSec)} to ${formatTimecode(dragged.endSec)}. Press Cut section to remove it.`);
+      setNote(
+        `Selected ${formatTimecode(dragged.startSec)} to ${formatTimecode(dragged.endSec)}. Drag the gold handles to change it, or use Play section, Cut section, or Delete section.`
+      );
       return;
     }
     seekTo(rangeTimeAt(event.currentTarget, event.clientX));
@@ -4159,6 +4401,132 @@ export default function Editor({
     rangeAnchorRef.current = null;
     rangeDragRef.current = null;
     setRangeDrag(null);
+  }
+
+  /** Starts a drag on one edge of the selected section. */
+  function beginRangeEdge(event: ReactPointerEvent<HTMLElement>, edge: "start" | "end") {
+    if (event.button > 0) return;
+    const ruler = timelineScrollRef.current?.querySelector<HTMLElement>("[data-timeline-ruler]");
+    if (!ruler || !rangeSel) return;
+    event.preventDefault();
+    event.stopPropagation();
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // The drag still works while the pointer stays on the edge.
+    }
+    rangeEdgeRef.current = { pointerId: event.pointerId, edge, rect: ruler.getBoundingClientRect() };
+  }
+
+  function moveRangeEdge(event: ReactPointerEvent<HTMLElement>) {
+    const info = rangeEdgeRef.current;
+    if (!info || info.pointerId !== event.pointerId) return;
+    const at = Math.max(0, Math.min(Math.max(duration, 0.1), (event.clientX - info.rect.left) / pxPerSec));
+    setRangeSel((prev) => {
+      if (!prev) return prev;
+      if (info.edge === "start") {
+        const startSec = Math.round(Math.min(at, prev.endSec - 0.1) * 100) / 100;
+        return { startSec: Math.max(0, startSec), endSec: prev.endSec };
+      }
+      const endSec = Math.round(Math.max(at, prev.startSec + 0.1) * 100) / 100;
+      return { startSec: prev.startSec, endSec: Math.min(Math.max(duration, prev.startSec + 0.1), endSec) };
+    });
+  }
+
+  function endRangeEdge(event: ReactPointerEvent<HTMLElement>) {
+    const info = rangeEdgeRef.current;
+    if (!info || info.pointerId !== event.pointerId) return;
+    rangeEdgeRef.current = null;
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      // The pointer capture may already be gone.
+    }
+    if (rangeSel) {
+      setNote(
+        `Selected ${formatTimecode(rangeSel.startSec)} → ${formatTimecode(rangeSel.endSec)} (${formatTimecode(rangeSel.endSec - rangeSel.startSec)}).`
+      );
+    }
+  }
+
+  /** Arrow keys on a gold range handle move that edge. */
+  function nudgeRangeEdge(edge: "start" | "end", delta: number) {
+    setRangeSel((prev) => {
+      if (!prev) return prev;
+      if (edge === "start") {
+        const startSec = Math.max(0, Math.min(prev.endSec - 0.1, Math.round((prev.startSec + delta) * 100) / 100));
+        return { startSec, endSec: prev.endSec };
+      }
+      const endSec = Math.min(
+        Math.max(duration, prev.startSec + 0.1),
+        Math.max(prev.startSec + 0.1, Math.round((prev.endSec + delta) * 100) / 100)
+      );
+      return { startSec: prev.startSec, endSec };
+    });
+  }
+
+  /** Plays only the selected section. */
+  function playSection() {
+    if (!rangeSel) return;
+    const engine = engineRef.current;
+    if (!engine) return;
+    const startSec = rangeSel.startSec;
+    const endSec = rangeSel.endSec;
+    setInPoint(startSec);
+    setOutPoint(endSec);
+    playRangeRef.current = { startSec, endSec };
+    seekTo(startSec);
+    engine.play(startSec);
+    setNote(`Playing the selected section ${formatTimecode(startSec)} → ${formatTimecode(endSec)}.`);
+  }
+
+  /** Uses the selected section as the playback range. */
+  function useRangeAsPlayback() {
+    if (!rangeSel) return;
+    setInPoint(rangeSel.startSec);
+    setOutPoint(rangeSel.endSec);
+    setNote(
+      `Playback range set to ${formatTimecode(rangeSel.startSec)} → ${formatTimecode(rangeSel.endSec)}.`
+    );
+  }
+
+  /** Removes the selected section from every unlocked track and leaves a gap. */
+  function deleteSelectedRange() {
+    if (!rangeSel) return;
+    const before = project.timeline;
+    const next = liftTimelineRanges(before, [rangeSel]);
+    if (next === before) {
+      setNote("The selected section could not be deleted. The clips may be on locked tracks.");
+      return;
+    }
+    onUpdate((current) => ({ ...current, timeline: next }));
+    setNote(`Deleted ${formatTimecode(rangeSel.endSec - rangeSel.startSec)} from the timeline. The gap stays.`);
+    setRangeSel(null);
+    selectOnly(null);
+  }
+
+  /** Keeps only the selected section and moves it to the start. */
+  function trimTimelineToRange() {
+    if (!rangeSel) return;
+    const before = project.timeline;
+    const end = timelineDuration(before);
+    const ranges: TimeRange[] = [];
+    if (rangeSel.startSec > 0.01) ranges.push({ startSec: 0, endSec: rangeSel.startSec });
+    if (end - rangeSel.endSec > 0.01) ranges.push({ startSec: rangeSel.endSec, endSec: end + 1 });
+    const next = ranges.length > 0 ? cutTimelineRanges(before, ranges) : before;
+    if (next === before) {
+      setNote("Nothing outside the selected section to trim.");
+      return;
+    }
+    const startSec = rangeSel.startSec;
+    const endSec = rangeSel.endSec;
+    onUpdate((current) => ({ ...current, timeline: next }));
+    setRangeSel(null);
+    setInPoint(null);
+    setOutPoint(null);
+    selectOnly(null);
+    seekTo(0);
+    setNote(`Trimmed the timeline to ${formatTimecode(startSec)} → ${formatTimecode(endSec)}. The rest is gone.`);
   }
 
   /** Sets the zoom so all clips fit in the timeline view. */
@@ -4855,6 +5223,23 @@ export default function Editor({
   const ticks: number[] = [];
   for (let i = 0; i * tickStep <= laneSeconds && i <= 300; i += 1) ticks.push(round2(i * tickStep));
   const playheadPx = Math.max(0, time) * pxPerSec;
+  const dragPreviewItem = drag && drag.length > 0 ? drag[0] : null;
+  const dragModeRaw = dragRef.current?.mode ?? (rollRef.current ? "roll" : "move");
+  const dragModeLabel =
+    dragModeRaw === "trim-start"
+      ? "Trim in"
+      : dragModeRaw === "trim-end"
+        ? "Trim out"
+        : dragModeRaw === "roll"
+          ? "Roll"
+          : dragModeRaw === "slip"
+            ? "Slip"
+            : dragModeRaw === "slide"
+              ? "Slide"
+              : "Move";
+  const dragReadout = dragPreviewItem
+    ? `${dragModeLabel}: ${formatTimecode(dragPreviewItem.startSec)} → ${formatTimecode(dragPreviewItem.startSec + dragPreviewItem.lengthSec)} (${formatTimecode(dragPreviewItem.lengthSec)})`
+    : "";
   const storageMessage = storage ? storageWarning(storage.usage, storage.quota) : "";
   const textColorKnown = selected ? TEXT_COLORS.some((entry) => entry.value === selected.textStyle.color) : true;
   const noteTrack = trackNoteEdit
@@ -4887,100 +5272,102 @@ export default function Editor({
 
   return (
     <div
-      className={editGrid ? "grid min-w-0 items-start gap-3" : "min-w-0 space-y-4"}
+      className={`cw-capcut min-w-0 ${
+        editGrid
+          ? "grid h-[calc(100vh-92px)] min-h-[620px] grid-rows-[auto_auto_minmax(0,1fr)_auto_auto] items-stretch gap-2"
+          : "space-y-4"
+      }`}
       style={editGrid ? { gridTemplateColumns: `${libraryColumn}px minmax(0, 1fr) ${inspectorColumn}px` } : undefined}
     >
-      {step === "edit" && (
-        <div style={editGrid ? { gridColumn: "1 / -1" } : undefined} className="min-w-0">
-          <StudioTopBar
-            projectName={project.name}
-            saved={!libError}
-            storageWarning={Boolean(storageMessage)}
-            canUndo={canUndo}
-            canRedo={canRedo}
-            onUndo={onUndo}
-            onRedo={onRedo}
-            mode={editMode}
-            onMode={changeEditMode}
-            libraryVisible={libraryVisible}
-            onToggleLibrary={toggleLibraryPanel}
-            inspectorVisible={!inspectorCollapsed}
-            onToggleInspector={() => setInspectorCollapsed((value) => !value)}
-            timelineVisible={!timelineCollapsed}
-            onToggleTimeline={() => setTimelineCollapsed((value) => !value)}
-            canPreview={duration > 0}
-            playing={playing}
-            onPreview={togglePlay}
-            onExport={() => onStep("export")}
-            onShortcuts={() => setShortcutsOpen(true)}
-          />
+      <div style={editGrid ? { gridColumn: "1 / -1" } : undefined} className="min-w-0">
+        <StudioTopBar
+          projectName={project.name}
+          saved={!libError}
+          storageWarning={Boolean(storageMessage)}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          onUndo={onUndo}
+          onRedo={onRedo}
+          mode={editMode}
+          onMode={changeEditMode}
+          libraryVisible={libraryVisible}
+          onToggleLibrary={toggleLibraryPanel}
+          inspectorVisible={!inspectorCollapsed}
+          onToggleInspector={() => setInspectorCollapsed((value) => !value)}
+          timelineVisible={!timelineCollapsed}
+          onToggleTimeline={() => setTimelineCollapsed((value) => !value)}
+          canPreview={duration > 0}
+          playing={playing}
+          onPreview={togglePlay}
+          onExport={() => onStep("export")}
+          onShortcuts={() => setShortcutsOpen(true)}
+        />
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-2" style={editGrid ? { gridColumn: "1 / -1" } : undefined}>
+        <div
+          role="tablist"
+          aria-label="Editor steps"
+          className="inline-flex items-center gap-0.5 rounded-lg border border-[#26262a] bg-[#18181b] p-0.5"
+        >
+          {EDITOR_STEPS.map((entry) => {
+            const active = step === entry.id;
+            const busyNow = recState !== "idle" || exporting;
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                role="tab"
+                id={`editor-step-${entry.id}`}
+                aria-selected={active}
+                aria-controls="editor-step-panel"
+                aria-label={`Editor step ${entry.label}`}
+                disabled={busyNow}
+                title={busyNow ? "Finish the recording or the export first." : entry.hint}
+                onClick={() => onStep(entry.id)}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8] disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none ${
+                  active
+                    ? "bg-[#2a2a30] text-[#f3f3f5] shadow-[inset_0_-2px_0_#00c2c8]"
+                    : "text-[#9c9ca5] hover:bg-[#242428] hover:text-[#f3f3f5]"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`grid h-4 w-4 place-items-center rounded-full text-[9px] font-semibold ${
+                    active ? "bg-[#00c2c8] text-[#061415]" : "bg-[#2c2c32] text-[#a6a6ae]"
+                  }`}
+                >
+                  {entry.number}
+                </span>
+                {entry.label}
+                <span className="sr-only">{entry.hint}</span>
+              </button>
+            );
+          })}
         </div>
-      )}
-      <div className="min-w-0 space-y-4" style={editGrid ? { gridColumn: "1 / -1" } : undefined}>
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <p className="max-w-2xl text-sm text-[#8fa7c7]">
-          Add your media, edit on the timeline, then export. Drag clips to move them, or drag a clip edge to trim it.
-        </p>
+        <span className="text-[11px] text-[#7b7b85] tabular-nums">
+          {project.timeline.clips.length}/{MAX_TIMELINE_CLIPS} clips · {project.timeline.tracks.length} tracks
+        </span>
         {onGoCuts && (
-          <button type="button" className={ghostBtn} onClick={onGoCuts}>
+          <button type="button" className={`${ghostBtn} ml-auto`} onClick={onGoCuts}>
             Switch to simple cuts
           </button>
         )}
       </div>
 
       {libError && (
-        <p role="alert" className="rounded-lg border border-[#5a3243] bg-[#2a1a26] px-3 py-2 text-xs text-[#ffb9b0]">
+        <p
+          role="alert"
+          style={editGrid ? { gridColumn: "1 / -1" } : undefined}
+          className="rounded-md border border-[#5a3540] bg-[#2a1a22] px-3 py-1.5 text-xs text-[#ffb9b0]"
+        >
           {libError}
         </p>
       )}
-      {note && (
-        <p role="status" className="rounded-lg border border-[#234b80] bg-[#0d2240] px-3 py-2 text-xs text-[#a9d1ff]">
+      {note && step !== "edit" && (
+        <p role="status" className="rounded-md border border-[#1e5f63] bg-[#123b3e] px-3 py-2 text-xs text-[#c6f4f6]">
           {note}
         </p>
       )}
-
-      <div role="tablist" aria-label="Editor steps" className="grid gap-2 sm:grid-cols-3">
-        {EDITOR_STEPS.map((entry) => {
-          const active = step === entry.id;
-          const busyNow = recState !== "idle" || exporting;
-          return (
-            <button
-              key={entry.id}
-              type="button"
-              role="tab"
-              id={`editor-step-${entry.id}`}
-              aria-selected={active}
-              aria-controls="editor-step-panel"
-              aria-label={`Editor step ${entry.label}`}
-              disabled={busyNow}
-              title={busyNow ? "Finish the recording or the export first." : entry.hint}
-              onClick={() => onStep(entry.id)}
-              className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none ${
-                active
-                  ? "border-[#5aa9ff] bg-[#142d4d] shadow-[0_0_0_1px_#5aa9ff33]"
-                  : "border-[#1c3049] bg-[#0e1c31] hover:border-[#2f4d74] hover:bg-[#101f35]"
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${
-                  active ? "bg-[#5aa9ff] text-[#061326]" : "bg-[#152a47] text-[#9db4d2]"
-                }`}
-              >
-                {entry.number}
-              </span>
-              <span className="min-w-0">
-                <span className={`block text-sm font-semibold ${active ? "text-[#f2f7ff]" : "text-[#d5e3f7]"}`}>
-                  {entry.label}
-                </span>
-                <span className="block text-[11px] text-[#8fa7c7]">{entry.hint}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      </div>
 
       <div
         id="editor-step-panel"
@@ -4992,7 +5379,7 @@ export default function Editor({
           <aside
             aria-label="Asset library"
             style={editGrid ? { gridColumn: 1, gridRow: 3 } : undefined}
-            className={`${panelClass} relative min-w-0 self-start p-3 sm:p-4`}
+            className={`relative min-w-0 self-start rounded-lg border border-[#26262a] bg-[#161618] p-2.5 ${editGrid ? "h-full overflow-x-hidden overflow-y-auto" : ""}`}
           >
             <StudioLibrary
               catalog={catalog}
@@ -5042,19 +5429,23 @@ export default function Editor({
         <section
           aria-label="Preview"
           style={editGrid ? { gridColumn: 2, gridRow: 3 } : undefined}
-          className={`${panelClass} min-w-0 p-3 sm:p-4`}
+          className={`flex min-w-0 flex-col rounded-lg border border-[#26262a] bg-[#161618] ${editGrid ? "h-full min-h-0" : "p-3"}`}
         >
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-[#eaf2ff]">Preview</h2>
-            <span className="text-[11px] text-[#8fa7c7]">
+          <div className="flex items-center justify-between gap-2 border-b border-[#232327] px-2.5 py-1.5">
+            <h2 className="truncate text-[11px] font-semibold text-[#e6e6ea]">Player · {project.name}</h2>
+            <span className="shrink-0 text-[10px] text-[#7b7b85]">
               {project.aspect} · {formatTimecode(duration)}
-              {proxyOn ? " · Proxy preview (half size)" : ""}
+              {proxyOn ? " · Proxy" : ""}
             </span>
           </div>
           <div
             ref={previewBoxRef}
-            className={`flex items-center justify-center bg-[#050b15] ${
-              previewFull ? "fixed inset-0 z-40 h-screen w-screen p-4" : "mt-3 rounded-xl border border-[#1c3049] p-2"
+            className={`flex items-center justify-center bg-[#0c0c0e] ${
+              previewFull
+                ? "fixed inset-0 z-40 h-screen w-screen bg-[#050b15] p-4"
+                : editGrid
+                  ? "min-h-0 flex-1 p-2"
+                  : "mt-2 rounded-md border border-[#26262a] p-2"
             }`}
           >
             {previewFull && (
@@ -5078,8 +5469,8 @@ export default function Editor({
                 ref={canvasRef}
                 width={frame.width}
                 height={frame.height}
-                className={`block h-auto w-auto max-w-full rounded-lg ${
-                  previewFull ? "max-h-[96vh]" : step === "edit" ? "max-h-[min(58vh,560px)]" : step === "media" ? "max-h-[200px] sm:max-h-[260px]" : "max-h-[420px]"
+                className={`block h-auto w-auto max-w-full rounded-sm ${
+                  previewFull ? "max-h-[96vh]" : step === "edit" ? "max-h-[min(44vh,440px)]" : step === "media" ? "max-h-[200px] sm:max-h-[260px]" : "max-h-[420px]"
                 }`}
                 role="img"
                 aria-label="Timeline preview"
@@ -5166,90 +5557,45 @@ export default function Editor({
               rotate it. Arrow keys also move, resize or turn it.
             </p>
           )}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              className={primaryBtn}
-              onClick={togglePlay}
-              disabled={duration <= 0}
-              aria-label={playing ? "Pause timeline" : "Play timeline"}
-            >
-              {playing ? (
-                <Pause className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Play className="h-4 w-4" aria-hidden="true" />
-              )}
-              {playing ? "Pause" : "Play"}
-            </button>
-            <button
-              type="button"
-              className={secondaryBtn}
-              onClick={() => {
-                engineRef.current?.pause();
-                seekTo(0);
-              }}
-              aria-label="Go to the start"
-            >
-              <SkipBack className="h-4 w-4" aria-hidden="true" />
-              Start
-            </button>
-            <span className="text-xs text-[#c5d8f0] tabular-nums">
-              {formatTimecode(time)} / {formatTimecode(duration)}
-            </span>
-          </div>
-          <input
-            type="range"
-            aria-label="Playhead"
-            min={0}
-            max={Math.max(duration, 0.1)}
-            step={0.05}
-            value={Math.min(time, Math.max(duration, 0.1))}
-            onChange={(event) => seekTo(Number(event.target.value))}
-            className="mt-2 w-full accent-[#308CF0]"
-          />
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-[#1b2d47] bg-[#0c1a2e] p-2">
-            <span
-              className="rounded-md border border-[#223650] bg-[#0a1526] px-2 py-1 font-mono text-xs font-semibold text-[#E7EFFB] tabular-nums"
-              title="Playhead time and timeline length"
-            >
-              {formatTimecode(time)} / {formatTimecode(duration)}
-            </span>
-            <label className="flex items-center gap-1 text-[11px] text-[#93A9C5]">
-              <span>Speed</span>
-              <select
-                aria-label="Playback speed"
-                value={String(playbackRate)}
-                onChange={(event) => changePlaybackRate(Number(event.target.value))}
-                className="rounded-md border border-[#223650] bg-[#0a1526] px-1.5 py-1 text-[11px] text-[#E7EFFB]"
+          <div className={editGrid ? "border-t border-[#232327]" : "mt-3"}>
+            <div className="flex items-center gap-2 px-2 py-1.5">
+              <span
+                className="font-mono text-[11px] font-semibold text-[#3fd7dc] tabular-nums"
+                aria-label="Timecode display"
+                title="Playhead time"
               >
-                {[0.5, 0.75, 1, 1.5, 2].map((value) => (
-                  <option key={value} value={String(value)}>
-                    {value}×
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex items-center gap-1 text-[11px] text-[#93A9C5]">
-              <span>Resolution</span>
-              <select
-                aria-label="Preview resolution"
-                value={proxyOn ? "half" : "full"}
-                onChange={(event) => {
-                  if ((event.target.value === "half") !== proxyOn) toggleProxy();
-                }}
-                className="rounded-md border border-[#223650] bg-[#0a1526] px-1.5 py-1 text-[11px] text-[#E7EFFB]"
+                {formatTimecode(time)}
+              </span>
+              <span className="font-mono text-[10px] text-[#7b7b85] tabular-nums">/ {formatTimecode(duration)}</span>
+              <input
+                type="range"
+                aria-label="Playhead"
+                min={0}
+                max={Math.max(duration, 0.1)}
+                step={0.05}
+                value={Math.min(time, Math.max(duration, 0.1))}
+                onChange={(event) => seekTo(Number(event.target.value))}
+                className="mx-1 min-w-0 flex-1 accent-[#5aa9ff]"
+              />
+              <button
+                type="button"
+                className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full bg-[#00c2c8] text-[#061415] transition hover:bg-[#3fdfe4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8] disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
+                onClick={togglePlay}
+                disabled={duration <= 0}
+                aria-label={playing ? "Pause timeline" : "Play timeline"}
+                title={playing ? "Pause" : "Play"}
               >
-                <option value="full">Full</option>
-                <option value="half">Half (proxy)</option>
-              </select>
-            </label>
-            <label className="flex items-center gap-1 text-[11px] text-[#93A9C5]">
-              <span>Aspect</span>
+                {playing ? (
+                  <Pause className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Play className="ml-0.5 h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
               <select
                 aria-label="Aspect ratio"
                 value={project.aspect}
                 onChange={(event) => changeAspect(event.target.value)}
-                className="rounded-md border border-[#223650] bg-[#0a1526] px-1.5 py-1 text-[11px] text-[#E7EFFB]"
+                className="h-7 rounded-md border border-[#2c2c32] bg-[#141417] px-1.5 text-[11px] text-[#e6e6ea]"
               >
                 {ASPECTS.map((entry) => (
                   <option key={entry.id} value={entry.id}>
@@ -5257,16 +5603,61 @@ export default function Editor({
                   </option>
                 ))}
               </select>
-            </label>
-            <GuideToggle label={previewFull ? "Exit fullscreen preview" : "Fullscreen preview"} pressed={previewFull} onClick={togglePreviewFullscreen}>
-              <Maximize className="h-3 w-3" aria-hidden="true" /> Fullscreen
-            </GuideToggle>
-            <GuideToggle label="Safe zone guides" pressed={safeZoneOn} onClick={() => setSafeZoneOn((value) => !value)}>
-              <Shield className="h-3 w-3" aria-hidden="true" /> Safe zones
-            </GuideToggle>
-            <GuideToggle label="Grid guides" pressed={gridGuidesOn} onClick={() => setGridGuidesOn((value) => !value)}>
-              <Grid3x3 className="h-3 w-3" aria-hidden="true" /> Grid
-            </GuideToggle>
+              <GuideToggle label={previewFull ? "Exit fullscreen preview" : "Fullscreen preview"} pressed={previewFull} onClick={togglePreviewFullscreen}>
+                <Maximize className="h-3 w-3" aria-hidden="true" /> <span className="sr-only">Fullscreen</span>
+              </GuideToggle>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 px-2 pb-1.5">
+              <button
+                type="button"
+                className={NAV_BTN}
+                onClick={() => {
+                  engineRef.current?.pause();
+                  seekTo(0);
+                }}
+                aria-label="Go to the start"
+                title="Go to the start"
+              >
+                <SkipBack className="h-3 w-3" aria-hidden="true" /> Start
+              </button>
+              <label className="flex items-center gap-1 text-[10px] text-[#9c9ca5]">
+                Speed
+                <select
+                  aria-label="Playback speed"
+                  value={String(playbackRate)}
+                  onChange={(event) => changePlaybackRate(Number(event.target.value))}
+                  className="h-6 rounded border border-[#2c2c32] bg-[#141417] px-1 text-[10px] text-[#e6e6ea]"
+                >
+                  {[0.5, 0.75, 1, 1.5, 2].map((value) => (
+                    <option key={value} value={String(value)}>
+                      {value}×
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex items-center gap-1 text-[10px] text-[#9c9ca5]">
+                Resolution
+                <select
+                  aria-label="Preview resolution"
+                  value={proxyOn ? "half" : "full"}
+                  onChange={(event) => {
+                    if ((event.target.value === "half") !== proxyOn) toggleProxy();
+                  }}
+                  className="h-6 rounded border border-[#2c2c32] bg-[#141417] px-1 text-[10px] text-[#e6e6ea]"
+                >
+                  <option value="full">Full</option>
+                  <option value="half">Half (proxy)</option>
+                </select>
+              </label>
+              <span className="ml-auto flex items-center gap-1">
+                <GuideToggle label="Safe zone guides" pressed={safeZoneOn} onClick={() => setSafeZoneOn((value) => !value)}>
+                  <Shield className="h-3 w-3" aria-hidden="true" /> Safe zones
+                </GuideToggle>
+                <GuideToggle label="Grid guides" pressed={gridGuidesOn} onClick={() => setGridGuidesOn((value) => !value)}>
+                  <Grid3x3 className="h-3 w-3" aria-hidden="true" /> Grid
+                </GuideToggle>
+              </span>
+            </div>
           </div>
         </section>
 
@@ -5636,7 +6027,7 @@ export default function Editor({
 
         {step === "edit" && (
           <div
-            className={`relative min-w-0 space-y-4 ${inspectorCollapsed ? "hidden" : ""}`}
+            className={`relative min-w-0 ${editGrid ? "h-full min-h-0" : "space-y-4"} ${inspectorCollapsed ? "hidden" : ""}`}
             style={editGrid ? { gridColumn: 3, gridRow: 3 } : undefined}
           >
           {editGrid && (
@@ -5652,8 +6043,11 @@ export default function Editor({
             className="absolute -left-2 top-0 z-20 h-full w-4 cursor-col-resize touch-none"
           />
           )}
-          <section aria-label="Clip inspector" className={`${panelClass} p-3 sm:p-4`}>
-            <h2 className="text-sm font-semibold text-[#eaf2ff]">Inspector</h2>
+          <section aria-label="Clip inspector" className={`min-w-0 space-y-2.5 rounded-lg border border-[#26262a] bg-[#161618] p-2.5 ${editGrid ? "h-full overflow-y-auto" : ""}`}>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[11px] font-semibold tracking-wide text-[#e6e6ea] uppercase">Inspector</h2>
+              {selected && <span className="truncate text-[10px] text-[#7b7b85]">{selected.name}</span>}
+            </div>
             {!selected && !multiSelected && (
               <p className="mt-2 text-xs text-[#8fa7c7]">
                 Select a clip on the timeline to edit it. Drag a clip to move it, or drag its edges to trim it.
@@ -7115,11 +7509,19 @@ export default function Editor({
                             commit((timeline) => setTimelineClipFx(timeline, selected.id, { fx: value }));
                           }}
                         >
-                          {CLIP_FX.map((entry) => (
-                            <option key={entry.id} value={entry.id}>
-                              {entry.label}
-                            </option>
+                          <option value="">None</option>
+                          {CLIP_FX_GROUPS.map((group) => (
+                            <optgroup key={group.id} label={group.label}>
+                              {CLIP_FX.filter((entry) => entry.id !== "" && entry.group === group.id).map((entry) => (
+                                <option key={entry.id} value={entry.id}>
+                                  {entry.label}
+                                </option>
+                              ))}
+                            </optgroup>
                           ))}
+                          {selected.fx && !CLIP_FX.some((entry) => entry.id === selected.fx) && (
+                            <option value={selected.fx}>Custom</option>
+                          )}
                         </select>
                       </label>
                       {selected.fx && (
@@ -7166,8 +7568,9 @@ export default function Editor({
                       ))}
                     </div>
                     <p className="mt-1 text-[11px] text-[#6f88a8]">
-                      A look changes the colour of this clip. The sliders fine-tune it. Picture effects add grain, VHS
-                      lines, glitch bands or a light leak.
+                      A look changes the colour of this clip. The sliders fine-tune it. Picture effects add light, colour,
+                      particles, patterns, motion and retro styles. Open the Effects tab in the library to browse them by
+                      group.
                     </p>
                     {(selected.kind === "video" || selected.kind === "image") && (
                       <div className="mt-4 border-t border-[#14263d] pt-3">
@@ -7934,110 +8337,275 @@ export default function Editor({
             tabIndex={0}
             title="Drag to change the timeline height. Double-click to reset."
             onPointerDown={(event) => beginPanelResize("timeline", event)}
-            onDoubleClick={() => setTimelineHeight(420)}
+            onDoubleClick={() => setTimelineHeight(300)}
             onKeyDown={(event) => nudgePanel("timeline", event)}
             style={{ gridColumn: "1 / -1", gridRow: 4 }}
-            className="group relative z-10 -my-3 flex h-6 cursor-row-resize touch-none items-center justify-center"
+            className="group relative z-10 -my-2 flex h-4 cursor-row-resize touch-none items-center justify-center"
           >
-            <span className="h-1 w-16 rounded-full bg-[#223650] transition group-hover:bg-[#308CF0] motion-reduce:transition-none" aria-hidden="true" />
+            <span className="h-0.5 w-12 rounded-full bg-[#3a3a40] transition group-hover:bg-[#00c2c8] motion-reduce:transition-none" aria-hidden="true" />
           </div>
         )}
         <section
           aria-label="Timeline"
           style={editGrid ? { gridColumn: "1 / -1", gridRow: 5 } : undefined}
-          className={`${panelClass} min-w-0 p-3 sm:p-4 ${timelineCollapsed ? "hidden" : ""}`}
+          className={`min-w-0 rounded-lg border border-[#26262a] bg-[#161618] p-2 ${timelineCollapsed ? "hidden" : ""}`}
         >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold text-[#eaf2ff]">Timeline</h2>
-            <p className="text-[11px] text-[#8fa7c7]">
-              {project.timeline.clips.length} of {MAX_TIMELINE_CLIPS} clips · {project.timeline.tracks.length} tracks
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className={secondaryBtn} onClick={addTextClip} aria-label="Add text clip">
-              <Type className="h-4 w-4" aria-hidden="true" />
-              Add text
-            </button>
-            <button type="button" className={ghostBtn} onClick={() => addStickerClip()} aria-label="Add sticker clip">
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              Add sticker
-            </button>
-            <button type="button" className={ghostBtn} onClick={addShapeClip} aria-label="Add shape clip">
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              Add shape
-            </button>
-            <span className="flex items-center gap-1 text-[11px] text-[#8fa7c7]">
-              Zoom
-              <button
-                type="button"
-                className={TOOL_BTN}
-                onClick={() => setPxPerSec((value) => Math.max(24, value - 16))}
-                disabled={pxPerSec <= 24}
-                aria-label="Zoom out timeline"
-                title="Zoom out"
-              >
-                <ZoomOut className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <input
-                type="range"
-                aria-label="Timeline zoom"
-                min={24}
-                max={200}
-                step={4}
-                value={pxPerSec}
-                onChange={(event) => setPxPerSec(Number(event.target.value))}
-                className="w-24 accent-[#5aa9ff]"
-              />
-              <button
-                type="button"
-                className={TOOL_BTN}
-                onClick={() => setPxPerSec((value) => Math.min(200, value + 16))}
-                disabled={pxPerSec >= 200}
-                aria-label="Zoom in timeline"
-                title="Zoom in"
-              >
-                <ZoomIn className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <span className="mx-0.5 h-4 w-px bg-[#223650]" aria-hidden="true" />
-              <button
-                type="button"
-                className={TOOL_BTN}
-                onClick={() => {
-                  setNote(
-                    snapOn
-                      ? "Snapping off. Clips move freely."
-                      : "Snapping on. Clips line up with the playhead, clip edges and markers."
-                  );
-                  setSnapOn((value) => !value);
-                }}
-                aria-label="Toggle snapping"
-                aria-pressed={snapOn}
-                title={snapOn ? "Snapping is on. Click to turn it off." : "Snapping is off. Click to turn it on."}
-                style={snapOn ? { background: "#15365f", color: "#b9dcff" } : undefined}
-              >
-                <Magnet className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div
+            role="toolbar"
+            aria-label="Timeline tools"
+            data-timeline-tools=""
+            className="inline-flex items-center gap-0.5 rounded-md border border-[#26262a] bg-[#1a1a1d] p-0.5"
+          >
             <button
               type="button"
-              className={ghostBtn}
+              className={TOOL_BTN}
+              onClick={splitSelected}
+              disabled={!selected || locked || !inside}
+              title={inside ? "Split at the playhead" : "Move the playhead inside a clip to split it"}
+              aria-label="Split clip"
+            >
+              <Scissors className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <ConfirmButton
+              label="Delete clip"
+              icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
+              confirmLabel="Delete?"
+              ariaLabel="Delete clip"
+              title="Delete the selected clip"
+              className={TOOL_BTN}
+              disabled={!selected || locked}
+              onConfirm={deleteSelected}
+            />
+            <button
+              type="button"
+              className={TOOL_BTN}
+              onClick={duplicateSelected}
+              disabled={!selected || locked}
+              title="Duplicate the selected clip"
+              aria-label="Duplicate selected clip"
+            >
+              <Copy className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={TOOL_BTN}
+              onClick={() => moveSelectedAcrossTracks(-1)}
+              disabled={!selected || locked || !clipTrackTarget(selected, -1)}
+              title="Move the selected clip to the track above"
+              aria-label="Move clip up one track"
+            >
+              <ChevronUp className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={TOOL_BTN}
+              onClick={() => moveSelectedAcrossTracks(1)}
+              disabled={!selected || locked || !clipTrackTarget(selected, 1)}
+              title="Move the selected clip to the track below"
+              aria-label="Move clip down one track"
+            >
+              <ChevronDown className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <ConfirmButton
+              label="Ripple delete"
+              icon={<ArrowLeftToLine className="h-4 w-4" aria-hidden="true" />}
+              confirmLabel="Ripple?"
+              ariaLabel="Ripple delete selected clips"
+              title="Delete the selected clips and move later clips left"
+              className={TOOL_BTN}
+              disabled={allSelectedIds.length === 0}
+              onConfirm={rippleDeleteSelectedClips}
+            />
+            <span className="mx-0.5 h-5 w-px bg-[#2c2c32]" aria-hidden="true" />
+            <button
+              type="button"
+              className={TOOL_BTN}
+              onClick={() => void freezeFrameAtPlayhead()}
+              disabled={exporting || recState !== "idle" || duration <= 0}
+              aria-label="Freeze frame at playhead"
+              title="Grab the frame at the playhead as a 2 second image clip on an overlay track"
+            >
+              <Camera className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={TOOL_BTN}
+              onClick={addMarkerAtPlayhead}
+              disabled={project.timeline.markers.length >= MAX_MARKERS}
+              aria-label="Add marker at playhead"
+              title="Put a marker on the ruler at the playhead. Clips snap to it."
+            >
+              <Flag className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={TOOL_BTN}
+              onClick={closeGaps}
+              aria-label="Close gaps"
+              title="Slide clips left on each track so there are no empty spaces"
+            >
+              <ArrowLeftToLine className="h-4 w-4 rotate-180" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={TOOL_BTN}
+              onClick={zoomToFit}
+              aria-label="Zoom to fit"
+              title="Zoom to fit all clips in the timeline"
+            >
+              <Maximize className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+          <div
+            role="toolbar"
+            aria-label="Editing tools"
+            data-timeline-edit-tools=""
+            className={`inline-flex flex-wrap items-center gap-0.5 rounded-md border border-[#26262a] bg-[#1a1a1d] p-0.5 ${editMode === "simple" ? "hidden" : ""}`}
+          >
+            {EDIT_TOOLS.map((tool) => (
+              <button
+                key={tool.id}
+                type="button"
+                className={TOOL_BTN}
+                onClick={() => chooseEditTool(tool)}
+                aria-label={tool.label}
+                aria-pressed={editTool === tool.id}
+                title={`${tool.label}: ${tool.hint}`}
+                style={editTool === tool.id ? NAV_ON : undefined}
+              >
+                {tool.icon}
+              </button>
+            ))}
+            <span className="mx-0.5 h-5 w-px bg-[#2c2c32]" aria-hidden="true" />
+            <button
+              type="button"
+              className={TOOL_BTN}
+              onClick={() => {
+                setMultiSelectOn((value) => !value);
+                setNote(
+                  multiSelectOn
+                    ? "Multi-select off. A click selects one clip again."
+                    : "Multi-select on. Click clips to add them to the selection."
+                );
+              }}
+              aria-label="Multi-select"
+              aria-pressed={multiSelectOn}
+              title="Multi-select: select more than one clip without holding Shift"
+              style={multiSelectOn ? NAV_ON : undefined}
+            >
+              <SquareDashed className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={TOOL_BTN}
+              onClick={() => groupSelected(true)}
+              aria-label="Group tool"
+              title="Group tool: group the selected clips so they move together"
+            >
+              <Group className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={TOOL_BTN}
+              onClick={toggleMagnetic}
+              aria-label="Snap tool"
+              aria-pressed={magneticOn}
+              title="Snap tool: toggle magnetic alignment. Clips pull together after a move."
+              style={magneticOn ? NAV_ON : undefined}
+            >
+              <Magnet className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="flex items-center gap-0.5">
+            <button type="button" className={`${NAV_BTN} h-7`} onClick={addTextClip} aria-label="Add text clip" title="Add a text clip at the playhead">
+              <Type className="h-3.5 w-3.5" aria-hidden="true" />
+              Text
+            </button>
+            <button type="button" className={`${NAV_BTN} h-7`} onClick={() => addStickerClip()} aria-label="Add sticker clip" title="Add a sticker at the playhead">
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Sticker
+            </button>
+            <button type="button" className={`${NAV_BTN} h-7`} onClick={addShapeClip} aria-label="Add shape clip" title="Add a shape at the playhead">
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Shape
+            </button>
+          </div>
+          <div className="ml-auto flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              className={TOOL_BTN}
+              onClick={() => setPxPerSec((value) => Math.max(24, value - 16))}
+              disabled={pxPerSec <= 24}
+              aria-label="Zoom out timeline"
+              title="Zoom out"
+            >
+              <ZoomOut className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <input
+              type="range"
+              aria-label="Timeline zoom"
+              min={24}
+              max={200}
+              step={4}
+              value={pxPerSec}
+              onChange={(event) => setPxPerSec(Number(event.target.value))}
+              className="w-20 accent-[#5aa9ff]"
+            />
+            <button
+              type="button"
+              className={TOOL_BTN}
+              onClick={() => setPxPerSec((value) => Math.min(200, value + 16))}
+              disabled={pxPerSec >= 200}
+              aria-label="Zoom in timeline"
+              title="Zoom in"
+            >
+              <ZoomIn className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <span className="mx-0.5 h-4 w-px bg-[#2c2c32]" aria-hidden="true" />
+            <button
+              type="button"
+              className={TOOL_BTN}
+              onClick={() => {
+                setNote(
+                  snapOn
+                    ? "Snapping off. Clips move freely."
+                    : "Snapping on. Clips line up with the playhead, clip edges and markers."
+                );
+                setSnapOn((value) => !value);
+              }}
+              aria-label="Toggle snapping"
+              aria-pressed={snapOn}
+              title={snapOn ? "Snapping is on. Click to turn it off." : "Snapping is off. Click to turn it on."}
+              style={snapOn ? NAV_ON : undefined}
+            >
+              <Magnet className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={`${NAV_BTN} h-7`}
               onClick={toggleProxy}
               aria-label="Proxy preview"
               aria-pressed={proxyOn}
               title="Proxy preview draws the preview at half size while you edit. Exports keep full size."
-              style={proxyOn ? { background: "#15365f", color: "#b9dcff" } : undefined}
+              style={proxyOn ? NAV_ON : undefined}
             >
               Proxy
             </button>
           </div>
         </div>
+        <details className="group/options relative mt-1.5">
+          <summary className="inline-flex h-6 cursor-pointer list-none items-center gap-1 rounded-md border border-[#2c2c32] bg-[#1a1a1d] px-2 text-[10px] text-[#b9b9c2] hover:bg-[#2a2a31] [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="text-[8px] transition group-open/options:rotate-90">▶</span>
+            Timeline options
+          </summary>
+          <div className="absolute top-full left-0 z-30 mt-1 w-[min(96vw,920px)] space-y-1.5 rounded-md border border-[#2c2c32] bg-[#1b1b1f] p-2 shadow-2xl">
         <div
-          className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg border border-[#1c3049] bg-[#0d1b30] p-2"
+          className="flex items-center gap-1 overflow-x-auto rounded-md border border-[#232327] bg-[#141417] px-1.5 py-1"
           role="group"
           aria-label="Timeline navigation"
         >
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
               className={NAV_BTN}
@@ -8120,9 +8688,27 @@ export default function Editor({
             >
               Loop
             </button>
+            <button
+              type="button"
+              className={NAV_BTN}
+              onClick={() => {
+                setFollowPlayhead((value) => !value);
+                setNote(
+                  followPlayhead
+                    ? "Follow playhead off. The timeline stays where you scroll it."
+                    : "Follow playhead on. The timeline scrolls to keep the playhead in view during playback."
+                );
+              }}
+              aria-pressed={followPlayhead}
+              aria-label="Follow playhead"
+              title="Scroll the timeline to keep the playhead in view during playback"
+              style={followPlayhead ? NAV_ON : undefined}
+            >
+              Follow
+            </button>
           </div>
           <span aria-hidden="true" className="h-5 w-px bg-[#223650]" />
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
               className={NAV_BTN}
@@ -8169,7 +8755,7 @@ export default function Editor({
             )}
           </div>
           <span aria-hidden="true" className="h-5 w-px bg-[#223650]" />
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
               className={NAV_BTN}
@@ -8198,11 +8784,11 @@ export default function Editor({
             >
               Scroll right
             </button>
-            <label className="flex items-center gap-1 text-[11px] text-[#8fa7c7]">
+            <label className="flex shrink-0 items-center gap-1 text-[10px] text-[#9c9ca5]">
               Playback quality
               <select
                 aria-label="Playback quality"
-                className={`${inputClass} w-auto py-1 text-xs`}
+                className="h-6 w-auto rounded border border-[#2c2c32] bg-[#141417] px-1 text-[10px] text-[#e6e6ea]"
                 value={proxyOn ? "draft" : "full"}
                 onChange={(event) => setProxyOn(event.target.value === "draft")}
               >
@@ -8212,7 +8798,7 @@ export default function Editor({
             </label>
           </div>
           <span aria-hidden="true" className="h-5 w-px bg-[#223650]" />
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
               className={NAV_BTN}
@@ -8269,7 +8855,15 @@ export default function Editor({
               Grid
             </button>
           </div>
-          <div className="ml-auto flex flex-wrap items-center gap-2 text-[11px] text-[#c5d8f0] tabular-nums">
+          <div className="ml-auto flex shrink-0 items-center gap-2 text-[10px] text-[#c6c6cd] tabular-nums">
+            {dragReadout && (
+              <span
+                aria-label="Drag readout"
+                className="rounded-md border border-[#308CF0]/60 bg-[#10294a] px-2 py-0.5 text-[10px] font-semibold text-[#b9dcff] tabular-nums"
+              >
+                {dragReadout}
+              </span>
+            )}
             <span aria-label="Timecode display">
               {formatTimecode(time)} / {formatTimecode(duration)}
             </span>
@@ -8278,94 +8872,27 @@ export default function Editor({
             </span>
           </div>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] text-[#8fa7c7]">Add track:</span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[10px] text-[#7b7b85]">Add track:</span>
           {TRACK_KINDS.map((kind) => (
             <button
               key={kind}
               type="button"
-              className={ghostBtn}
+              className={MINI_BTN}
               disabled={project.timeline.tracks.length >= MAX_TRACKS}
               onClick={() => addTrackOfKind(kind)}
               aria-label={`Add ${TRACK_KIND_LABELS[kind].toLowerCase()} track`}
+              title={`Add a ${TRACK_KIND_LABELS[kind].toLowerCase()} track`}
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              {TRACK_KIND_LABELS[kind]}
+              <Plus className="inline h-3 w-3" aria-hidden="true" /> {TRACK_KIND_LABELS[kind]}
             </button>
           ))}
-        </div>
-        {project.timeline.markers.length > 0 && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Timeline markers">
-            <span className="text-[11px] text-[#8fa7c7]">Markers:</span>
-            {project.timeline.markers.map((marker) => (
-              <span
-                key={marker.id}
-                className="inline-flex items-center gap-1 rounded-full border border-[#4a4468] bg-[#1c1f3d] px-2 py-0.5 text-[10px] text-[#f0d9a8]"
-              >
-                <button
-                  type="button"
-                  className="cursor-pointer hover:text-[#ffffff]"
-                  onClick={() => seekTo(marker.atSec)}
-                  aria-label={`Go to ${marker.label} at ${formatTimecode(marker.atSec)}`}
-                >
-                  {marker.label} · {formatTimecode(marker.atSec)}
-                </button>
-                <button
-                  type="button"
-                  className="cursor-pointer text-[#d9c79f] hover:text-[#ffffff]"
-                  onClick={(event) => openMarkerEdit(marker, event.currentTarget)}
-                  aria-label={`Rename ${marker.label}`}
-                  title="Rename marker"
-                >
-                  <Pencil className="h-3 w-3" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="cursor-pointer text-[#b9a57e] hover:text-[#ffb9b0]"
-                  onClick={() => commit((timeline) => removeMarker(timeline, marker.id))}
-                  aria-label={`Remove ${marker.label}`}
-                  title="Remove marker"
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-        {rangeSel && (
-          <div
-            className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg border border-[#4a4468] bg-[#1c1f3d] px-2 py-1.5 text-[11px] text-[#f0d9a8]"
-            role="group"
-            aria-label="Selected timeline range"
-          >
-            <span>
-              Selected section: {formatTimecode(rangeSel.startSec)} → {formatTimecode(rangeSel.endSec)}
-            </span>
-            <button
-              type="button"
-              className={ghostBtn}
-              onClick={cutSelectedRange}
-              aria-label="Cut selected section"
-              title="Remove this time from every unlocked track and close the gap"
-            >
-              Cut section
-            </button>
-            <button
-              type="button"
-              className={ghostBtn}
-              onClick={() => setRangeSel(null)}
-              aria-label="Clear selected range"
-            >
-              Clear
-            </button>
-          </div>
-        )}
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 text-[11px] text-[#8fa7c7]">
-            Timeline template
+          <span className="mx-0.5 h-4 w-px bg-[#2c2c32]" aria-hidden="true" />
+          <label className="flex items-center gap-1 text-[10px] text-[#7b7b85]">
+            Template
             <select
               aria-label="Timeline template"
-              className={`${inputClass} w-auto py-1 text-xs`}
+              className="h-6 rounded border border-[#2c2c32] bg-[#141417] px-1 text-[10px] text-[#e6e6ea]"
               value={templateId}
               onChange={(event) => setTemplateId(event.target.value)}
             >
@@ -8376,12 +8903,127 @@ export default function Editor({
               ))}
             </select>
           </label>
-          <button type="button" className={ghostBtn} onClick={addTemplateClips} aria-label="Add template clips">
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Add template clips
+          <button type="button" className={MINI_BTN} onClick={addTemplateClips} aria-label="Add template clips" title={templateHint}>
+            <Plus className="inline h-3 w-3" aria-hidden="true" /> Add template clips
           </button>
-          <span className="text-[11px] text-[#6f88a8]">{templateHint}</span>
+          <span className="hidden text-[10px] text-[#7b7b85] xl:inline">{templateHint}</span>
         </div>
+          </div>
+          <p className="text-[10px] leading-relaxed text-[#7b7b85]">
+            Drag the playhead handle on the ruler to move the playhead, or click the ruler. Drag on the ruler or on empty
+            track space to select a section, then play, cut, delete or trim the timeline to it. Double-click a clip to
+            rename it. Keys: Space plays, arrows step frames, I and O set in and out points, M adds a marker, S splits, L
+            toggles loop, F toggles follow playhead, + and - zoom, Delete removes the selected clip, Esc clears the
+            selection.
+          </p>
+        </details>
+        {(project.timeline.markers.length > 0 || rangeSel) && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          {project.timeline.markers.length > 0 && (
+            <div className="flex min-w-0 flex-wrap items-center gap-1" role="group" aria-label="Timeline markers">
+              {project.timeline.markers.map((marker) => (
+                <span
+                  key={marker.id}
+                  className="inline-flex items-center gap-1 rounded border border-[#4f4433] bg-[#2a2312] px-1.5 py-0.5 text-[10px] text-[#f0d9a8]"
+                >
+                  <button
+                    type="button"
+                    className="cursor-pointer hover:text-[#ffffff]"
+                    onClick={() => seekTo(marker.atSec)}
+                    aria-label={`Go to ${marker.label} at ${formatTimecode(marker.atSec)}`}
+                  >
+                    {marker.label} · {formatTimecode(marker.atSec)}
+                  </button>
+                  <button
+                    type="button"
+                    className="cursor-pointer text-[#d9c79f] hover:text-[#ffffff]"
+                    onClick={(event) => openMarkerEdit(marker, event.currentTarget)}
+                    aria-label={`Rename ${marker.label}`}
+                    title="Rename marker"
+                  >
+                    <Pencil className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="cursor-pointer text-[#b9a57e] hover:text-[#ffb9b0]"
+                    onClick={() => commit((timeline) => removeMarker(timeline, marker.id))}
+                    aria-label={`Remove ${marker.label}`}
+                    title="Remove marker"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          {rangeSel && (
+            <div
+              className="flex min-w-0 flex-wrap items-center gap-1 rounded border border-[#4f4433] bg-[#2a2312] px-1.5 py-0.5 text-[10px] text-[#f0d9a8]"
+              role="group"
+              aria-label="Selected timeline range"
+            >
+              <span className="tabular-nums">
+                Selected section: {formatTimecode(rangeSel.startSec)} → {formatTimecode(rangeSel.endSec)} ·{" "}
+                {formatTimecode(rangeSel.endSec - rangeSel.startSec)}
+              </span>
+              <button
+                type="button"
+                className={MINI_BTN}
+                onClick={playSection}
+                aria-label="Play selected section"
+                title="Play only the selected part of the timeline, then stop"
+              >
+                <Play className="inline h-3 w-3" aria-hidden="true" /> Play section
+              </button>
+              <button
+                type="button"
+                className={MINI_BTN}
+                onClick={useRangeAsPlayback}
+                aria-label="Use selected section as playback range"
+                title="Make this section the in and out range for playback"
+              >
+                Use as range
+              </button>
+              <button
+                type="button"
+                className={MINI_BTN}
+                onClick={cutSelectedRange}
+                aria-label="Cut selected section"
+                title="Remove this time from every unlocked track and close the gap"
+              >
+                Cut section
+              </button>
+              <button
+                type="button"
+                className={MINI_BTN}
+                onClick={deleteSelectedRange}
+                aria-label="Delete selected section"
+                title="Remove this time from every unlocked track and leave a gap"
+              >
+                Delete section
+              </button>
+              <button
+                type="button"
+                className={MINI_BTN}
+                onClick={trimTimelineToRange}
+                aria-label="Trim timeline to selected section"
+                title="Keep only this section and move it to the start"
+              >
+                Trim to section
+              </button>
+              <button
+                type="button"
+                className={MINI_BTN}
+                onClick={() => setRangeSel(null)}
+                aria-label="Clear selected range"
+              >
+                Clear
+              </button>
+            </div>
+          )}
+          </div>
+        )}
+
 
         <div
           ref={timelineScrollRef}
@@ -8390,192 +9032,22 @@ export default function Editor({
           onPointerUp={timelineHandEnd}
           onPointerCancel={timelineHandEnd}
           style={{ maxHeight: timelineHeight }}
-          className={`mt-3 overflow-x-auto overflow-y-auto rounded-xl border border-[#1c3049] bg-[#0b1829] ${
+          className={`mt-1.5 overflow-auto rounded-md border border-[#232327] bg-[#111113] ${
             editTool === "hand" ? "cursor-grab" : ""
           }`}
         >
           <div style={{ width: TRACK_HEADER_WIDTH + laneWidth }}>
-            <div className={`border-b border-[#16263d] bg-[#0d1b30] px-2 py-1.5 ${editMode === "simple" ? "hidden" : ""}`}>
-              <div
-                role="toolbar"
-                aria-label="Editing tools"
-                data-timeline-edit-tools=""
-                className="sticky left-0 z-30 inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-[#223650] bg-[#0b1829] p-0.5"
-              >
-                {EDIT_TOOLS.map((tool) => (
-                  <button
-                    key={tool.id}
-                    type="button"
-                    className={TOOL_BTN}
-                    onClick={() => chooseEditTool(tool)}
-                    aria-label={tool.label}
-                    aria-pressed={editTool === tool.id}
-                    title={`${tool.label}: ${tool.hint}`}
-                    style={editTool === tool.id ? NAV_ON : undefined}
-                  >
-                    {tool.icon}
-                  </button>
-                ))}
-                <span className="mx-0.5 h-5 w-px bg-[#223650]" aria-hidden="true" />
-                <button
-                  type="button"
-                  className={TOOL_BTN}
-                  onClick={() => {
-                    setMultiSelectOn((value) => !value);
-                    setNote(
-                      multiSelectOn
-                        ? "Multi-select off. A click selects one clip again."
-                        : "Multi-select on. Click clips to add them to the selection."
-                    );
-                  }}
-                  aria-label="Multi-select"
-                  aria-pressed={multiSelectOn}
-                  title="Multi-select: select more than one clip without holding Shift"
-                  style={multiSelectOn ? NAV_ON : undefined}
-                >
-                  <SquareDashed className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={TOOL_BTN}
-                  onClick={() => groupSelected(true)}
-                  aria-label="Group tool"
-                  title="Group tool: group the selected clips so they move together"
-                >
-                  <Group className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={TOOL_BTN}
-                  onClick={toggleMagnetic}
-                  aria-label="Snap tool"
-                  aria-pressed={magneticOn}
-                  title="Snap tool: toggle magnetic alignment. Clips pull together after a move."
-                  style={magneticOn ? NAV_ON : undefined}
-                >
-                  <Magnet className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-            <div className="border-b border-[#16263d] bg-[#0d1b30] px-2 py-1.5">
-              <div
-                role="toolbar"
-                aria-label="Timeline tools"
-                data-timeline-tools=""
-                className="sticky left-0 z-30 inline-flex items-center gap-0.5 rounded-lg border border-[#223650] bg-[#0b1829] p-0.5"
-              >
-                <button
-                  type="button"
-                  className={TOOL_BTN}
-                  onClick={splitSelected}
-                  disabled={!selected || locked || !inside}
-                  title={inside ? "Split at the playhead" : "Move the playhead inside a clip to split it"}
-                  aria-label="Split clip"
-                >
-                  <Scissors className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <ConfirmButton
-                  label="Delete clip"
-                  icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
-                  confirmLabel="Delete?"
-                  ariaLabel="Delete clip"
-                  title="Delete the selected clip"
-                  className={TOOL_BTN}
-                  disabled={!selected || locked}
-                  onConfirm={deleteSelected}
-                />
-                <button
-                  type="button"
-                  className={TOOL_BTN}
-                  onClick={duplicateSelected}
-                  disabled={!selected || locked}
-                  title="Duplicate the selected clip"
-                  aria-label="Duplicate selected clip"
-                >
-                  <Copy className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={TOOL_BTN}
-                  onClick={() => moveSelectedAcrossTracks(-1)}
-                  disabled={!selected || locked || !clipTrackTarget(selected, -1)}
-                  title="Move the selected clip to the track above"
-                  aria-label="Move clip up one track"
-                >
-                  <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={TOOL_BTN}
-                  onClick={() => moveSelectedAcrossTracks(1)}
-                  disabled={!selected || locked || !clipTrackTarget(selected, 1)}
-                  title="Move the selected clip to the track below"
-                  aria-label="Move clip down one track"
-                >
-                  <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <ConfirmButton
-                  label="Ripple delete"
-                  icon={<ArrowLeftToLine className="h-4 w-4" aria-hidden="true" />}
-                  confirmLabel="Ripple?"
-                  ariaLabel="Ripple delete selected clips"
-                  title="Delete the selected clips and move later clips left"
-                  className={TOOL_BTN}
-                  disabled={allSelectedIds.length === 0}
-                  onConfirm={rippleDeleteSelectedClips}
-                />
-                <span className="mx-0.5 h-5 w-px bg-[#223650]" aria-hidden="true" />
-                <button
-                  type="button"
-                  className={TOOL_BTN}
-                  onClick={() => void freezeFrameAtPlayhead()}
-                  disabled={exporting || recState !== "idle" || duration <= 0}
-                  aria-label="Freeze frame at playhead"
-                  title="Grab the frame at the playhead as a 2 second image clip on an overlay track"
-                >
-                  <Camera className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={TOOL_BTN}
-                  onClick={addMarkerAtPlayhead}
-                  disabled={project.timeline.markers.length >= MAX_MARKERS}
-                  aria-label="Add marker at playhead"
-                  title="Put a marker on the ruler at the playhead. Clips snap to it."
-                >
-                  <Flag className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={TOOL_BTN}
-                  onClick={closeGaps}
-                  aria-label="Close gaps"
-                  title="Slide clips left on each track so there are no empty spaces"
-                >
-                  <ArrowLeftToLine className="h-4 w-4 rotate-180" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={TOOL_BTN}
-                  onClick={zoomToFit}
-                  aria-label="Zoom to fit"
-                  title="Zoom to fit all clips in the timeline"
-                >
-                  <Maximize className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
             <div className="flex items-stretch">
               <div
-                className="sticky left-0 z-20 shrink-0 border-r border-b border-[#16263d] bg-[#0e1c31] px-2 py-1.5 text-[10px] text-[#6f88a8]"
+                className="sticky left-0 z-20 flex shrink-0 items-center border-r border-b border-[#232327] bg-[#141417] px-2 py-1 text-[9px] font-semibold tracking-wider text-[#6f6f79] uppercase"
                 style={{ width: TRACK_HEADER_WIDTH }}
               >
                 Tracks
               </div>
               <div
-                className="relative h-7 flex-none cursor-pointer border-b border-[#16263d] bg-[#0b1829]"
+                data-timeline-ruler=""
+                className="relative h-6 flex-none cursor-pointer border-b border-[#232327] bg-[#141417]"
                 style={{ width: laneWidth }}
-                aria-hidden="true"
                 onPointerDown={rulerPointerDown}
                 onPointerMove={moveRangeSelect}
                 onPointerUp={endRangeSelect}
@@ -8584,7 +9056,7 @@ export default function Editor({
                 {ticks.map((tick) => (
                   <span
                     key={tick}
-                    className="absolute top-0 bottom-0 border-l border-[#223650] pl-1 text-[10px] text-[#6f88a8] select-none"
+                    className="absolute top-0 bottom-0 border-l border-[#2c2c32] pl-1 text-[9px] text-[#77777f] select-none"
                     style={{ left: tick * pxPerSec }}
                   >
                     {rulerLabel(tick, tickStep)}
@@ -8622,6 +9094,16 @@ export default function Editor({
                     <span className="absolute top-0.5 left-0 h-2 w-2 -translate-x-1/2 rotate-45 bg-[#ffd166]" />
                   </span>
                 ))}
+                {hasPlayRange && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-0 bottom-0 z-[5] border-x border-[#7dffb0]/50 bg-[#7dffb0]/10"
+                    style={{
+                      left: rangeStart * pxPerSec,
+                      width: Math.max(1, (rangeEnd - rangeStart) * pxPerSec),
+                    }}
+                  />
+                )}
                 {rangeShow && (
                   <span
                     aria-hidden="true"
@@ -8632,10 +9114,75 @@ export default function Editor({
                     }}
                   />
                 )}
+                {rangeSel && !rangeDrag && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label={`Drag range start at ${formatTimecode(rangeSel.startSec)}`}
+                      title="Drag to change the start of the selected section. Left and Right arrows nudge it."
+                      onPointerDown={(event) => beginRangeEdge(event, "start")}
+                      onPointerMove={moveRangeEdge}
+                      onPointerUp={endRangeEdge}
+                      onPointerCancel={endRangeEdge}
+                      onKeyDown={(event) => {
+                        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          nudgeRangeEdge("start", event.key === "ArrowLeft" ? -0.1 : 0.1);
+                        }
+                      }}
+                      className="absolute top-0 bottom-0 z-30 w-3 -translate-x-1/2 cursor-ew-resize touch-none rounded-sm border-x-2 border-[#ffd166] bg-[#ffd166]/20 hover:bg-[#ffd166]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd166]"
+                      style={{ left: rangeSel.startSec * pxPerSec, touchAction: "none" }}
+                    />
+                    <button
+                      type="button"
+                      aria-label={`Drag range end at ${formatTimecode(rangeSel.endSec)}`}
+                      title="Drag to change the end of the selected section. Left and Right arrows nudge it."
+                      onPointerDown={(event) => beginRangeEdge(event, "end")}
+                      onPointerMove={moveRangeEdge}
+                      onPointerUp={endRangeEdge}
+                      onPointerCancel={endRangeEdge}
+                      onKeyDown={(event) => {
+                        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          nudgeRangeEdge("end", event.key === "ArrowLeft" ? -0.1 : 0.1);
+                        }
+                      }}
+                      className="absolute top-0 bottom-0 z-30 w-3 -translate-x-1/2 cursor-ew-resize touch-none rounded-sm border-x-2 border-[#ffd166] bg-[#ffd166]/20 hover:bg-[#ffd166]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd166]"
+                      style={{ left: rangeSel.endSec * pxPerSec, touchAction: "none" }}
+                    />
+                  </>
+                )}
                 <span
-                  className="pointer-events-none absolute top-0 bottom-0 z-30 w-0.5 bg-[#5aa9ff]"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0 bottom-0 z-30 w-[2px] -translate-x-1/2 bg-[#6cc0ff] shadow-[0_0_8px_rgba(90,169,255,0.85)]"
                   style={{ left: playheadPx }}
                 />
+                <div
+                  role="slider"
+                  tabIndex={0}
+                  aria-label="Timeline playhead"
+                  aria-valuemin={0}
+                  aria-valuemax={Math.round(Math.max(duration, 0.1) * 10) / 10}
+                  aria-valuenow={Math.round(Math.min(time, Math.max(duration, 0.1)) * 10) / 10}
+                  aria-valuetext={formatTimecode(time)}
+                  title="Drag to move the playhead. Arrow keys move one frame."
+                  onPointerDown={beginPlayheadScrub}
+                  onPointerMove={movePlayheadScrub}
+                  onPointerUp={endPlayheadScrub}
+                  onPointerCancel={endPlayheadScrub}
+                  onKeyDown={handlePlayheadKey}
+                  className="absolute top-0 z-40 flex h-6 cursor-ew-resize touch-none items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8]"
+                  style={{ left: playheadPx, touchAction: "none" }}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="flex h-4 items-center gap-1 rounded-r-sm border border-l-0 border-[#24d3d8] bg-[#123b3e] px-1 text-[9px] leading-none font-semibold whitespace-nowrap text-[#dcf7f8] shadow-[0_2px_8px_rgba(0,0,0,0.55)]"
+                  >
+                    {formatTimecode(time)}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -8651,13 +9198,13 @@ export default function Editor({
                 )
               );
               return (
-                <div key={track.id} className="flex items-stretch border-b border-[#16263d] last:border-b-0">
+                <div key={track.id} className="flex items-stretch border-b border-[#1e1e22] last:border-b-0">
                   <div
-                    className="sticky left-0 z-20 shrink-0 border-r border-[#16263d] px-2 py-1.5"
+                    className="sticky left-0 z-20 shrink-0 border-r border-[#232327] px-1.5 py-1"
                     style={{
                       width: TRACK_HEADER_WIDTH,
                       background: customColor ? `${customColor}33` : trackColors.bg,
-                      borderLeft: `4px solid ${customColor || trackColors.border}`,
+                      borderLeft: `3px solid ${customColor || trackColors.border}`,
                     }}
                     data-track-kind={track.kind}
                   >
@@ -8665,7 +9212,7 @@ export default function Editor({
                       <input
                         type="text"
                         aria-label={`Track name for ${track.name}`}
-                        className="w-full rounded border border-[#5aa9ff] bg-[#081221] px-1 py-0.5 text-[11px] font-semibold text-[#eaf2ff] focus:outline-none"
+                        className="w-full rounded border border-[#24d3d8] bg-[#141417] px-1 py-0.5 text-[11px] font-semibold text-[#f1f1f3] focus:outline-none"
                         maxLength={60}
                         value={trackNameEdit.draft}
                         autoFocus
@@ -8684,19 +9231,14 @@ export default function Editor({
                       />
                     ) : (
                       <div className="flex items-center justify-between gap-0.5">
-                        <p className="truncate text-[11px] font-semibold" style={{ color: trackColors.text }} title={track.name}>
+                        <p
+                          className="truncate text-[10px] font-semibold"
+                          style={{ color: trackColors.text }}
+                          title={`${track.name} · ${TRACK_KIND_LABELS[track.kind]}`}
+                        >
                           {track.name}
                         </p>
                         <span className="flex shrink-0 items-center">
-                          <button
-                            type="button"
-                            onClick={() => startRenameTrack(track)}
-                            aria-label={`Rename ${track.name}`}
-                            title="Rename track"
-                            className="rounded p-0.5 text-[#b9cdea] transition hover:bg-[#102036] hover:text-white motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff]"
-                          >
-                            <Pencil className="h-3 w-3" aria-hidden="true" />
-                          </button>
                           <button
                             type="button"
                             onClick={(event) => openTrackNote(track, event.currentTarget)}
@@ -8706,51 +9248,38 @@ export default function Editor({
                             onBlur={() => hideTrackNoteTip(track.id)}
                             aria-label={`${track.note ? "Note for" : "Add note for"} ${track.name}`}
                             title={track.note ? undefined : "Add a note for this track"}
-                            className={`rounded p-0.5 transition hover:bg-[#102036] hover:text-white motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] ${
-                              track.note ? "text-[#ffd166]" : "text-[#b9cdea]"
+                            className={`rounded p-0.5 transition hover:bg-[#0c0c0e]/40 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8] motion-reduce:transition-none ${
+                              track.note ? "text-[#ffd166]" : "text-[#c0c0c8]/70"
                             }`}
                           >
                             <StickyNote className="h-3 w-3" aria-hidden="true" />
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleTrackFlag(track.id, "collapsed")}
+                            aria-pressed={track.collapsed}
+                            aria-label={`${track.collapsed ? "Expand" : "Collapse"} ${track.name}`}
+                            title={track.collapsed ? "Expand track" : "Collapse track"}
+                            className="rounded p-0.5 text-[#c0c0c8]/70 transition hover:bg-[#0c0c0e]/40 hover:text-white motion-reduce:transition-none"
+                          >
+                            {track.collapsed ? (
+                              <ChevronRight className="h-3 w-3" aria-hidden="true" />
+                            ) : (
+                              <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                            )}
+                          </button>
                         </span>
                       </div>
                     )}
-                    <div className="mt-0.5 flex items-center justify-between gap-0.5">
-                      <p className="text-[10px]" style={{ color: trackColors.label }}>
-                        {TRACK_KIND_LABELS[track.kind]}
-                      </p>
-                      <span className="flex shrink-0 items-center">
-                        <button
-                          type="button"
-                          onClick={() => moveTrackBy(track.id, -1)}
-                          disabled={trackIndex === 0}
-                          aria-label={`Move ${track.name} up`}
-                          title="Move track up (draws in front)"
-                          className="rounded p-0.5 text-[#b9cdea] transition hover:bg-[#102036] hover:text-white disabled:cursor-not-allowed disabled:opacity-30 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff]"
-                        >
-                          <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => moveTrackBy(track.id, 1)}
-                          disabled={trackIndex === project.timeline.tracks.length - 1}
-                          aria-label={`Move ${track.name} down`}
-                          title="Move track down (draws further back)"
-                          className="rounded p-0.5 text-[#b9cdea] transition hover:bg-[#102036] hover:text-white disabled:cursor-not-allowed disabled:opacity-30 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff]"
-                        >
-                          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      </span>
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-0.5">
+                    <div className="mt-1 flex items-center gap-0.5">
                       <button
                         type="button"
                         onClick={() => toggleTrackFlag(track.id, "locked")}
                         aria-pressed={track.locked}
                         aria-label={`${track.locked ? "Unlock" : "Lock"} ${track.name}`}
                         title={track.locked ? "Unlock track" : "Lock track"}
-                        className={`rounded-md p-1 transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] ${
-                          track.locked ? "text-[#5aa9ff]" : "text-[#6f88a8] hover:bg-[#102036] hover:text-[#e6effc]"
+                        className={`rounded p-0.5 transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8] ${
+                          track.locked ? "text-[#7fe6ea]" : "text-[#c0c0c8]/70 hover:bg-[#0c0c0e]/40 hover:text-white"
                         }`}
                       >
                         {track.locked ? (
@@ -8766,8 +9295,8 @@ export default function Editor({
                           aria-pressed={track.muted}
                           aria-label={`${track.muted ? "Unmute" : "Mute"} ${track.name}`}
                           title={track.muted ? "Unmute track" : "Mute track"}
-                          className={`rounded-md p-1 transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] ${
-                            track.muted ? "text-[#5aa9ff]" : "text-[#6f88a8] hover:bg-[#102036] hover:text-[#e6effc]"
+                          className={`rounded p-0.5 transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8] ${
+                            track.muted ? "text-[#7fe6ea]" : "text-[#c0c0c8]/70 hover:bg-[#0c0c0e]/40 hover:text-white"
                           }`}
                         >
                           {track.muted ? (
@@ -8783,8 +9312,8 @@ export default function Editor({
                         aria-pressed={track.solo}
                         aria-label={`${track.solo ? "Unsolo" : "Solo"} ${track.name}`}
                         title={track.solo ? "Solo is on. Turn it off to hear and see the other tracks." : "Solo this track: other tracks go quiet and out of view."}
-                        className={`rounded-md px-1 py-0.5 text-[10px] font-bold transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] ${
-                          track.solo ? "bg-[#15365f] text-[#ffd166]" : "text-[#6f88a8] hover:bg-[#102036] hover:text-[#e6effc]"
+                        className={`rounded px-1 py-0.5 text-[9px] font-bold transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8] ${
+                          track.solo ? "bg-[#123b3e] text-[#ffd166]" : "text-[#c0c0c8]/70 hover:bg-[#0c0c0e]/40 hover:text-white"
                         }`}
                       >
                         S
@@ -8796,8 +9325,8 @@ export default function Editor({
                           aria-pressed={track.hidden}
                           aria-label={`${track.hidden ? "Show" : "Hide"} ${track.name}`}
                           title={track.hidden ? "Show track" : "Hide track"}
-                          className={`rounded-md p-1 transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] ${
-                            track.hidden ? "text-[#5aa9ff]" : "text-[#6f88a8] hover:bg-[#102036] hover:text-[#e6effc]"
+                          className={`rounded p-0.5 transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8] ${
+                            track.hidden ? "text-[#7fe6ea]" : "text-[#c0c0c8]/70 hover:bg-[#0c0c0e]/40 hover:text-white"
                           }`}
                         >
                           {track.hidden ? (
@@ -8807,134 +9336,151 @@ export default function Editor({
                           )}
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => toggleTrackFlag(track.id, "collapsed")}
-                        aria-pressed={track.collapsed}
-                        aria-label={`${track.collapsed ? "Expand" : "Collapse"} ${track.name}`}
-                        title={track.collapsed ? "Expand track" : "Collapse track"}
-                        className={`rounded-md p-1 transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] ${
-                          track.collapsed ? "text-[#5aa9ff]" : "text-[#6f88a8] hover:bg-[#102036] hover:text-[#e6effc]"
-                        }`}
-                      >
-                        {track.collapsed ? (
-                          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        ) : (
-                          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => duplicateTrackById(track.id)}
-                        aria-label={`Duplicate ${track.name}`}
-                        title="Duplicate track with its clips"
-                        className="rounded-md p-1 text-[#6f88a8] transition hover:bg-[#102036] hover:text-[#e6effc] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff]"
-                      >
-                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                      <ConfirmButton
-                        label="Delete track"
-                        confirmLabel="Delete?"
-                        ariaLabel={`Delete ${track.name}`}
-                        title="Delete this track and its clips"
-                        icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
-                        className="rounded-md p-1 text-[#6f88a8] transition hover:bg-[#102036] hover:text-[#ffb9b0] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff]"
-                        onConfirm={() => deleteTrackById(track.id)}
-                      />
-                      {trackClips.length === 0 && (
-                        <button
-                          type="button"
-                          onClick={() => removeEmptyTrack(track.id)}
-                          aria-label={`Remove ${track.name}`}
-                          title="Remove empty track"
-                          className="rounded-md px-1.5 py-1 text-[10px] font-medium text-[#6f88a8] transition hover:bg-[#102036] hover:text-[#ffb9b0] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff]"
+                      <details className="relative ml-auto">
+                        <summary
+                          aria-label={`More options for ${track.name}`}
+                          title="More track options"
+                          className="flex h-5 w-5 cursor-pointer list-none items-center justify-center rounded text-[11px] leading-none text-[#c0c0c8]/70 hover:bg-[#0c0c0e]/40 hover:text-white [&::-webkit-details-marker]:hidden"
                         >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px]">
-                      <button
-                        type="button"
-                        onClick={() => selectClipsOnTrack(track.id)}
-                        aria-label={`Select clips on ${track.name}`}
-                        title="Select all clips on this track"
-                        className={MINI_BTN}
-                      >
-                        Select clips
-                      </button>
-                      <ConfirmButton
-                        label="Clear clips"
-                        confirmLabel="Remove all?"
-                        ariaLabel={`Clear clips on ${track.name}`}
-                        title="Remove all clips on this track"
-                        className={MINI_BTN}
-                        onConfirm={() => clearClipsOnTrack(track.id)}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => groupTrackWithAbove(track.id)}
-                        aria-label={`${track.group ? "Ungroup" : "Group"} ${track.name}`}
-                        title="Group this track with the track above it"
-                        className={`${MINI_BTN} ${track.group ? "text-[#ffd166]" : ""}`}
-                      >
-                        {track.group ? "Ungroup" : "Group"}
-                      </button>
-                      {track.group && (
-                        <span
-                          className="rounded-full border border-[#ffd166]/50 bg-[#0a1526]/80 px-1.5 py-0.5 text-[9px] font-medium text-[#ffe2a0]"
-                          title="Grouped track"
-                        >
-                          Grouped
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] text-[#9db4d2]">
-                      <label className="flex items-center gap-1" title="Track volume in percent">
-                        Vol
-                        <input
-                          type="number"
-                          aria-label={`Volume for ${track.name}`}
-                          min={0}
-                          max={200}
-                          step={5}
-                          value={Math.round(track.volume * 100)}
-                          disabled={track.locked}
-                          onChange={(event) => setTrackLevel(track.id, "volume", Number(event.target.value))}
-                          className="w-11 rounded border border-[#223650] bg-[#081221] px-1 py-0.5 text-[10px] text-[#eaf2ff] tabular-nums focus:border-[#5aa9ff] focus:outline-none disabled:opacity-50"
-                        />
-                      </label>
-                      {track.kind !== "audio" && (
-                        <label className="flex items-center gap-1" title="Track picture opacity in percent">
-                          Opacity
-                          <input
-                            type="number"
-                            aria-label={`Opacity for ${track.name}`}
-                            min={0}
-                            max={100}
-                            step={5}
-                            value={Math.round(track.opacity * 100)}
-                            disabled={track.locked}
-                            onChange={(event) => setTrackLevel(track.id, "opacity", Number(event.target.value))}
-                            className="w-11 rounded border border-[#223650] bg-[#081221] px-1 py-0.5 text-[10px] text-[#eaf2ff] tabular-nums focus:border-[#5aa9ff] focus:outline-none disabled:opacity-50"
-                          />
-                        </label>
-                      )}
-                      <label className="flex items-center gap-1" title="Track colour">
-                        Color
-                        <select
-                          aria-label={`Color for ${track.name}`}
-                          value={track.color}
-                          onChange={(event) => setTrackColor(track.id, event.target.value)}
-                          className="w-16 rounded border border-[#223650] bg-[#081221] px-1 py-0.5 text-[10px] text-[#eaf2ff] focus:border-[#5aa9ff] focus:outline-none"
-                        >
-                          {TRACK_COLOR_CHOICES.map((choice) => (
-                            <option key={choice.id} value={choice.value}>
-                              {choice.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                          ⋯
+                        </summary>
+                        <div className="absolute top-full left-0 z-40 mt-1 w-44 space-y-1.5 rounded-md border border-[#2c2c32] bg-[#1b1b1f] p-1.5 text-[10px] text-[#c6c6cd] shadow-2xl">
+                          <div className="flex flex-wrap items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => startRenameTrack(track)}
+                              aria-label={`Rename ${track.name}`}
+                              title="Rename track"
+                              className={MINI_BTN}
+                            >
+                              Rename
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveTrackBy(track.id, -1)}
+                              disabled={trackIndex === 0}
+                              aria-label={`Move ${track.name} up`}
+                              title="Move track up (draws in front)"
+                              className={`${MINI_BTN} disabled:opacity-30`}
+                            >
+                              Up
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveTrackBy(track.id, 1)}
+                              disabled={trackIndex === project.timeline.tracks.length - 1}
+                              aria-label={`Move ${track.name} down`}
+                              title="Move track down (draws further back)"
+                              className={`${MINI_BTN} disabled:opacity-30`}
+                            >
+                              Down
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => duplicateTrackById(track.id)}
+                              aria-label={`Duplicate ${track.name}`}
+                              title="Duplicate track with its clips"
+                              className={MINI_BTN}
+                            >
+                              Duplicate
+                            </button>
+                            <ConfirmButton
+                              label="Delete track"
+                              confirmLabel="Delete?"
+                              ariaLabel={`Delete ${track.name}`}
+                              title="Delete this track and its clips"
+                              className={MINI_BTN}
+                              onConfirm={() => deleteTrackById(track.id)}
+                            />
+                            {trackClips.length === 0 && (
+                              <button
+                                type="button"
+                                onClick={() => removeEmptyTrack(track.id)}
+                                aria-label={`Remove ${track.name}`}
+                                title="Remove empty track"
+                                className={MINI_BTN}
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => selectClipsOnTrack(track.id)}
+                              aria-label={`Select clips on ${track.name}`}
+                              title="Select all clips on this track"
+                              className={MINI_BTN}
+                            >
+                              Select clips
+                            </button>
+                            <ConfirmButton
+                              label="Clear clips"
+                              confirmLabel="Remove all?"
+                              ariaLabel={`Clear clips on ${track.name}`}
+                              title="Remove all clips on this track"
+                              className={MINI_BTN}
+                              onConfirm={() => clearClipsOnTrack(track.id)}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => groupTrackWithAbove(track.id)}
+                              aria-label={`${track.group ? "Ungroup" : "Group"} ${track.name}`}
+                              title="Group this track with the track above it"
+                              className={`${MINI_BTN} ${track.group ? "text-[#ffd166]" : ""}`}
+                            >
+                              {track.group ? "Ungroup" : "Group"}
+                            </button>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 text-[#a6a6ae]">
+                            <label className="flex items-center gap-1" title="Track volume in percent">
+                              Vol
+                              <input
+                                type="number"
+                                aria-label={`Volume for ${track.name}`}
+                                min={0}
+                                max={200}
+                                step={5}
+                                value={Math.round(track.volume * 100)}
+                                disabled={track.locked}
+                                onChange={(event) => setTrackLevel(track.id, "volume", Number(event.target.value))}
+                                className="w-11 rounded border border-[#2c2c32] bg-[#141417] px-1 py-0.5 text-[10px] text-[#f1f1f3] tabular-nums focus:border-[#24d3d8] focus:outline-none disabled:opacity-50"
+                              />
+                            </label>
+                            {track.kind !== "audio" && (
+                              <label className="flex items-center gap-1" title="Track picture opacity in percent">
+                                Opacity
+                                <input
+                                  type="number"
+                                  aria-label={`Opacity for ${track.name}`}
+                                  min={0}
+                                  max={100}
+                                  step={5}
+                                  value={Math.round(track.opacity * 100)}
+                                  disabled={track.locked}
+                                  onChange={(event) => setTrackLevel(track.id, "opacity", Number(event.target.value))}
+                                  className="w-11 rounded border border-[#2c2c32] bg-[#141417] px-1 py-0.5 text-[10px] text-[#f1f1f3] tabular-nums focus:border-[#24d3d8] focus:outline-none disabled:opacity-50"
+                                />
+                              </label>
+                            )}
+                            <label className="flex items-center gap-1" title="Track colour">
+                              Color
+                              <select
+                                aria-label={`Color for ${track.name}`}
+                                value={track.color}
+                                onChange={(event) => setTrackColor(track.id, event.target.value)}
+                                className="w-16 rounded border border-[#2c2c32] bg-[#141417] px-1 py-0.5 text-[10px] text-[#f1f1f3] focus:border-[#24d3d8] focus:outline-none"
+                              >
+                                {TRACK_COLOR_CHOICES.map((choice) => (
+                                  <option key={choice.id} value={choice.value}>
+                                    {choice.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          </div>
+                        </div>
+                      </details>
                     </div>
                   </div>
 
@@ -8946,15 +9492,9 @@ export default function Editor({
                     onDragOver={handleLaneDragOver}
                     onDrop={(event) => handleLaneDrop(event, track.id)}
                     onPointerDown={lanePointerDown}
-                    onPointerMove={(event) => {
-                      if (editTool === "range") moveRangeSelect(event);
-                    }}
-                    onPointerUp={(event) => {
-                      if (editTool === "range") endRangeSelect(event);
-                    }}
-                    onPointerCancel={() => {
-                      if (editTool === "range") cancelRangeSelect();
-                    }}
+                    onPointerMove={moveRangeSelect}
+                    onPointerUp={endRangeSelect}
+                    onPointerCancel={cancelRangeSelect}
                     style={{
                       width: laneWidth,
                       backgroundImage: gridOn
@@ -9054,11 +9594,16 @@ export default function Editor({
                               y: Math.max(8, Math.min(event.clientY, window.innerHeight - menuHeight - 8)),
                             });
                           }}
+                          onDoubleClick={(event) => {
+                            event.stopPropagation();
+                            startClipRename(clip);
+                          }}
                           onPointerDown={(event) => beginDrag(event, clip, "move")}
                           onPointerMove={moveDrag}
                           onPointerUp={endDrag}
                           onPointerCancel={endDrag}
-                          className={`absolute top-1.5 bottom-1.5 flex items-center overflow-hidden rounded-lg border px-2 text-left text-[11px] font-semibold select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] ${
+                          title={`${clip.name}. Double-click to rename.`}
+                          className={`group absolute top-1.5 bottom-1.5 flex items-center overflow-hidden rounded-lg border px-2 text-left text-[11px] font-semibold select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] ${
                             track.locked ? "cursor-not-allowed opacity-60" : moving ? "cursor-grabbing" : "cursor-grab"
                           }`}
                           style={{
@@ -9115,9 +9660,35 @@ export default function Editor({
                               className="pointer-events-none absolute inset-0 h-full w-full opacity-70"
                             />
                           )}
-                          <span className="pointer-events-none relative truncate rounded bg-[#061326]/70 px-1 py-0.5">
-                            {clip.name}
-                          </span>
+                          {clipRename && clipRename.id === clip.id ? (
+                            <input
+                              type="text"
+                              aria-label={`Rename clip ${clip.name}`}
+                              className="relative z-20 w-28 min-w-0 rounded border border-[#5aa9ff] bg-[#081221] px-1 py-0.5 text-[11px] font-semibold text-[#eaf2ff] focus:outline-none"
+                              maxLength={60}
+                              autoFocus
+                              value={clipRename.draft}
+                              onFocus={(event) => event.currentTarget.select()}
+                              onChange={(event) => setClipRename({ id: clip.id, draft: event.target.value })}
+                              onBlur={() => saveClipRename(clip.id, clipRename.draft)}
+                              onKeyDown={(event) => {
+                                event.stopPropagation();
+                                if (event.key === "Enter") {
+                                  event.preventDefault();
+                                  saveClipRename(clip.id, clipRename.draft);
+                                } else if (event.key === "Escape") {
+                                  event.preventDefault();
+                                  setClipRename(null);
+                                }
+                              }}
+                              onPointerDown={(event) => event.stopPropagation()}
+                              onDoubleClick={(event) => event.stopPropagation()}
+                            />
+                          ) : (
+                            <span className="pointer-events-none relative truncate rounded-sm bg-[#07191a]/80 px-1 py-0.5 text-[10px]">
+                              {clip.name}
+                            </span>
+                          )}
                           {clip.transition && transitionLabel(clip.transition) && (
                             <span className="pointer-events-none ml-1 shrink-0 rounded-full border border-[#7cbcff]/50 bg-[#0a1526]/85 px-1.5 text-[9px] font-medium text-[#a9d1ff]">
                               {transitionLabel(clip.transition)}
@@ -9153,22 +9724,36 @@ export default function Editor({
                             <>
                               <span
                                 aria-hidden="true"
+                                title="Drag to trim the start"
                                 onPointerDown={(event) => beginDrag(event, clip, "trim-start")}
                                 onPointerMove={moveDrag}
                                 onPointerUp={endDrag}
                                 onPointerCancel={endDrag}
-                                className="absolute top-0 bottom-0 left-0 w-2 cursor-ew-resize bg-[#5aa9ff]/35 hover:bg-[#5aa9ff]"
+                                className={`absolute top-0 bottom-0 left-0 z-20 w-2 cursor-ew-resize touch-none rounded-l-md transition-colors motion-reduce:transition-none ${
+                                  isSelected
+                                    ? "bg-[#7cc4ff]"
+                                    : "bg-[#5aa9ff]/50 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+                                } hover:bg-[#9dd4ff]`}
                                 style={{ touchAction: "none" }}
-                              />
+                              >
+                                <span className="pointer-events-none absolute top-1/2 left-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded bg-[#061326]/70" />
+                              </span>
                               <span
                                 aria-hidden="true"
+                                title="Drag to trim the end"
                                 onPointerDown={(event) => beginDrag(event, clip, "trim-end")}
                                 onPointerMove={moveDrag}
                                 onPointerUp={endDrag}
                                 onPointerCancel={endDrag}
-                                className="absolute top-0 right-0 bottom-0 w-2 cursor-ew-resize bg-[#5aa9ff]/35 hover:bg-[#5aa9ff]"
+                                className={`absolute top-0 right-0 bottom-0 z-20 w-2 cursor-ew-resize touch-none rounded-r-md transition-colors motion-reduce:transition-none ${
+                                  isSelected
+                                    ? "bg-[#7cc4ff]"
+                                    : "bg-[#5aa9ff]/50 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+                                } hover:bg-[#9dd4ff]`}
                                 style={{ touchAction: "none" }}
-                              />
+                              >
+                                <span className="pointer-events-none absolute top-1/2 left-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded bg-[#061326]/70" />
+                              </span>
                             </>
                           )}
                         </div>
@@ -9186,7 +9771,7 @@ export default function Editor({
                     )}
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute top-0 bottom-0 z-20 w-px bg-[#5aa9ff]"
+                      className="pointer-events-none absolute top-0 bottom-0 z-20 w-[2px] -translate-x-1/2 bg-[#6cc0ff]/90 shadow-[0_0_6px_rgba(90,169,255,0.6)]"
                       style={{ left: playheadPx }}
                     />
                   </div>
@@ -9196,16 +9781,159 @@ export default function Editor({
           </div>
         </div>
         {project.timeline.clips.length === 0 && (
-          <div className="mt-3 rounded-lg border border-dashed border-[#223650] px-3 py-4 text-center text-xs text-[#8fa7c7]">
-            <p>The timeline is empty. Open Media and press + on a file, or add a text clip.</p>
-            <button
-              type="button"
-              className={`${secondaryBtn} mt-2`}
-              onClick={() => onStep("media")}
-              aria-label="Open the Media step"
+          <div className="mt-1.5 rounded-md border border-dashed border-[#303036] px-3 py-2 text-center text-[11px] text-[#7b7b85]">
+            <p>
+              The timeline is empty. Open Media and press + on a file, or add a text clip.{" "}
+              <button
+                type="button"
+                className={`${MINI_BTN} text-[#a8f0f3] underline`}
+                onClick={() => onStep("media")}
+                aria-label="Open the Media step"
+              >
+                Open Media
+              </button>
+            </p>
+          </div>
+        )}
+        <div className="mt-1.5">
+        <FoldPanel
+          label="Captions and transcript"
+          title="Captions and transcript"
+          badge={`${captionList.length} ${captionList.length === 1 ? "text clip" : "text clips"}`}
+          hint="Speech to text, captions and transcript"
+        >
+          <div className="grid min-w-0 gap-2">
+            <InspectorSection title="Speech to text" hint="Turn speech in a clip into timed captions" defaultOpen>
+              <p className="text-[11px] text-[#8fa7c7]">
+                Make timed captions from a voice or video clip. Each caption is a text clip on the Captions track, so
+                you can restyle it in the inspector.
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className={secondaryBtn}
+                  onClick={() => void makeCaptions()}
+                  disabled={captionBusy || exporting || recState !== "idle"}
+                  aria-label="Make captions from selected clip"
+                >
+                  <Captions className="h-4 w-4" aria-hidden="true" />
+                  {captionBusy ? "Making captions…" : "Make captions"}
+                </button>
+                {selected && (selected.kind === "audio" || selected.kind === "video") ? (
+                  <span className="text-[11px] text-[#8fa7c7]">From &quot;{selected.name}&quot;</span>
+                ) : (
+                  <span className="text-[11px] text-[#6f88a8]">Select a voice or video clip first.</span>
+                )}
+              </div>
+              {captionKeyReady === false && (
+                <p className="mt-2 text-[11px] text-[#6f88a8]">
+                  Automatic captions need a speech-to-text key on this computer. Add CLIPWRIGHT_STT_KEY (or
+                  OPENAI_API_KEY) to the server environment and restart the site. You can still add or import captions
+                  by hand.
+                </p>
+              )}
+              {captionError && (
+                <p role="alert" className="mt-2 rounded-lg border border-[#5a3243] bg-[#2a1a26] px-3 py-2 text-xs text-[#ffb9b0]">
+                  {captionError}
+                </p>
+              )}
+              {captionNote && (
+                <p role="status" className="mt-2 rounded-lg border border-[#234b80] bg-[#0d2240] px-3 py-2 text-xs text-[#a9d1ff]">
+                  {captionNote}
+                </p>
+              )}
+            </InspectorSection>
+
+            <InspectorSection
+              title="Captions"
+              hint={`${captionList.length} ${captionList.length === 1 ? "text clip" : "text clips"}`}
+              defaultOpen={captionList.length > 0}
             >
-              Open Media
-            </button>
+              {captionList.length === 0 ? (
+                <p className="text-[11px] text-[#8fa7c7]">
+                  No captions yet. Make captions from a voice or video clip in Speech to text, or add a caption clip
+                  from the Captions tab in the asset library.
+                </p>
+              ) : (
+                <ul className="max-h-[260px] space-y-1.5 overflow-y-auto pr-1">
+                  {captionList.map((entry, index) => (
+                    <li
+                      key={entry.id}
+                      className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#1c3049] bg-[#0a1526] px-2 py-1.5"
+                    >
+                      <span className="shrink-0 text-[10px] tabular-nums text-[#6f88a8]">
+                        {formatTimecode(entry.startSec)}
+                      </span>
+                      <input
+                        type="text"
+                        aria-label={`Caption ${index + 1} text`}
+                        className={`${inputClass} min-w-[140px] flex-1 py-1 text-xs`}
+                        value={entry.text}
+                        onChange={(event) => updateCaptionText(entry.id, event.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className={ghostBtn}
+                        onClick={() => cutCaptionRange(entry.id)}
+                        aria-label={`Cut out caption ${index + 1}`}
+                        title="Remove this time from every track and close the gap"
+                      >
+                        Cut out
+                      </button>
+                      <button
+                        type="button"
+                        className={ghostBtn}
+                        onClick={() => deleteCaptionClip(entry.id)}
+                        aria-label={`Delete caption ${index + 1}`}
+                        title="Remove this caption only"
+                      >
+                        Delete
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </InspectorSection>
+
+            <InspectorSection title="Transcript" hint="All caption and title text as one script">
+              {transcriptFull ? (
+                <>
+                  <label className="block">
+                    <span className={labelClass}>Transcript</span>
+                    <textarea
+                      aria-label="Transcript text"
+                      readOnly
+                      className={`${inputClass} min-h-28 resize-y font-normal`}
+                      value={transcriptFull}
+                    />
+                  </label>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      className={secondaryBtn}
+                      onClick={() => void copyTranscript()}
+                      aria-label="Copy transcript"
+                    >
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy transcript
+                    </button>
+                    <span className="text-[11px] text-[#6f88a8]">One line for each caption or title clip.</span>
+                  </div>
+                </>
+              ) : (
+                <p className="text-[11px] text-[#8fa7c7]">
+                  No text yet. Captions and titles on the timeline appear here as a transcript you can copy.
+                </p>
+              )}
+            </InspectorSection>
+          </div>
+        </FoldPanel>
+        </div>
+        {note && (
+          <div
+            role="status"
+            className="pointer-events-none fixed right-4 bottom-4 z-40 max-w-sm rounded-md border border-[#1e5f63] bg-[#123b3e] px-3 py-2 text-xs text-[#c6f4f6] shadow-2xl"
+          >
+            {note}
           </div>
         )}
         {transitionMenu && (
@@ -9309,6 +10037,14 @@ export default function Editor({
                   onPick={() => {
                     setClipMenu(null);
                     duplicateClip(menuClip);
+                  }}
+                />
+                <ClipMenuItem
+                  label="Rename clip"
+                  disabled={menuLocked}
+                  onPick={() => {
+                    setClipMenu(null);
+                    startClipRename(menuClip);
                   }}
                 />
                 <ClipMenuItem
@@ -9502,146 +10238,7 @@ export default function Editor({
               </div>
             );
           })()}
-          <p className="mt-2 text-[11px] text-[#6f88a8]">
-            Click the ruler or use the playhead slider to move. Drag a clip to move it, drag a clip edge to trim it, or
-            drag a clip up or down to another track. Ctrl + Arrow Up or Arrow Down moves the selected clip to the next
-            track. Arrow buttons on each track header move the track. A track higher in the list draws in front in the
-            preview. Clips snap to the playhead and to other clips. Drag across the ruler to select a time range, then
-            press Cut section to remove it.
-          </p>
         </section>
-        <FoldPanel
-          label="Captions and transcript"
-          title="Captions and transcript"
-          badge={`${captionList.length} ${captionList.length === 1 ? "text clip" : "text clips"}`}
-          hint="Speech to text, captions and transcript"
-          style={editGrid ? { gridColumn: "1 / -1", gridRow: 6 } : undefined}
-        >
-          <div className="grid min-w-0 gap-2">
-            <InspectorSection title="Speech to text" hint="Turn speech in a clip into timed captions" defaultOpen>
-              <p className="text-[11px] text-[#8fa7c7]">
-                Make timed captions from a voice or video clip. Each caption is a text clip on the Captions track, so
-                you can restyle it in the inspector.
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  className={secondaryBtn}
-                  onClick={() => void makeCaptions()}
-                  disabled={captionBusy || exporting || recState !== "idle"}
-                  aria-label="Make captions from selected clip"
-                >
-                  <Captions className="h-4 w-4" aria-hidden="true" />
-                  {captionBusy ? "Making captions…" : "Make captions"}
-                </button>
-                {selected && (selected.kind === "audio" || selected.kind === "video") ? (
-                  <span className="text-[11px] text-[#8fa7c7]">From &quot;{selected.name}&quot;</span>
-                ) : (
-                  <span className="text-[11px] text-[#6f88a8]">Select a voice or video clip first.</span>
-                )}
-              </div>
-              {captionKeyReady === false && (
-                <p className="mt-2 text-[11px] text-[#6f88a8]">
-                  Automatic captions need a speech-to-text key on this computer. Add CLIPWRIGHT_STT_KEY (or
-                  OPENAI_API_KEY) to the server environment and restart the site. You can still add or import captions
-                  by hand.
-                </p>
-              )}
-              {captionError && (
-                <p role="alert" className="mt-2 rounded-lg border border-[#5a3243] bg-[#2a1a26] px-3 py-2 text-xs text-[#ffb9b0]">
-                  {captionError}
-                </p>
-              )}
-              {captionNote && (
-                <p role="status" className="mt-2 rounded-lg border border-[#234b80] bg-[#0d2240] px-3 py-2 text-xs text-[#a9d1ff]">
-                  {captionNote}
-                </p>
-              )}
-            </InspectorSection>
-
-            <InspectorSection
-              title="Captions"
-              hint={`${captionList.length} ${captionList.length === 1 ? "text clip" : "text clips"}`}
-              defaultOpen={captionList.length > 0}
-            >
-              {captionList.length === 0 ? (
-                <p className="text-[11px] text-[#8fa7c7]">
-                  No captions yet. Make captions from a voice or video clip in Speech to text, or add a caption clip
-                  from the Captions tab in the asset library.
-                </p>
-              ) : (
-                <ul className="max-h-[260px] space-y-1.5 overflow-y-auto pr-1">
-                  {captionList.map((entry, index) => (
-                    <li
-                      key={entry.id}
-                      className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#1c3049] bg-[#0a1526] px-2 py-1.5"
-                    >
-                      <span className="shrink-0 text-[10px] tabular-nums text-[#6f88a8]">
-                        {formatTimecode(entry.startSec)}
-                      </span>
-                      <input
-                        type="text"
-                        aria-label={`Caption ${index + 1} text`}
-                        className={`${inputClass} min-w-[140px] flex-1 py-1 text-xs`}
-                        value={entry.text}
-                        onChange={(event) => updateCaptionText(entry.id, event.target.value)}
-                      />
-                      <button
-                        type="button"
-                        className={ghostBtn}
-                        onClick={() => cutCaptionRange(entry.id)}
-                        aria-label={`Cut out caption ${index + 1}`}
-                        title="Remove this time from every track and close the gap"
-                      >
-                        Cut out
-                      </button>
-                      <button
-                        type="button"
-                        className={ghostBtn}
-                        onClick={() => deleteCaptionClip(entry.id)}
-                        aria-label={`Delete caption ${index + 1}`}
-                        title="Remove this caption only"
-                      >
-                        Delete
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </InspectorSection>
-
-            <InspectorSection title="Transcript" hint="All caption and title text as one script">
-              {transcriptFull ? (
-                <>
-                  <label className="block">
-                    <span className={labelClass}>Transcript</span>
-                    <textarea
-                      aria-label="Transcript text"
-                      readOnly
-                      className={`${inputClass} min-h-28 resize-y font-normal`}
-                      value={transcriptFull}
-                    />
-                  </label>
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      className={secondaryBtn}
-                      onClick={() => void copyTranscript()}
-                      aria-label="Copy transcript"
-                    >
-                      <Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy transcript
-                    </button>
-                    <span className="text-[11px] text-[#6f88a8]">One line for each caption or title clip.</span>
-                  </div>
-                </>
-              ) : (
-                <p className="text-[11px] text-[#8fa7c7]">
-                  No text yet. Captions and titles on the timeline appear here as a transcript you can copy.
-                </p>
-              )}
-            </InspectorSection>
-          </div>
-        </FoldPanel>
         </>
       )}
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />

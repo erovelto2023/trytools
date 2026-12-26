@@ -39,13 +39,22 @@ export const WORKFLOW_STEPS: WorkflowStep[] = [
 export function WorkflowBar({
   current,
   onSelect,
+  compact = false,
 }: {
   current: WorkflowStepId | null;
   onSelect: (step: WorkflowStepId) => void;
+  compact?: boolean;
 }) {
   return (
-    <nav aria-label="Video steps" className="rounded-2xl border border-[#1c3049] bg-[#0e1c31] px-2 py-2">
-      <ol className="flex items-center gap-1 overflow-x-auto">
+    <nav
+      aria-label="Video steps"
+      className={
+        compact
+          ? "min-w-0 flex-1 overflow-hidden rounded-lg border border-[#26262a] bg-[#18181b] px-1 py-1"
+          : "rounded-2xl border border-[#1c3049] bg-[#0e1c31] px-2 py-2"
+      }
+    >
+      <ol className={`flex items-center overflow-x-auto ${compact ? "gap-0.5" : "gap-1"}`}>
         {WORKFLOW_STEPS.map((step, index) => {
           const Icon = step.icon;
           const active = step.id === current;
@@ -59,16 +68,24 @@ export function WorkflowBar({
                 aria-current={active ? "step" : undefined}
                 aria-label={`Step ${step.number}: ${step.label}`}
                 title={step.hint}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5aa9ff] ${
+                className={`inline-flex items-center whitespace-nowrap rounded-lg font-medium transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24d3d8] ${
+                  compact ? "gap-1 px-2 py-1 text-[11px]" : "gap-1.5 px-2.5 py-1.5 text-[12px]"
+                } ${
                   active
-                    ? "bg-[#142d4d] text-[#f2f7ff] shadow-[inset_0_0_0_1px_#5aa9ff66]"
+                    ? compact
+                      ? "bg-[#2a2a30] text-[#f3f3f5] shadow-[inset_0_-2px_0_#00c2c8]"
+                      : "bg-[#142d4d] text-[#f2f7ff] shadow-[inset_0_0_0_1px_#5aa9ff66]"
                     : "text-[#9db4d2] hover:bg-[#102036] hover:text-[#e6effc]"
                 }`}
               >
                 <span
                   aria-hidden="true"
                   className={`grid h-5 w-5 place-items-center rounded-full text-[10px] font-semibold ${
-                    active ? "bg-[#5aa9ff] text-[#061326]" : "bg-[#152a47] text-[#9db4d2]"
+                    active
+                      ? compact
+                        ? "bg-[#00c2c8] text-[#061415]"
+                        : "bg-[#5aa9ff] text-[#061326]"
+                      : "bg-[#152a47] text-[#9db4d2]"
                   }`}
                 >
                   {step.number}

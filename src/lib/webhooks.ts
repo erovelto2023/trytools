@@ -67,6 +67,67 @@ export function firstPresent(flat: FlatPayload, keys: string[]): string {
   return "";
 }
 
+/**
+ * Every short scalar value in a payload, at any depth. Used to match external IDs
+ * (product, campaign, checkout) whatever shape a provider nests them in.
+ */
+export function payloadScalars(value: unknown, max = 100): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const walk = (node: unknown, depth: number) => {
+    if (out.length >= max || depth > 7) return;
+    if (typeof node === "string" || typeof node === "number") {
+      const text = String(node).trim();
+      if (text && text.length <= 200 && !seen.has(text)) {
+        seen.add(text);
+        out.push(text);
+      }
+      return;
+    }
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item, depth + 1);
+      return;
+    }
+    for (const child of Object.values(node as Record<string, unknown>)) walk(child, depth + 1);
+  };
+  walk(value, 0);
+  return out;
+}
+
+/**
+ * Finds the buyer email in any payload shape. Values under customer/buyer keys
+ * win over other emails in the same payload (for example an affiliate's email).
+ */
+export function findEmail(value: unknown): string {
+  let best = "";
+  let bestScore = 0;
+  const walk = (node: unknown, path: string[], depth: number) => {
+    if (!node || typeof node !== "object" || depth > 7) return;
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item, path, depth + 1);
+      return;
+    }
+    for (const [rawKey, child] of Object.entries(node as Record<string, unknown>)) {
+      const key = rawKey.toLowerCase();
+      if (typeof child === "string" || typeof child === "number") {
+        const text = String(child).trim();
+        if (!key.includes("email") || text.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) continue;
+        const buyerPath = path.some((part) => /customer|buyer|client|purchaser/.test(part));
+        const score = buyerPath ? 3 : /customer|buyer/.test(key) ? 2 : 1;
+        if (score > bestScore) {
+          best = text;
+          bestScore = score;
+        }
+      } else {
+        walk(child, [...path, key], depth + 1);
+      }
+    }
+  };
+  walk(value, [], 0);
+  return best;
+}
+
 export function normalizeEventName(value: string): string {
   return value
     .trim()

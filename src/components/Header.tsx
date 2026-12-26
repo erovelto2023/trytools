@@ -12,6 +12,7 @@ import {
   Menu,
   Search,
   Shield,
+  ShoppingBag,
   Sparkles,
   UserRound,
   X,
@@ -168,6 +169,9 @@ export default function Header({
             <Link href="/tools" className="btn-ghost">
               All tools
             </Link>
+            <Link href="/marketplace" className="btn-ghost">
+              Marketplace
+            </Link>
             <Link href="/#categories" className="btn-ghost">
               Categories
             </Link>
@@ -256,6 +260,13 @@ export default function Header({
                         <LayoutDashboard className="h-4 w-4 text-slate-400" /> Dashboard
                       </Link>
                       <Link
+                        href="/account/marketplace"
+                        onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                      >
+                        <ShoppingBag className="h-4 w-4 text-slate-400" /> My marketplace
+                      </Link>
+                      <Link
                         href="/daily"
                         onClick={() => setAccountOpen(false)}
                         className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
@@ -323,6 +334,9 @@ export default function Header({
             <div className="flex flex-col gap-1">
               <Link href="/tools" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 All tools
+              </Link>
+              <Link href="/marketplace" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                Marketplace
               </Link>
               <Link href="/#categories" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 Categories

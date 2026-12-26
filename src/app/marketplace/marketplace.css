@@ -1,0 +1,197 @@
+/* TryTools Marketplace — CloudGlass additions (imported by marketplace + admin marketplace layouts). */
+
+.mkt-font,
+.mkt-heading {
+  font-family: "Space Grotesk", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.mkt-heading {
+  letter-spacing: -0.02em;
+}
+
+.mkt-card {
+  border-radius: 1.25rem;
+  border: 1px solid rgb(148 178 255 / 0.14);
+  background-color: #111c36;
+  background-image: linear-gradient(160deg, rgb(25 42 74 / 0.6), rgb(11 18 38 / 0.82));
+  box-shadow: 0 18px 40px -28px rgb(0 0 0 / 0.65);
+}
+[data-theme="light"] .mkt-card {
+  border-color: rgb(15 23 42 / 0.08);
+  background-color: #ffffff;
+  background-image: linear-gradient(160deg, #ffffff, #f4f7ff);
+  box-shadow: 0 18px 40px -30px rgb(15 23 42 / 0.25);
+}
+
+.mkt-card-hover {
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.mkt-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgb(92 163 255 / 0.45);
+  box-shadow: 0 24px 48px -28px rgb(52 120 255 / 0.55);
+}
+
+.mkt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  border: 1px solid rgb(148 178 255 / 0.18);
+  background-color: rgb(52 120 255 / 0.1);
+  padding: 0.2rem 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #9fc4ff;
+}
+[data-theme="light"] .mkt-chip {
+  border-color: rgb(0 82 255 / 0.16);
+  background-color: rgb(0 82 255 / 0.08);
+  color: #0044d6;
+}
+
+.mkt-gold {
+  color: #ffb547;
+}
+
+.mkt-hero {
+  background-image:
+    radial-gradient(900px 400px at 15% 0%, rgb(52 120 255 / 0.35), transparent 70%),
+    radial-gradient(700px 380px at 90% 15%, rgb(124 58 237 / 0.3), transparent 65%),
+    radial-gradient(480px 280px at 60% 100%, rgb(0 194 255 / 0.18), transparent 70%);
+  background-color: #0b1226;
+}
+[data-theme="light"] .mkt-hero {
+  background-image:
+    radial-gradient(900px 400px at 15% 0%, rgb(52 120 255 / 0.22), transparent 70%),
+    radial-gradient(700px 380px at 90% 15%, rgb(124 58 237 / 0.18), transparent 65%);
+  background-color: #eef3ff;
+}
+
+/* Dark theme text remaps also affect the light sales-section preview inside dark pages. */
+.mkt-section-soft {
+  background-color: #f4f7ff;
+  color: #0b1226;
+}
+.mkt-section-soft .text-slate-900,
+.mkt-section-soft .text-slate-800 {
+  color: #0b1226;
+}
+.mkt-section-soft .text-slate-700,
+.mkt-section-soft .text-slate-600 {
+  color: #334155;
+}
+.mkt-section-soft .text-slate-500 {
+  color: #64748b;
+}
+
+.mkt-scroll::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+.mkt-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background-color: rgb(148 178 255 / 0.25);
+}
+
+.mkt-article {
+  color: #c7d3e8;
+  font-size: 15px;
+  line-height: 1.75;
+}
+[data-theme="light"] .mkt-article {
+  color: #334155;
+}
+.mkt-article > * + * {
+  margin-top: 0.9em;
+}
+.mkt-article h2 {
+  margin-top: 1.4em;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #f4f7ff;
+}
+.mkt-article h3 {
+  margin-top: 1.2em;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #f4f7ff;
+}
+[data-theme="light"] .mkt-article h2,
+[data-theme="light"] .mkt-article h3 {
+  color: #0b1226;
+}
+.mkt-article a {
+  color: #5cc8ff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.mkt-article ul {
+  list-style: disc;
+  padding-left: 1.4em;
+}
+.mkt-article ol {
+  list-style: decimal;
+  padding-left: 1.4em;
+}
+.mkt-article li + li {
+  margin-top: 0.3em;
+}
+.mkt-article blockquote {
+  border-left: 3px solid #3478ff;
+  padding-left: 1em;
+  font-style: italic;
+}
+.mkt-article img {
+  border-radius: 0.9rem;
+  border: 1px solid rgb(148 178 255 / 0.18);
+  max-width: 100%;
+  height: auto;
+}
+.mkt-article code {
+  border-radius: 0.35rem;
+  background-color: rgb(148 178 255 / 0.12);
+  padding: 0.1em 0.4em;
+  font-size: 0.88em;
+}
+.mkt-article pre {
+  overflow-x: auto;
+  border-radius: 0.9rem;
+  background-color: #050816;
+  padding: 1em;
+  color: #e2e9f7;
+}
+.mkt-article hr {
+  border-color: rgb(148 178 255 / 0.18);
+}
+.mkt-article table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92em;
+}
+.mkt-article th,
+.mkt-article td {
+  border: 1px solid rgb(148 178 255 / 0.18);
+  padding: 0.5em 0.7em;
+  text-align: left;
+}
+
+/* Soft sales-page sections stay light in both themes. */
+.mkt-section-soft .article,
+.mkt-section-soft .article p,
+.mkt-section-soft .mkt-article,
+.mkt-section-soft p {
+  color: #334155;
+}
+.mkt-section-soft .article h2,
+.mkt-section-soft .article h3,
+.mkt-section-soft .mkt-article h2,
+.mkt-section-soft .mkt-article h3,
+.mkt-section-soft .mkt-heading {
+  color: #0b1226;
+}
+.mkt-section-soft .mkt-card {
+  background-color: #ffffff;
+  background-image: none;
+  border-color: #dbe4f5;
+}

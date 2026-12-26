@@ -3,6 +3,9 @@ import { categories, tools } from "@/lib/tools";
 import { getAllLivePosts } from "@/lib/blog";
 import { authorSlug, collectTags } from "@/lib/blog-query";
 import { redirectForTool } from "@/lib/tool-redirects";
+import { dbConnect } from "@/lib/mongodb";
+import { listCategoryViews, liveProductFilter } from "@/lib/marketplace/data";
+import { MarketplaceProduct } from "@/lib/marketplace/models";
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://trytools.cloud").replace(/\/$/, "");
 
@@ -86,6 +89,42 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.5,
     }));
 
+  /* Marketplace: only live, public products and database categories are listed. */
+  const marketPages: MetadataRoute.Sitemap = [
+    { url: `${siteUrl}/marketplace`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
+    { url: `${siteUrl}/marketplace/all`, lastModified: now, changeFrequency: "daily", priority: 0.7 },
+    { url: `${siteUrl}/marketplace/new`, lastModified: now, changeFrequency: "daily", priority: 0.6 },
+    { url: `${siteUrl}/marketplace/popular`, lastModified: now, changeFrequency: "daily", priority: 0.6 },
+    { url: `${siteUrl}/marketplace/free`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
+    { url: `${siteUrl}/marketplace/bundles`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
+  ];
+  try {
+    await dbConnect();
+    const tree = await listCategoryViews();
+    const flat: typeof tree = [];
+    const walk = (nodes: typeof tree) => {
+      for (const node of nodes) {
+        flat.push(node);
+        walk(node.children);
+      }
+    };
+    walk(tree);
+    for (const cat of flat) {
+      marketPages.push({ url: `${siteUrl}/marketplace/category/${cat.slug}`, lastModified: now, changeFrequency: "weekly", priority: 0.6 });
+    }
+    const products = await MarketplaceProduct.find(liveProductFilter()).select("slug updatedAt").limit(5000).lean();
+    for (const product of products) {
+      marketPages.push({
+        url: `${siteUrl}/marketplace/product/${product.slug}`,
+        lastModified: product.updatedAt ? new Date(product.updatedAt) : now,
+        changeFrequency: "weekly",
+        priority: 0.7,
+      });
+    }
+  } catch {
+    /* database unavailable: keep the static marketplace entries */
+  }
+
   return [
     ...staticPages,
     ...categoryPages,
@@ -93,5 +132,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...postPages,
     ...tagPages,
     ...authorPages,
+    ...marketPages,
   ];
 }

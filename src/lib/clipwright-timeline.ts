@@ -5,6 +5,9 @@
  * same code runs in the browser and in Node tests.
  */
 import type { ClipItem } from "./clipwright.ts";
+import { isClipFxId } from "./clipwright-fx.ts";
+
+export { CLIP_FX, CLIP_FX_GROUPS } from "./clipwright-fx.ts";
 
 export type TrackKind = "video" | "overlay" | "image" | "text" | "captions" | "audio" | "effects" | "adjustment";
 export type TimelineMediaKind = "video" | "audio" | "image" | "text" | "shape" | "nest";
@@ -436,14 +439,6 @@ export const CLIP_LOOKS: { id: string; label: string; grade: TimelineGrade }[] =
   { id: "night", label: "Night", grade: { brightness: 88, contrast: 114, saturation: 92, temperature: -35, vignette: 40 } },
 ];
 
-export const CLIP_FX: { id: string; label: string }[] = [
-  { id: "", label: "None" },
-  { id: "grain", label: "Film grain" },
-  { id: "vhs", label: "VHS" },
-  { id: "glitch", label: "Glitch" },
-  { id: "leak", label: "Light leak" },
-];
-
 export const CLIP_SHAPES: { id: string; label: string }[] = [
   { id: "box", label: "Box" },
   { id: "circle", label: "Circle" },
@@ -636,10 +631,6 @@ function bezierMix(bezier: BezierCurve, progress: number): number {
     t = (low + high) / 2;
   }
   return cubicBezier(y1, y2, t);
-}
-
-function isFxId(value: unknown): value is "" | "grain" | "vhs" | "glitch" | "leak" {
-  return value === "" || value === "grain" || value === "vhs" || value === "glitch" || value === "leak";
 }
 
 function isSpeedCurveId(value: unknown): value is SpeedCurveId {
@@ -1119,7 +1110,7 @@ function sanitizeTimelineClip(
         : Math.round(clamp(finite(row.fadeOutSec, 0), 0, MAX_AUDIO_FADE_SECONDS) * 100) / 100,
     look: cleanLine(row.look, 30),
     grade: sanitizeGrade(row.grade),
-    fx: isFxId(row.fx) ? row.fx : "",
+    fx: isClipFxId(row.fx) ? row.fx : "",
     fxAmount: Math.round(clamp(finite(row.fxAmount, DEFAULT_FX_AMOUNT), 0, 1) * 100) / 100,
     audio:
       row.kind === "audio" || row.kind === "video" ? sanitizeAudioTools(row.audio) : { ...DEFAULT_AUDIO_TOOLS },
@@ -2674,7 +2665,7 @@ export function setTimelineClipFx(timeline: Timeline, id: string, patch: { fx?: 
   return patchClip(timeline, id, (item) => {
     if (item.kind !== "video" && item.kind !== "image") return item;
     const next = { ...item };
-    if (patch.fx !== undefined) next.fx = isFxId(patch.fx) ? patch.fx : "";
+    if (patch.fx !== undefined) next.fx = isClipFxId(patch.fx) ? patch.fx : "";
     if (patch.amount !== undefined) {
       next.fxAmount = Math.round(clamp(finite(patch.amount, item.fxAmount), 0, 1) * 100) / 100;
     }
@@ -3751,6 +3742,74 @@ export function cutTimelineRanges(timeline: Timeline, ranges: readonly TimeRange
         ...clip,
         id: isFirst ? clip.id : makeTimelineId("tlclip"),
         startSec: Math.max(0, round2(piece.a - removedBefore(piece.a))),
+        inSec,
+        outSec,
+        transform: { ...clip.transform },
+        textStyle: { ...clip.textStyle },
+        crop: { ...clip.crop },
+        chroma: { ...clip.chroma },
+        keyframes: clip.keyframes.map((frame) => ({ ...frame })),
+      });
+    }
+  }
+  if (!changed) return timeline;
+  if (full) return timeline;
+  return { ...timeline, clips };
+}
+
+/**
+ * Removes time ranges from the whole timeline and leaves the gaps in place.
+ * Clips that cross a range are split so the kept parts stay where they are.
+ * Clips on locked tracks stay as they are.
+ */
+export function liftTimelineRanges(timeline: Timeline, ranges: readonly TimeRange[]): Timeline {
+  const cuts = normalizeRanges(ranges);
+  if (cuts.length === 0) return timeline;
+  const open = unlockedTrackIds(timeline);
+  const clips: TimelineClip[] = [];
+  let changed = false;
+  let full = false;
+  for (const clip of timeline.clips) {
+    if (!open.has(clip.trackId)) {
+      clips.push(clip);
+      continue;
+    }
+    const length = timelineClipLength(clip);
+    const start = clip.startSec;
+    const end = round2(start + length);
+    const touches = cuts.some((range) => range.startSec < end - 0.0001 && range.endSec > start + 0.0001);
+    if (!touches) {
+      clips.push(clip);
+      continue;
+    }
+    changed = true;
+    const pieces: { a: number; b: number }[] = [];
+    let cursor = start;
+    for (const range of cuts) {
+      if (range.endSec <= cursor + 0.0001) continue;
+      if (range.startSec >= end - 0.0001) break;
+      if (range.startSec > cursor + 0.0001) pieces.push({ a: cursor, b: Math.min(range.startSec, end) });
+      cursor = Math.max(cursor, range.endSec);
+      if (cursor >= end - 0.0001) break;
+    }
+    if (cursor < end - 0.0001) pieces.push({ a: cursor, b: end });
+    for (const piece of pieces) {
+      const pieceLength = piece.b - piece.a;
+      if (pieceLength < MIN_TIMELINE_CLIP - 0.0001) continue;
+      if (clips.length >= MAX_TIMELINE_CLIPS) {
+        full = true;
+        break;
+      }
+      const dA = piece.a - start;
+      const dB = piece.b - start;
+      const inSec = round2(clip.inSec + sourceOffsetAt(clip, dA));
+      const outSec = round2(Math.min(clip.outSec, clip.inSec + sourceOffsetAt(clip, dB)));
+      if (tooShort(inSec, outSec)) continue;
+      const isFirst = piece.a === start;
+      clips.push({
+        ...clip,
+        id: isFirst ? clip.id : makeTimelineId("tlclip"),
+        startSec: Math.max(0, round2(piece.a)),
         inSec,
         outSec,
         transform: { ...clip.transform },

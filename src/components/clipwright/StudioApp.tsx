@@ -691,6 +691,7 @@ export default function StudioApp() {
   }
 
   const saveWarning = storageBlocked || saveIssues.projects || saveIssues.brand || saveIssues.templates;
+  const editorView = view === "editor";
 
   return (
     <div
@@ -841,7 +842,21 @@ export default function StudioApp() {
           </div>
         </aside>
 
-        <main id="clipwright-workspace" tabIndex={-1} className="min-w-0 flex-1 px-4 py-5 outline-none sm:px-6 lg:px-8">
+        <main
+          id="clipwright-workspace"
+          tabIndex={-1}
+          className={
+            editorView
+              ? "min-w-0 flex-1 px-2 py-2 outline-none sm:px-3"
+              : "min-w-0 flex-1 px-4 py-5 outline-none sm:px-6 lg:px-8"
+          }
+        >
+          {editorView ? (
+            <header className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-[#152740] pb-2">
+              <h1 className="shrink-0 text-lg font-semibold tracking-tight text-[#f2f7ff]">Editor</h1>
+              {active && <WorkflowBar current={currentStep} onSelect={goToStep} compact />}
+            </header>
+          ) : (
           <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[#152740] pb-4">
             <div>
               <p className="text-[11px] font-semibold tracking-[0.18em] text-[#6f88a8] uppercase">Workspace</p>
@@ -895,6 +910,7 @@ export default function StudioApp() {
               )}
             </div>
           </header>
+          )}
 
           {saveWarning && (
             <p role="alert" className="mt-4 rounded-xl border border-[#5a3243] bg-[#2a1a26] px-3 py-2 text-[13px] text-[#ffb9b0]">
@@ -959,13 +975,13 @@ export default function StudioApp() {
             </section>
           )}
 
-          {active && view !== "home" && view !== "brand" && (
+          {active && view !== "home" && view !== "brand" && !editorView && (
             <div className="mt-4">
               <WorkflowBar current={currentStep} onSelect={goToStep} />
             </div>
           )}
 
-          <div className="mt-5">
+          <div className={editorView ? "mt-2" : "mt-5"}>
             {view === "home" && (
               <HomeBoard
                 projects={projects}
