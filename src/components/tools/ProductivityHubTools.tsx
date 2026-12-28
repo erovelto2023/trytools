@@ -104,7 +104,7 @@ function loadDashboard(today: string): DashboardView {
   return buildDashboard({
     today,
     todos: parseStoredTodos(read(PRODUCTIVITY_KEYS.todos)),
-    dailyPlan: parseStoredDailyPlan(read(PRODUCTIVITY_KEYS.dailyPlan)),
+    dailyPlan: parseStoredDailyPlan(read(PRODUCTIVITY_KEYS.dailyPlan), today),
     habits: parseStoredHabits(read(PRODUCTIVITY_KEYS.habits)),
     goals: parseGoals(read(PRODUCTIVITY_KEYS.goals)),
     matrix: parseMatrixTasks(read(PRODUCTIVITY_KEYS.matrix)),

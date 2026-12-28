@@ -16,7 +16,7 @@ import {
   type BreakerState,
 } from "@/lib/habits/breaker";
 import { useAccountSave } from "@/lib/use-account-save";
-import { AccountSaveBar } from "./AccountSaveBar";
+import { AccountLoadError, AccountSaveBar } from "./AccountSaveBar";
 import { DownloadLink, ErrorNote, Hint, Input, Select, Stat, ToolPanel } from "./ui";
 
 const DEFAULT_HABIT = "late-night-snacking";
@@ -167,6 +167,8 @@ export function HabitBreaker() {
     store,
     setStore,
     loading,
+    loadFailed,
+    reload,
     status,
     error: saveError,
   } = useAccountSave<BreakerState>({
@@ -236,6 +238,10 @@ export function HabitBreaker() {
         </div>
       </div>
     );
+  }
+
+  if (loadFailed) {
+    return <AccountLoadError toolName="21-Day Habit Breaker" error={saveError} onRetry={reload} />;
   }
 
   async function createCalendar() {

@@ -92,26 +92,38 @@ function drawFigure(doc: Doc, block: Extract<PlacedBlock, { type: "figure" }>, d
     if (shape.kind === "rect") {
       const fill = toneColor(design, shape.fill);
       const stroke = toneColor(design, shape.stroke);
+      const x = rect.x + shape.x * sx;
+      const y = rect.y + shape.y * sy;
+      const w = shape.w * sx;
+      const h = shape.h * sy;
+      /* Match the preview: rounded corners use one scale for both radii. */
+      const radius = shape.rx ? Math.min(shape.rx * unit, w / 2, h / 2) : 0;
       if (fill) {
         doc.setFillColor(...fill);
-        doc.rect(rect.x + shape.x * sx, rect.y + shape.y * sy, shape.w * sx, shape.h * sy, "F");
+        if (radius > 0) doc.roundedRect(x, y, w, h, radius, radius, "F");
+        else doc.rect(x, y, w, h, "F");
       }
       if (stroke) {
         doc.setDrawColor(...stroke);
         doc.setLineWidth(Math.max(0.004, (shape.width ?? 1) * unit));
-        doc.rect(rect.x + shape.x * sx, rect.y + shape.y * sy, shape.w * sx, shape.h * sy, "S");
+        if (radius > 0) doc.roundedRect(x, y, w, h, radius, radius, "S");
+        else doc.rect(x, y, w, h, "S");
       }
     } else if (shape.kind === "circle") {
       const fill = toneColor(design, shape.fill);
       const stroke = toneColor(design, shape.stroke);
+      const cx = rect.x + shape.cx * sx;
+      const cy = rect.y + shape.cy * sy;
+      /* Use one scale for the radius so circles stay round in wide or tall figures. */
+      const radius = shape.r * unit;
       if (fill) {
         doc.setFillColor(...fill);
-        doc.ellipse(rect.x + shape.cx * sx, rect.y + shape.cy * sy, shape.r * sx, shape.r * sy, "F");
+        doc.ellipse(cx, cy, radius, radius, "F");
       }
       if (stroke) {
         doc.setDrawColor(...stroke);
         doc.setLineWidth(Math.max(0.004, (shape.width ?? 1) * unit));
-        doc.ellipse(rect.x + shape.cx * sx, rect.y + shape.cy * sy, shape.r * sx, shape.r * sy, "S");
+        doc.ellipse(cx, cy, radius, radius, "S");
       }
     } else if (shape.kind === "line") {
       const stroke = toneColor(design, shape.stroke ?? "ink");
@@ -167,7 +179,8 @@ function drawGrid(doc: Doc, block: Extract<PlacedBlock, { type: "grid" }>, desig
       if (cell.style === "circle") {
         doc.setDrawColor(...(hexToRgb(design.gridColor) as [number, number, number]));
         doc.setLineWidth(0.015);
-        doc.ellipse(rect.x + rect.w / 2, rect.y + rect.h / 2, rect.w * 0.36, rect.h * 0.36, "S");
+        const radius = Math.min(rect.w, rect.h) * 0.36;
+        doc.ellipse(rect.x + rect.w / 2, rect.y + rect.h / 2, radius, radius, "S");
       }
 
       setInk(doc, design.gridColor);

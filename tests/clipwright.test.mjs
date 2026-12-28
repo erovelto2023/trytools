@@ -978,6 +978,35 @@ test("timeline clips add in order, trim, move, split, duplicate and keep source 
   assert.equal(timelineClipEnd(right), 7);
   assert.equal(splitTimelineClip(tl, splitId, 2.01), tl);
   assert.equal(splitTimelineClip(tl, splitId, 6.95), tl);
+
+  // A cut keeps keyframes, fades and the transition on the half where they started or ended.
+  let cut = createTimeline();
+  cut = addTimelineClip(cut, { kind: "video", sourceId: "clip-c", name: "C.mp4", duration: 10, inSec: 0, outSec: 10 });
+  const cutId = cut.clips[0].id;
+  cut = setTimelineClipTransition(cut, cutId, { type: "crossfade", sec: 1 });
+  cut = setTimelineClipFade(cut, cutId, { inSec: 0.4, outSec: 0.6 });
+  cut = addKeyframe(cut, cutId, { property: "opacity", atSec: 0, value: 0 });
+  cut = addKeyframe(cut, cutId, { property: "opacity", atSec: 4, value: 1 });
+  cut = addKeyframe(cut, cutId, { property: "opacity", atSec: 8, value: 0.2 });
+  cut = splitTimelineClip(cut, cutId, 5);
+  assert.equal(cut.clips.length, 2);
+  const leftCut = cut.clips.find((clip) => clip.id === cutId);
+  const rightCut = cut.clips.find((clip) => clip.id !== cutId);
+  assert.equal(leftCut.outSec, 5);
+  assert.equal(rightCut.inSec, 5);
+  assert.equal(leftCut.fadeInSec, 0.4);
+  assert.equal(leftCut.fadeOutSec, 0);
+  assert.equal(rightCut.fadeInSec, 0);
+  assert.equal(rightCut.fadeOutSec, 0.6);
+  assert.equal(leftCut.transition, "crossfade");
+  assert.equal(rightCut.transition, "");
+  assert.equal(keyframedValue(leftCut, "opacity", 1, 5), 0.8);
+  assert.equal(keyframedValue(rightCut, "opacity", 1, 0), 0.8);
+  assert.equal(keyframedValue(rightCut, "opacity", 1, 3), 0.2);
+  assert.deepEqual(
+    rightCut.keyframes.filter((frame) => frame.property === "opacity").map((frame) => frame.atSec),
+    [0, 3]
+  );
 });
 
 test("timeline edits clamp values, keep locked tracks still and copy or remove clips", () => {

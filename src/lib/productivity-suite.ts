@@ -1148,6 +1148,7 @@ export function sampleTimeBlocks(): TimeBlock[] {
 /* ------------------------------------------------------------------ */
 
 export const MAX_STORED_ITEMS = 500;
+export const MAX_STORED_PLAN_DAYS = 400;
 
 /* Shapes saved by the existing To-Do List, Daily Planner and Habit Tracker. */
 
@@ -1183,29 +1184,62 @@ export function parseStoredTodos(raw: string | null): StoredTodo[] {
   }
 }
 
-export function parseStoredDailyPlan(raw: string | null): StoredDailyBlock[] {
-  if (!raw) return [];
+function cleanDailyBlocks(data: unknown): StoredDailyBlock[] {
+  if (!Array.isArray(data)) return [];
+  const blocks: StoredDailyBlock[] = [];
+  for (const item of data.slice(0, MAX_STORED_ITEMS)) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    const minutes = parseClock(row.time);
+    const title = cleanLine(row.title, 100);
+    if (minutes === null || !title) continue;
+    blocks.push({
+      id: cleanLine(row.id, 60) || `block-${blocks.length + 1}`,
+      time: formatClockMinutes(minutes),
+      title,
+      done: row.done === true,
+    });
+  }
+  return blocks;
+}
+
+/**
+ * All saved daily plans, keyed by date (YYYY-MM-DD). Before one list per day
+ * the planner kept a single list; that older list is used for today.
+ */
+export function parseStoredDailyPlans(raw: string | null, today: string): Record<string, StoredDailyBlock[]> {
+  const plans: Record<string, StoredDailyBlock[]> = {};
+  if (!raw) return plans;
   try {
     const data: unknown = JSON.parse(raw);
-    if (!Array.isArray(data)) return [];
-    const blocks: StoredDailyBlock[] = [];
-    for (const item of data.slice(0, MAX_STORED_ITEMS)) {
-      if (!item || typeof item !== "object") continue;
-      const row = item as Record<string, unknown>;
-      const minutes = parseClock(row.time);
-      const title = cleanLine(row.title, 100);
-      if (minutes === null || !title) continue;
-      blocks.push({
-        id: cleanLine(row.id, 60) || `block-${blocks.length + 1}`,
-        time: formatClockMinutes(minutes),
-        title,
-        done: row.done === true,
-      });
+    if (Array.isArray(data)) {
+      if (isIsoDate(today)) plans[today] = cleanDailyBlocks(data);
+      return plans;
     }
-    return blocks;
+    if (!data || typeof data !== "object") return plans;
+    for (const [date, value] of Object.entries(data as Record<string, unknown>)) {
+      if (Object.keys(plans).length >= MAX_STORED_PLAN_DAYS) break;
+      if (!isIsoDate(date) || !Array.isArray(value)) continue;
+      plans[date] = cleanDailyBlocks(value);
+    }
+    return plans;
   } catch {
-    return [];
+    return plans;
   }
+}
+
+/** The saved list for one date. Without a date, only the older single-list shape is read. */
+export function parseStoredDailyPlan(raw: string | null, date?: string): StoredDailyBlock[] {
+  if (!date) {
+    if (!raw) return [];
+    try {
+      const data: unknown = JSON.parse(raw);
+      return Array.isArray(data) ? cleanDailyBlocks(data) : [];
+    } catch {
+      return [];
+    }
+  }
+  return parseStoredDailyPlans(raw, date)[date] ?? [];
 }
 
 export function parseStoredHabits(raw: string | null): StoredHabit[] {

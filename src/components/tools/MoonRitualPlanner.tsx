@@ -14,7 +14,7 @@ import {
 } from "@/lib/moon/ritual";
 import { clearPlans, downloadPlan, duplicatePlan, loadPlans, readPlans } from "@/lib/moon/storage";
 import { useAccountSave } from "@/lib/use-account-save";
-import { AccountSaveBar } from "./AccountSaveBar";
+import { AccountLoadError, AccountSaveBar } from "./AccountSaveBar";
 import { SetupForm } from "./moon/SetupForm";
 import { PlanView } from "./moon/PlanView";
 import { SavedPlans } from "./moon/SavedPlans";
@@ -27,6 +27,8 @@ export default function MoonRitualPlanner() {
     setStore: setSaved,
     signedIn,
     loading,
+    loadFailed,
+    reload,
     status,
     error,
     clearRemote,
@@ -159,6 +161,10 @@ export default function MoonRitualPlanner() {
         </div>
       </div>
     );
+  }
+
+  if (loadFailed) {
+    return <AccountLoadError toolName="Moon Ritual Planner" error={error} onRetry={reload} />;
   }
 
   return (

@@ -12,7 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useAccountSave } from "@/lib/use-account-save";
-import { AccountSaveBar } from "./AccountSaveBar";
+import { AccountLoadError, AccountSaveBar } from "./AccountSaveBar";
 import { Hint, Segmented, ToolPanel } from "./ui";
 
 export type CheckAnswer = "yes" | "no" | "not-sure";
@@ -175,6 +175,8 @@ export function HungerCheck() {
     setStore: setLog,
     signedIn,
     loading,
+    loadFailed,
+    reload,
     status,
     error: saveError,
     clearRemote,
@@ -247,6 +249,10 @@ export function HungerCheck() {
         </div>
       </div>
     );
+  }
+
+  if (loadFailed) {
+    return <AccountLoadError toolName="Habit or Hunger? Check-in" error={saveError} onRetry={reload} />;
   }
 
   return (

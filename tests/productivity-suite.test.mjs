@@ -49,6 +49,7 @@ import {
   parseGoals,
   parseMatrixTasks,
   parseStoredDailyPlan,
+  parseStoredDailyPlans,
   parseStoredHabits,
   parseStoredTodos,
   parseTimeBlocks,
@@ -1078,6 +1079,41 @@ test("parseStoredDailyPlan reads the daily planner shape", () => {
     { id: "block-1", time: "09:05", title: "Morning walk", done: true },
     { id: "p2", time: "14:00", title: "Deep work", done: false },
   ]);
+});
+
+test("parseStoredDailyPlans keeps one list per date and moves an old single list to today", () => {
+  const raw = JSON.stringify({
+    "2026-12-24": [
+      { id: "a1", time: "09:00", title: "Deep work", done: false },
+      { id: "a2", time: "14:00", title: "Review", done: true },
+    ],
+    "2026-12-25": [{ id: "b1", time: "10:00", title: "Family lunch", done: false }],
+    "not-a-date": [{ time: "09:00", title: "Ignored" }],
+    "2026-12-26": "bad",
+  });
+  assert.deepEqual(parseStoredDailyPlans(raw, "2026-12-24"), {
+    "2026-12-24": [
+      { id: "a1", time: "09:00", title: "Deep work", done: false },
+      { id: "a2", time: "14:00", title: "Review", done: true },
+    ],
+    "2026-12-25": [{ id: "b1", time: "10:00", title: "Family lunch", done: false }],
+  });
+  assert.deepEqual(parseStoredDailyPlan(raw, "2026-12-25"), [
+    { id: "b1", time: "10:00", title: "Family lunch", done: false },
+  ]);
+  assert.deepEqual(parseStoredDailyPlan(raw, "2026-12-26"), []);
+  assert.deepEqual(parseStoredDailyPlan(raw, "2026-12-27"), []);
+  assert.deepEqual(parseStoredDailyPlans(null, "2026-12-24"), {});
+  assert.deepEqual(parseStoredDailyPlans("nope", "2026-12-24"), {});
+
+  const oldList = JSON.stringify([{ id: "p1", time: "07:30", title: "Morning routine", done: false }]);
+  assert.deepEqual(parseStoredDailyPlans(oldList, "2026-12-24"), {
+    "2026-12-24": [{ id: "p1", time: "07:30", title: "Morning routine", done: false }],
+  });
+  assert.deepEqual(parseStoredDailyPlan(oldList, "2026-12-24"), [
+    { id: "p1", time: "07:30", title: "Morning routine", done: false },
+  ]);
+  assert.deepEqual(parseStoredDailyPlans(JSON.stringify([]), "2026-12-24"), { "2026-12-24": [] });
 });
 
 test("parseStoredHabits reads the habit tracker shape", () => {

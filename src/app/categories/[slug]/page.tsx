@@ -147,6 +147,27 @@ export default async function CategoryPage({
         {pageCount > 1 && ` · page ${page} of ${pageCount}`}
       </p>
 
+      {category.name === "Planner" && (
+        <Link
+          href="/tools/entrepreneur-os"
+          className="card mt-6 flex flex-col gap-3 p-5 transition hover:border-brand-300 hover:shadow-lg hover:shadow-brand-900/10 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span className="min-w-0">
+            <span className="block text-[11px] font-semibold tracking-wider text-brand-700 uppercase">
+              New tool
+            </span>
+            <span className="mt-0.5 block text-base font-semibold tracking-tight text-slate-900">
+              The Entrepreneur OS
+            </span>
+            <span className="mt-1 block text-[13px] leading-6 text-slate-600">
+              Run your small business with a brand brief, 150 AI prompts, 50 templates, a 30-day plan,
+              draft review and a PDF workbook.
+            </span>
+          </span>
+          <span className="btn-secondary shrink-0">Open The Entrepreneur OS</span>
+        </Link>
+      )}
+
       {category.name === "Sales" && (
         <section className="card mt-6 p-5" aria-label="How to use the Sales tools together">
           <h2 className="text-base font-semibold tracking-tight text-slate-900">How to use these together</h2>

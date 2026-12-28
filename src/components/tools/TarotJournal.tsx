@@ -47,7 +47,7 @@ import {
   storageBytes,
 } from "@/lib/tarot/storage";
 import { useAccountSave } from "@/lib/use-account-save";
-import { AccountSaveBar } from "./AccountSaveBar";
+import { AccountLoadError, AccountSaveBar } from "./AccountSaveBar";
 import { ReadingEditor } from "./tarot/ReadingEditor";
 
 type View = "welcome" | "library" | "editor" | "spreads" | "data";
@@ -73,6 +73,8 @@ export default function TarotJournal() {
     setStore: setJournal,
     signedIn,
     loading,
+    loadFailed,
+    reload,
     status,
     error,
     saveNow,
@@ -317,6 +319,10 @@ export default function TarotJournal() {
         </div>
       </div>
     );
+  }
+
+  if (loadFailed) {
+    return <AccountLoadError toolName="Tarot Reflection Journal" error={error} onRetry={reload} />;
   }
 
   if (view === "welcome") {

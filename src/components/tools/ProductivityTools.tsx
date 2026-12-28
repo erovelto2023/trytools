@@ -102,6 +102,7 @@ import {
   type VaultEntry,
   type VaultKey,
 } from "@/lib/productivity-tools";
+import { PRODUCTIVITY_KEYS, parseStoredDailyPlans } from "@/lib/productivity-suite";
 
 /* ------------------------------------------------------------------ */
 /* Shared                                                              */
@@ -162,6 +163,14 @@ function ReadStored(key: string): unknown {
   try {
     const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function ReadStoredText(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
@@ -728,7 +737,7 @@ export function MeetingAgendaGenerator() {
 /* 64. Daily Planner                                                   */
 /* ------------------------------------------------------------------ */
 
-const PLAN_KEY = "trytools-daily-planner";
+const PLAN_KEY = PRODUCTIVITY_KEYS.dailyPlan;
 const DEFAULT_BLOCKS: PlanBlock[] = [
   { id: "p1", time: "07:30", title: "Morning routine", done: false },
   { id: "p2", time: "09:00", title: "Deep work", done: false },
@@ -737,47 +746,28 @@ const DEFAULT_BLOCKS: PlanBlock[] = [
   { id: "p5", time: "18:00", title: "Exercise", done: false },
 ];
 
-function parseStoredBlocks(value: unknown): PlanBlock[] | null {
-  if (!Array.isArray(value)) return null;
-  const blocks: PlanBlock[] = [];
-  for (const raw of value) {
-    if (!raw || typeof raw !== "object") continue;
-    const row = raw as Record<string, unknown>;
-    const seconds = parseTimeToMinutes(String(row.time ?? ""));
-    const title = String(row.title ?? "").replace(/\s+/g, " ").trim().slice(0, 100);
-    if (seconds === null || !title) continue;
-    blocks.push({
-      id: typeof row.id === "string" && row.id ? row.id : `block-${blocks.length + 1}`,
-      time: `${pad2(Math.floor(seconds / 60))}:${pad2(seconds % 60)}`,
-      title,
-      done: row.done === true,
-    });
-  }
-  return blocks;
-}
-
 export function DailyPlanner() {
   const today = useToday();
   const [date, setDate] = useState("");
-  const [blocks, setBlocks] = useState<PlanBlock[]>(DEFAULT_BLOCKS);
+  /* One list per date, so changing the day shows that day's own plan. */
+  const [plans, setPlans] = useState<Record<string, PlanBlock[]>>({});
   const [loaded, setLoaded] = useState(false);
   const [time, setTime] = useState("09:00");
   const [title, setTitle] = useState("");
 
   useEffect(() => {
-    const stored = parseStoredBlocks(ReadStored(PLAN_KEY));
-    if (stored) setBlocks(stored);
+    if (!today) return;
+    const stored = parseStoredDailyPlans(ReadStoredText(PLAN_KEY), today);
+    setPlans(Object.keys(stored).length > 0 ? stored : { [today]: DEFAULT_BLOCKS });
     setLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    if (loaded) WriteStored(PLAN_KEY, blocks);
-  }, [blocks, loaded]);
-
-  useEffect(() => {
-    if (today) setDate((current) => current || today);
+    setDate((current) => current || today);
   }, [today]);
 
+  useEffect(() => {
+    if (loaded) WriteStored(PLAN_KEY, plans);
+  }, [plans, loaded]);
+
+  const blocks = date ? plans[date] ?? [] : [];
   const sorted = sortPlanBlocks(blocks);
   const stats = planStats(blocks);
   const planText = useMemo(() => {
@@ -786,10 +776,15 @@ export function DailyPlanner() {
     return `${heading}\n\n${planBlocksToText(blocks)}`;
   }, [blocks, date]);
 
+  function changeBlocks(update: (current: PlanBlock[]) => PlanBlock[]) {
+    if (!date) return;
+    setPlans((previous) => ({ ...previous, [date]: update(previous[date] ?? []) }));
+  }
+
   function handleAdd(event: FormEvent) {
     event.preventDefault();
-    if (parseTimeToMinutes(time) === null || !title.trim()) return;
-    setBlocks((current) => addPlanBlock(current, time, title));
+    if (!date || parseTimeToMinutes(time) === null || !title.trim()) return;
+    changeBlocks((current) => addPlanBlock(current, time, title));
     setTitle("");
   }
 
@@ -817,7 +812,7 @@ export function DailyPlanner() {
             onChange={(event) => setTitle(event.target.value)}
           />
         </div>
-        <button type="submit" className="btn-primary" disabled={!title.trim()}>
+        <button type="submit" className="btn-primary" disabled={!date || !title.trim()}>
           <Plus className="h-4 w-4" /> Add to day
         </button>
       </form>
@@ -845,7 +840,7 @@ export function DailyPlanner() {
             >
               <button
                 type="button"
-                onClick={() => setBlocks((current) => togglePlanBlock(current, block.id))}
+                onClick={() => changeBlocks((current) => togglePlanBlock(current, block.id))}
                 aria-label={block.done ? `Mark "${block.title}" as not done` : `Mark "${block.title}" as done`}
                 aria-pressed={block.done}
                 className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition ${
@@ -866,14 +861,14 @@ export function DailyPlanner() {
               </span>
               <RemoveButton
                 label={`Remove "${block.title}"`}
-                onClick={() => setBlocks((current) => removePlanBlock(current, block.id))}
+                onClick={() => changeBlocks((current) => removePlanBlock(current, block.id))}
               />
             </li>
           );
         })}
       </ul>
 
-      <Hint>Your plan is saved in this browser only. Activities are sorted by start time.</Hint>
+      <Hint>Each day keeps its own plan. Your plans are saved in this browser only. Activities are sorted by start time.</Hint>
     </ToolPanel>
   );
 }

@@ -13,6 +13,7 @@ export const ACCOUNT_TOOL_SLUGS = [
   "habit-breaker",
   "habit-tracker",
   "hunger-check",
+  "entrepreneur-os",
 ] as const;
 
 export type AccountToolSlug = (typeof ACCOUNT_TOOL_SLUGS)[number];
@@ -32,6 +33,7 @@ export const ACCOUNT_TOOL_NAMES: Record<AccountToolSlug, string> = {
   "habit-breaker": "21-Day Habit Breaker",
   "habit-tracker": "Weekly Eating Habits Tracker",
   "hunger-check": "Habit or Hunger? Check-in",
+  "entrepreneur-os": "The Entrepreneur OS",
 };
 
 /** The data tools save one JSON document per user and tool. */

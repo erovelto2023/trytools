@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { ArrowRight, ChevronRight, Info, Lock, Sparkles, Tag, Zap } from "lucide-react";
+import { ArrowRight, ChevronRight, Info, Lock, Server, Sparkles, Tag, Zap } from "lucide-react";
 import ToolRunner from "@/components/tools/ToolRunner";
 import ExportGuard from "@/components/tools/ExportGuard";
 import ToolCard from "@/components/ToolCard";
@@ -185,13 +185,30 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/80 px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-xs backdrop-blur">
                   <Zap className="h-3.5 w-3.5 text-amber-500" /> Instant results
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/80 px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-xs backdrop-blur">
-                  <Lock className="h-3.5 w-3.5 text-emerald-500" /> Processed in your browser
-                </span>
-                {requiredPlan === "free" && (
+                {tool.processingNote ? (
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/80 px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-xs backdrop-blur"
+                    title="This tool uses the TryTools server, not only your browser."
+                  >
+                    <Server className="h-3.5 w-3.5 text-sky-500" /> {tool.processingNote}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/80 px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-xs backdrop-blur">
+                    <Lock className="h-3.5 w-3.5 text-emerald-500" /> Processed in your browser
+                  </span>
+                )}
+                {requiredPlan === "free" && !tool.signInRequired && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/80 px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-xs backdrop-blur">
                     <Sparkles className="h-3.5 w-3.5 text-brand-500" /> No sign-up to try
                   </span>
+                )}
+                {requiredPlan === "free" && tool.signInRequired && !viewer && (
+                  <Link
+                    href={`/login?next=/tools/${tool.slug}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/80 px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-xs backdrop-blur transition hover:border-brand-200 hover:text-brand-700"
+                  >
+                    <Lock className="h-3.5 w-3.5 text-slate-500" /> Sign in to use
+                  </Link>
                 )}
               </div>
 

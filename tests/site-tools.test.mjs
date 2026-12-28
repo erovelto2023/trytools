@@ -7,6 +7,7 @@ import {
   answerMessage,
   buildChatbotDemoHtml,
   buildChatbotEmbed,
+  createTtlCache,
   detectIntent,
   filterKeywords,
   generateKeywordIdeas,
@@ -505,4 +506,21 @@ test("scoreSpeed handles compression and cache variants", () => {
   const middle = scoreSpeed(speedReport({ ttfbMs: 1200, totalMs: 3000, bytes: 800 * 1024 }));
   assert.equal(middle.score, 70);
   assert.equal(middle.grade, "Needs work");
+});
+
+test("createTtlCache keeps values, expires them and drops the oldest entry", () => {
+  const cache = createTtlCache(1000, 2);
+  assert.equal(cache.get("a", 0), null);
+  cache.set("a", 1, 0);
+  cache.set("b", 2, 0);
+  assert.equal(cache.get("a", 999), 1);
+  assert.equal(cache.get("a", 1000), null);
+  cache.set("c", 3, 1000);
+  cache.set("d", 4, 1000);
+  assert.equal(cache.get("b", 1000), null);
+  assert.equal(cache.get("c", 1000), 3);
+  assert.equal(cache.get("d", 1000), 4);
+  cache.set("c", 9, 1500);
+  assert.equal(cache.get("c", 2499), 9);
+  assert.equal(cache.get("c", 2500), null);
 });

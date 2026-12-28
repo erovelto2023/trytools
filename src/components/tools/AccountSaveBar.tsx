@@ -80,3 +80,31 @@ export function AccountSaveBar({
     </div>
   );
 }
+
+/**
+ * Shown when the saved copy could not be loaded. Editing stays off so a blank
+ * page can never replace the data already in the account.
+ */
+export function AccountLoadError({
+  toolName,
+  error,
+  onRetry,
+}: {
+  toolName: string;
+  error: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="card p-8 text-center" role="alert">
+      <p className="text-sm font-semibold text-slate-900">
+        Could not load your saved {toolName} data.
+      </p>
+      <p className="mx-auto mt-2 max-w-md text-[12.5px] leading-5 text-slate-500">
+        {error} Your saved copy is safe. Editing stays off until it loads, so a blank page cannot replace it.
+      </p>
+      <button type="button" onClick={onRetry} className="btn-primary mt-4">
+        Try again
+      </button>
+    </div>
+  );
+}

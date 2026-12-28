@@ -48,7 +48,7 @@ import {
   unusedSourceCount,
 } from "@/lib/herbs/storage";
 import { useAccountSave } from "@/lib/use-account-save";
-import { AccountSaveBar } from "./AccountSaveBar";
+import { AccountLoadError, AccountSaveBar } from "./AccountSaveBar";
 import { MaterialEditor } from "./herbs/MaterialEditor";
 
 type View = "welcome" | "library" | "editor" | "sources" | "data";
@@ -72,6 +72,8 @@ export default function HerbNotebook() {
     setStore: setNotebook,
     signedIn,
     loading,
+    loadFailed,
+    reload,
     status,
     error,
     saveNow,
@@ -257,6 +259,10 @@ export default function HerbNotebook() {
         </div>
       </div>
     );
+  }
+
+  if (loadFailed) {
+    return <AccountLoadError toolName="Herb and Incense Notebook" error={error} onRetry={reload} />;
   }
 
   if (view === "welcome") {

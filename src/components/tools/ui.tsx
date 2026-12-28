@@ -7,10 +7,12 @@ export function CopyButton({
   value,
   label = "Copy",
   variant = "secondary",
+  onCopied,
 }: {
   value: string;
   label?: string;
   variant?: "primary" | "secondary";
+  onCopied?: () => void;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -26,6 +28,7 @@ export function CopyButton({
       document.body.removeChild(area);
     }
     setCopied(true);
+    onCopied?.();
     window.setTimeout(() => setCopied(false), 1400);
   }
 

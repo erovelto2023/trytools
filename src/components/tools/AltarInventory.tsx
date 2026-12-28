@@ -64,7 +64,7 @@ import {
   storageBytes,
 } from "@/lib/inventory/storage";
 import { useAccountSave } from "@/lib/use-account-save";
-import { AccountSaveBar } from "./AccountSaveBar";
+import { AccountLoadError, AccountSaveBar } from "./AccountSaveBar";
 import {
   downloadChecklistPdf,
   downloadInventoryPdf,
@@ -84,6 +84,8 @@ export default function AltarInventory() {
     setStore: setInventory,
     signedIn,
     loading,
+    loadFailed,
+    reload,
     status,
     error,
     saveNow,
@@ -395,6 +397,10 @@ export default function AltarInventory() {
         </div>
       </div>
     );
+  }
+
+  if (loadFailed) {
+    return <AccountLoadError toolName="Altar and Supply Inventory" error={error} onRetry={reload} />;
   }
 
   if (view === "welcome") {

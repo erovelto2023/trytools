@@ -245,27 +245,31 @@ export default function ToolApp({ tool }: { tool: StudioToolId }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1500px] px-4 py-5 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#152740] pb-4">
-          <div>
-            <p className="text-[11px] font-semibold tracking-[0.18em] text-[#6f88a8] uppercase">Clipwright tool</p>
-            <h1 className="mt-0.5 flex items-center gap-2 text-2xl font-semibold tracking-tight text-[#f2f7ff]">
-              <Icon className="h-5 w-5" style={{ color: accent }} aria-hidden="true" />
-              {meta.label}
-            </h1>
-            <p className="mt-1 max-w-2xl text-[13px] leading-5 text-[#8fa7c7]">{meta.blurb}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {next && (
-              <Link href={next.href} className={primaryBtn}>
-                Next: {next.label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      <main className={`mx-auto max-w-[1500px] px-4 sm:px-6 ${tool === "editor" ? "py-2" : "py-5"}`}>
+        {tool === "editor" ? (
+          <h1 className="sr-only">Editor</h1>
+        ) : (
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#152740] pb-4">
+            <div>
+              <p className="text-[11px] font-semibold tracking-[0.18em] text-[#6f88a8] uppercase">Clipwright tool</p>
+              <h1 className="mt-0.5 flex items-center gap-2 text-2xl font-semibold tracking-tight text-[#f2f7ff]">
+                <Icon className="h-5 w-5" style={{ color: accent }} aria-hidden="true" />
+                {meta.label}
+              </h1>
+              <p className="mt-1 max-w-2xl text-[13px] leading-5 text-[#8fa7c7]">{meta.blurb}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {next && (
+                <Link href={next.href} className={primaryBtn}>
+                  Next: {next.label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              )}
+              <Link href="/clipwright" className={secondaryBtn}>
+                <Home className="h-4 w-4" aria-hidden="true" /> Studio home
               </Link>
-            )}
-            <Link href="/clipwright" className={secondaryBtn}>
-              <Home className="h-4 w-4" aria-hidden="true" /> Studio home
-            </Link>
+            </div>
           </div>
-        </div>
+        )}
 
         {saveWarning && (
           <p
@@ -292,7 +296,7 @@ export default function ToolApp({ tool }: { tool: StudioToolId }) {
           </div>
         )}
 
-        <div className="mt-5">
+        <div className={tool === "editor" ? "mt-1" : "mt-5"}>
           {!active ? (
             <div className={`${panelClass} px-4 py-12 text-center`}>
               <h2 className="text-lg font-semibold text-[#eaf2ff]">No project is open.</h2>

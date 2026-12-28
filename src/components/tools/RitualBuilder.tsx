@@ -58,7 +58,7 @@ import {
   storageBytes,
 } from "@/lib/ritual/storage";
 import { useAccountSave } from "@/lib/use-account-save";
-import { AccountSaveBar } from "./AccountSaveBar";
+import { AccountLoadError, AccountSaveBar } from "./AccountSaveBar";
 import { PlanEditor, type AdjustKind } from "./ritual/PlanEditor";
 
 type View = "welcome" | "setup" | "plan" | "saved" | "data";
@@ -69,6 +69,8 @@ export default function RitualBuilder() {
     setStore: setSaved,
     signedIn,
     loading,
+    loadFailed,
+    reload,
     status,
     error,
     clearRemote,
@@ -281,6 +283,10 @@ export default function RitualBuilder() {
         </div>
       </div>
     );
+  }
+
+  if (loadFailed) {
+    return <AccountLoadError toolName="Ritual Builder" error={error} onRetry={reload} />;
   }
 
   if (view === "welcome") {

@@ -1,12 +1,40 @@
 import { NextResponse } from "next/server";
-import { MAX_SPEED_BYTES, analyzeHtml, normalizeHttpUrl } from "@/lib/site-tools";
+import { getCurrentUser } from "@/lib/auth";
+import { overLimit } from "@/lib/rate-limit";
+import {
+  MAX_SPEED_BYTES,
+  analyzeHtml,
+  createTtlCache,
+  normalizeHttpUrl,
+  type SpeedReport,
+} from "@/lib/site-tools";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 const TIMEOUT_MS = 15000;
 const MAX_HOPS = 5;
+const USER_LIMIT_PER_MINUTE = 10;
+const USER_LIMIT_PER_HOUR = 60;
+const IP_LIMIT_PER_MINUTE = 60;
+const CACHE_TTL_MS = 5 * 60_000;
+const CACHE_MAX_ENTRIES = 200;
 const USER_AGENT =
   "Mozilla/5.0 (compatible; TryToolsSpeedCheck/1.0; +https://trytools.example/site-speed)";
+const NO_STORE = { "Cache-Control": "private, no-store" } as const;
+
+/* The result describes a public page, so the same address can share one short-lived entry. */
+const speedCache = createTtlCache<SpeedReport>(CACHE_TTL_MS, CACHE_MAX_ENTRIES);
+
+function jsonResponse(body: unknown, status: number, headers: Record<string, string> = {}) {
+  return NextResponse.json(body, { status, headers: { ...NO_STORE, ...headers } });
+}
+
+function clientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0]!.trim().slice(0, 80);
+  return (request.headers.get("x-real-ip") || "local").slice(0, 80);
+}
 
 class RedirectError extends Error {}
 
@@ -91,17 +119,43 @@ async function readCapped(
 }
 
 function timeoutError() {
-  return NextResponse.json(
-    { error: "The website did not answer within 15 seconds." },
-    { status: 502 }
-  );
+  return jsonResponse({ error: "The website did not answer within 15 seconds." }, 502);
 }
 
 export async function GET(request: Request) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return jsonResponse({ error: "Sign in to check a website." }, 401);
+    }
+
+    const ip = clientIp(request);
+    if (
+      overLimit(`site-speed:ip:${ip}`, IP_LIMIT_PER_MINUTE, 60_000) ||
+      overLimit(`site-speed:min:${user.id}`, USER_LIMIT_PER_MINUTE, 60_000)
+    ) {
+      return jsonResponse(
+        { error: "Too many speed checks. Wait a minute and try again." },
+        429,
+        { "Retry-After": "60" }
+      );
+    }
+    if (overLimit(`site-speed:hour:${user.id}`, USER_LIMIT_PER_HOUR, 60 * 60_000)) {
+      return jsonResponse(
+        { error: "You reached the hourly limit for speed checks. Try again later." },
+        429,
+        { "Retry-After": "600" }
+      );
+    }
+
     const raw = new URL(request.url).searchParams.get("url") ?? "";
     const check = normalizeHttpUrl(raw);
-    if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
+    if (!check.ok) return jsonResponse({ error: check.error }, 400);
+
+    const cached = speedCache.get(check.url);
+    if (cached) {
+      return jsonResponse(cached, 200, { "X-Site-Speed-Cache": "HIT" });
+    }
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -117,14 +171,14 @@ export async function GET(request: Request) {
       clearTimeout(timer);
       if (controller.signal.aborted) return timeoutError();
       if (caught instanceof RedirectError) {
-        return NextResponse.json(
+        return jsonResponse(
           { error: "This website redirects to an address that cannot be checked." },
-          { status: 502 }
+          502
         );
       }
-      return NextResponse.json(
+      return jsonResponse(
         { error: "Could not reach this website. Check the address and try again." },
-        { status: 502 }
+        502
       );
     }
     const ttfbMs = performance.now() - started;
@@ -138,9 +192,9 @@ export async function GET(request: Request) {
     } catch {
       clearTimeout(timer);
       if (controller.signal.aborted) return timeoutError();
-      return NextResponse.json(
+      return jsonResponse(
         { error: "The website closed the connection before the page arrived." },
-        { status: 502 }
+        502
       );
     } finally {
       clearTimeout(timer);
@@ -148,10 +202,7 @@ export async function GET(request: Request) {
     const totalMs = performance.now() - started;
 
     if (!isHtml) {
-      return NextResponse.json(
-        { error: "This address did not return an HTML page." },
-        { status: 502 }
-      );
+      return jsonResponse({ error: "This address did not return an HTML page." }, 502);
     }
 
     let text = "";
@@ -164,7 +215,7 @@ export async function GET(request: Request) {
     const html = analyzeHtml(text);
     const encoding = (response.headers.get("content-encoding") ?? "").toLowerCase().trim();
 
-    return NextResponse.json({
+    const payload: SpeedReport = {
       url: check.url,
       finalUrl,
       status: response.status,
@@ -176,8 +227,10 @@ export async function GET(request: Request) {
       cacheControl: response.headers.get("cache-control") ?? "",
       truncated: body.truncated,
       html,
-    });
+    };
+    speedCache.set(check.url, payload);
+    return jsonResponse(payload, 200, { "X-Site-Speed-Cache": "MISS" });
   } catch {
-    return NextResponse.json({ error: "Could not check this website." }, { status: 502 });
+    return jsonResponse({ error: "Could not check this website." }, 502);
   }
 }

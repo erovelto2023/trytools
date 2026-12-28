@@ -2000,6 +2000,41 @@ export function splitTimelineClip(timeline: Timeline, id: string, atSec: number)
   if (hold > 0 && local >= clipCycleLength(clip) * repeatCount(clip.repeat) - 1e-6) return timeline;
   const splitSource = round2(clip.inSec + sourceOffsetAt(clip, local));
   if (tooShort(clip.inSec, splitSource) || tooShort(splitSource, clip.outSec)) return timeline;
+  // Keyframes count from the start of their clip, so the right half gets the later frames moved to its start.
+  // Boundary frames at the cut keep the motion smooth on both sides.
+  const leftKeys: TimelineKeyframe[] = [];
+  const rightKeys: TimelineKeyframe[] = [];
+  const properties = [...new Set(clip.keyframes.map((frame) => frame.property))];
+  for (const property of properties) {
+    const frames = keyframesFor(clip, property);
+    const isColor = property === "textColor";
+    const valueAtSplit = isColor ? 0 : keyframedValue(clip, property, keyframeBaseValue(clip, property), local);
+    const colorAtSplit = isColor ? keyframedColor(clip, clip.textStyle.color, local) : "";
+    const after = frames.filter((frame) => frame.atSec >= local - 1e-6);
+    const before = frames.filter((frame) => frame.atSec < local - 1e-6);
+    const reference = after[0] ?? frames[frames.length - 1];
+    const boundary = (atSec: number): TimelineKeyframe => ({
+      id: makeTimelineId("key"),
+      property,
+      atSec,
+      value: valueAtSplit,
+      ease: reference.ease,
+      ...(reference.bezier ? { bezier: { ...reference.bezier } } : {}),
+      ...(isColor ? { color: colorAtSplit } : {}),
+    });
+    leftKeys.push(...before);
+    if (after.length > 0) leftKeys.push(boundary(local));
+    const startsAtCut = after.length > 0 && Math.abs(after[0].atSec - local) <= 1e-6;
+    if (!startsAtCut) rightKeys.push(boundary(0));
+    rightKeys.push(
+      ...after.map((frame) => ({
+        ...frame,
+        id: makeTimelineId("key"),
+        atSec: Math.max(0, round2(frame.atSec - local)),
+        ...(frame.bezier ? { bezier: { ...frame.bezier } } : {}),
+      }))
+    );
+  }
   const right: TimelineClip = {
     ...clip,
     id: makeTimelineId("tlclip"),
@@ -2007,14 +2042,19 @@ export function splitTimelineClip(timeline: Timeline, id: string, atSec: number)
     inSec: splitSource,
     holdSec: hold,
     transform: { ...clip.transform },
-    textStyle: { ...clip.textStyle },
+    textStyle: { ...clip.textStyle, animation: "" },
     crop: { ...clip.crop },
     chroma: { ...clip.chroma },
-    keyframes: clip.keyframes.map((frame) => ({ ...frame, id: makeTimelineId("key") })),
+    // The transition and the sound fade-in belong to the start of the clip, which stays with the left half.
+    transition: "",
+    fadeInSec: 0,
+    keyframes: rightKeys,
   };
   return {
     ...timeline,
-    clips: timeline.clips.flatMap((item) => (item.id === id ? [{ ...item, outSec: splitSource, holdSec: 0 }, right] : [item])),
+    clips: timeline.clips.flatMap((item) =>
+      item.id === id ? [{ ...item, outSec: splitSource, holdSec: 0, fadeOutSec: 0, keyframes: leftKeys }, right] : [item]
+    ),
   };
 }
 

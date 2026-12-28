@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
+  Briefcase,
   CalendarDays,
   Check,
   Gift,
@@ -52,6 +53,13 @@ export default async function HomePage() {
                 >
                   <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
                   New: play today&apos;s word puzzle
+                </Link>
+                <Link
+                  href="/tools/entrepreneur-os"
+                  className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-[12px] font-medium text-brand-700 transition hover:border-brand-300"
+                >
+                  <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
+                  New: The Entrepreneur OS for small business
                 </Link>
                 <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/70 px-3.5 py-1.5 text-[12px] font-medium text-slate-600">
                   <Zap className="h-3.5 w-3.5 text-brand-600" aria-hidden="true" />

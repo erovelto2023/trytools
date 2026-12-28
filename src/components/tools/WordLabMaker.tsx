@@ -91,14 +91,22 @@ export default function WordLabMaker({ lab }: { lab: string }) {
   const statusTimer = useRef<number | null>(null);
   const hydrated = useRef(false);
 
+  /* Title and subtitle are only printed above the puzzle. Keep the build input
+     stable while they change, so typing a title does not rebuild the grid. */
+  const buildInput = useMemo<LabSpec>(
+    () => spec,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [spec.words, spec.lines, spec.text, spec.number, spec.option, spec.option2, spec.option3, spec.option4, spec.flag, spec.seed, spec.dots]
+  );
+
   const build = useMemo(() => {
     if (!config) return null;
     try {
-      return config.build(spec);
+      return config.build(buildInput);
     } catch {
       return null;
     }
-  }, [config, spec]);
+  }, [config, buildInput]);
 
   const puzzlePage: LabPage = useMemo(
     () => ({

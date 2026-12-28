@@ -16,10 +16,15 @@ const CONTENT = 174;
 const TOP = 20;
 const BOTTOM = 279;
 
-export async function downloadTextPdf(blocks: PdfBlock[], fileName: string, docTitle: string): Promise<void> {
+export async function downloadTextPdf(
+  blocks: PdfBlock[],
+  fileName: string,
+  docTitle: string,
+  options?: { footerText?: string; creator?: string }
+): Promise<void> {
   const { jsPDF: JsPdf } = await import("jspdf");
   const doc = new JsPdf({ unit: "mm", format: "a4", compress: true });
-  doc.setProperties({ title: docTitle, creator: "TryTools" });
+  doc.setProperties({ title: docTitle, creator: options?.creator?.trim() || "TryTools" });
 
   let y = TOP;
   const breakIfNeeded = (height: number) => {
@@ -110,7 +115,9 @@ export async function downloadTextPdf(blocks: PdfBlock[], fileName: string, docT
     }
   }
 
-  const footer = "* TryTools *  Page ";
+  const footer = options?.footerText?.trim()
+    ? `${options.footerText.trim()}  ·  Page `
+    : "* TryTools *  Page ";
   const pages = doc.getNumberOfPages();
   for (let page = 1; page <= pages; page += 1) {
     doc.setPage(page);

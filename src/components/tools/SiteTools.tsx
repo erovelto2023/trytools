@@ -941,6 +941,7 @@ export function WebsiteSpeedAnalyzer() {
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [needsSignIn, setNeedsSignIn] = useState(false);
   const [report, setReport] = useState<SpeedReport | null>(null);
   const [score, setScore] = useState<SpeedScore | null>(null);
   const runRef = useRef(0);
@@ -949,6 +950,7 @@ export function WebsiteSpeedAnalyzer() {
     event.preventDefault();
     if (busy) return;
     setError("");
+    setNeedsSignIn(false);
     const checked = normalizeHttpUrl(url);
     if (!checked.ok) {
       setError(checked.error);
@@ -964,6 +966,11 @@ export function WebsiteSpeedAnalyzer() {
         | (SpeedReport & { error?: string })
         | null;
       if (runRef.current !== run) return;
+      if (response.status === 401) {
+        setNeedsSignIn(true);
+        setError((data && data.error) || "Sign in to check a website.");
+        return;
+      }
       if (!response.ok || !data || data.error || !data.html) {
         setError((data && data.error) || "Could not check this website. Try again.");
         return;
@@ -1023,6 +1030,14 @@ export function WebsiteSpeedAnalyzer() {
       {error && (
         <div className="mt-4">
           <ErrorNote message={error} />
+          {needsSignIn && (
+            <a
+              href="/login?next=/tools/website-speed-analyzer"
+              className="mt-2 inline-flex text-[12px] font-semibold text-brand-600 hover:underline"
+            >
+              Sign in or create a free account
+            </a>
+          )}
         </div>
       )}
 

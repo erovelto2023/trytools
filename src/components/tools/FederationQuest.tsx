@@ -583,18 +583,26 @@ export default function FederationQuest() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName ?? "";
+      /* Typing in a field belongs to the field, not the game. */
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
       const key = event.key.toLowerCase();
       const g = gameRef.current;
       if (event.repeat) {
-        if (GAME_KEYS.has(key)) event.preventDefault();
+        if (GAME_KEYS.has(key) && tag !== "BUTTON") event.preventDefault();
         return;
       }
       const waiting =
         g && (g.status === "ready" || g.status === "clear" || g.status === "game-over" || g.status === "victory");
-      if ((key === " " || key === "enter") && waiting) {
-        event.preventDefault();
-        primaryRef.current();
-        return;
+      if (key === " " || key === "enter") {
+        /* Space and Enter on a focused button press that button. */
+        if (tag === "BUTTON") return;
+        if (waiting) {
+          event.preventDefault();
+          primaryRef.current();
+          return;
+        }
       }
       if (GAME_KEYS.has(key)) {
         event.preventDefault();

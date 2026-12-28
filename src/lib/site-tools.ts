@@ -995,3 +995,35 @@ export function scoreSpeed(report: SpeedReport): SpeedScore {
 
 /** Hard cap for the HTML body read by the speed check route (3 MB). */
 export const MAX_SPEED_BYTES = 3 * 1024 * 1024;
+
+export type TtlCache<T> = {
+  get(key: string, now?: number): T | null;
+  set(key: string, value: T, now?: number): void;
+};
+
+/** Small in-memory cache for server results, with a time limit and an entry cap. */
+export function createTtlCache<T>(ttlMs: number, maxEntries: number): TtlCache<T> {
+  const entries = new Map<string, { value: T; expiresAt: number }>();
+  const ttl = Math.max(1, Math.trunc(ttlMs));
+  const max = Math.max(1, Math.trunc(maxEntries));
+  return {
+    get(key, now = Date.now()) {
+      const entry = entries.get(key);
+      if (!entry) return null;
+      if (entry.expiresAt <= now) {
+        entries.delete(key);
+        return null;
+      }
+      return entry.value;
+    },
+    set(key, value, now = Date.now()) {
+      entries.delete(key);
+      while (entries.size >= max) {
+        const oldest = entries.keys().next().value;
+        if (oldest === undefined) break;
+        entries.delete(oldest);
+      }
+      entries.set(key, { value, expiresAt: now + ttl });
+    },
+  };
+}

@@ -20,7 +20,7 @@ import {
   type TrackerState,
 } from "@/lib/habits/tracker";
 import { useAccountSave } from "@/lib/use-account-save";
-import { AccountSaveBar } from "./AccountSaveBar";
+import { AccountLoadError, AccountSaveBar } from "./AccountSaveBar";
 import { DownloadLink, ErrorNote, Hint, Input, Stat, ToolPanel } from "./ui";
 
 const FILE_NAME = "weekly-eating-habits-tracker.pdf";
@@ -179,6 +179,8 @@ export function HabitTracker() {
     store,
     setStore,
     loading,
+    loadFailed,
+    reload,
     status,
     error: saveError,
   } = useAccountSave<TrackerState>({
@@ -264,6 +266,10 @@ export function HabitTracker() {
         </div>
       </div>
     );
+  }
+
+  if (loadFailed) {
+    return <AccountLoadError toolName="Weekly Eating Habits Tracker" error={saveError} onRetry={reload} />;
   }
 
   async function createTracker() {

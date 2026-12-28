@@ -22,6 +22,7 @@ function lazyTool(loader: () => Promise<{ default: ComponentType }>): ComponentT
 }
 
 const registry: Record<string, ComponentType> = {
+  "entrepreneur-os": lazyTool(() => import("./EntrepreneurOS")),
   "word-counter": lazyTool(() => import("./TextTools").then((m) => ({ default: m.WordCounter }))),
   "case-converter": lazyTool(() => import("./TextTools").then((m) => ({ default: m.CaseConverter }))),
   "text-cleaner": lazyTool(() => import("./TextTools").then((m) => ({ default: m.TextCleaner }))),

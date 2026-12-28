@@ -52,7 +52,7 @@ import {
   storageBytes,
 } from "@/lib/grimoire/storage";
 import { useAccountSave } from "@/lib/use-account-save";
-import { AccountSaveBar } from "./AccountSaveBar";
+import { AccountLoadError, AccountSaveBar } from "./AccountSaveBar";
 import { EntryEditor } from "./grimoire/EntryEditor";
 
 type View = "welcome" | "library" | "editor" | "references" | "data";
@@ -74,6 +74,8 @@ export default function Grimoire() {
     setStore: setLibrary,
     signedIn,
     loading,
+    loadFailed,
+    reload,
     status,
     error,
     saveNow: saveToAccount,
@@ -247,6 +249,10 @@ export default function Grimoire() {
         </div>
       </div>
     );
+  }
+
+  if (loadFailed) {
+    return <AccountLoadError toolName="Grimoire" error={error} onRetry={reload} />;
   }
 
   return (

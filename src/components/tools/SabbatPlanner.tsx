@@ -42,7 +42,7 @@ import {
 import { useAccountSave } from "@/lib/use-account-save";
 import { ObservanceCard } from "./wheel/ObservanceCard";
 import { YearField } from "./wheel/YearField";
-import { AccountSaveBar } from "./AccountSaveBar";
+import { AccountLoadError, AccountSaveBar } from "./AccountSaveBar";
 
 type View = "setup" | "calendar" | "saved";
 
@@ -71,6 +71,8 @@ export default function SabbatPlanner() {
     setStore: setSaved,
     signedIn,
     loading,
+    loadFailed,
+    reload,
     status,
     error,
     clearRemote,
@@ -269,6 +271,10 @@ export default function SabbatPlanner() {
         </div>
       </div>
     );
+  }
+
+  if (loadFailed) {
+    return <AccountLoadError toolName="Sabbat Planner" error={error} onRetry={reload} />;
   }
 
   return (

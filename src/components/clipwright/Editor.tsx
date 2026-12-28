@@ -144,6 +144,7 @@ import {
   clipsInGroup,
   clearSpeedRamp,
   clearTrackClips,
+  clipSourceTimeAt,
   clipsOnTrack,
   closeTimelineGaps,
   cutTimelineRanges,
@@ -671,6 +672,7 @@ function ClipWaveform({
   height,
   seconds = 0,
   bytes = 0,
+  clip,
   className = "pointer-events-none absolute inset-0 h-full w-full opacity-70",
 }: {
   url: string;
@@ -680,6 +682,8 @@ function ClipWaveform({
   seconds?: number;
   /** Size of the source file, in bytes. Large media skips the waveform to save memory. */
   bytes?: number;
+  /** Timeline clip that shows this sound. Its in and out points pick the part of the file to draw. */
+  clip?: Pick<TimelineClip, "kind" | "inSec" | "outSec" | "speed" | "speedCurve" | "reverse" | "repeat" | "holdSec">;
   className?: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -700,15 +704,24 @@ function ClipWaveform({
       ctx.fillStyle = "rgba(230, 248, 255, 0.5)";
       const step = canvas.width / peaks.length;
       const barWidth = Math.max(1, step - 0.6);
+      const span = Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+      const clipLength = clip ? timelineClipLength(clip) : 0;
       peaks.forEach((peak, index) => {
-        const barHeight = Math.max(1, peak * (canvas.height - 4));
+        let value = peak;
+        if (clip && span > 0 && clipLength > 0.001) {
+          const localSec = ((index + 0.5) / peaks.length) * clipLength;
+          const sourceSec = clipSourceTimeAt(clip, localSec);
+          const bucket = Math.min(peaks.length - 1, Math.max(0, Math.floor((sourceSec / span) * peaks.length)));
+          value = peaks[bucket] ?? 0;
+        }
+        const barHeight = Math.max(1, value * (canvas.height - 4));
         ctx.fillRect(index * step + 0.5, (canvas.height - barHeight) / 2, barWidth, barHeight);
       });
     });
     return () => {
       cancelled = true;
     };
-  }, [url, width, height, seconds, bytes]);
+  }, [url, width, height, seconds, bytes, clip]);
   return (
     <canvas
       ref={ref}
@@ -788,24 +801,28 @@ function ClipThumbnails({
         // The element may already be empty.
       }
     };
-    const waitSeek = (target: number) =>
+    /* Resolves when the video fires the event, after 700 ms, or at once if the action throws. */
+    const waitFor = (event: string, action?: () => void) =>
       new Promise<void>((resolve) => {
         let done = false;
         const finish = () => {
           if (done) return;
           done = true;
-          video.removeEventListener("seeked", finish);
+          video.removeEventListener(event, finish);
           window.clearTimeout(timer);
           resolve();
         };
         const timer = window.setTimeout(finish, 700);
-        video.addEventListener("seeked", finish);
+        video.addEventListener(event, finish);
         try {
-          video.currentTime = target;
+          action?.();
         } catch {
           finish();
         }
       });
+    const waitSeek = (target: number) => waitFor("seeked", () => void (video.currentTime = target));
+    /* A clip that starts at 0 is not seeked, so its first frame must load before it is drawn. */
+    const waitReady = () => (video.readyState >= 2 ? Promise.resolve() : waitFor("loadeddata"));
     const run = async () => {
       const span = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
       for (let i = 0; i < tiles; i += 1) {
@@ -813,6 +830,7 @@ function ClipThumbnails({
         const want = wanted[Math.min(i, wanted.length - 1)] ?? 0;
         const target = span > 0.1 ? Math.max(0, Math.min(want, span - 0.05)) : Math.max(0, want);
         if (Math.abs(video.currentTime - target) > 0.01) await waitSeek(target);
+        else if (video.readyState < 2) await waitReady();
         if (cancelled) break;
         if (video.readyState >= 2 && video.videoWidth > 0) {
           drawCover(video, video.videoWidth, video.videoHeight, i * tileW);
@@ -1530,7 +1548,6 @@ export default function Editor({
   const [recError, setRecError] = useState("");
 
   /* Studio workspace: preview tools and panel layout. */
-  const previewBoxRef = useRef<HTMLDivElement>(null);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [previewFull, setPreviewFull] = useState(false);
   const [safeZoneOn, setSafeZoneOn] = useState(false);
@@ -1983,9 +2000,9 @@ export default function Editor({
   }));
   const handleClip = selected && (selected.kind === "video" || selected.kind === "image" || selected.kind === "shape") ? selected : null;
 
-  /* Editor keyboard shortcuts for the timeline. They do not fire while you type or use a control. */
+  /* Editor keyboard shortcuts for the timeline. They do not fire while you type, use a control, or watch the fullscreen preview. */
   useEffect(() => {
-    if (step !== "edit") return;
+    if (step !== "edit" || previewFull) return;
     function onKey(event: KeyboardEvent) {
       if (event.defaultPrevented) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -2095,6 +2112,7 @@ export default function Editor({
     locked,
     selectedId,
     rangeSel,
+    previewFull,
   ]);
 
   function seekTo(value: number) {
@@ -5471,6 +5489,9 @@ export default function Editor({
     return () => window.removeEventListener("resize", measure);
   });
 
+  /* Keep room for the preview on short windows; the timeline then scrolls inside its own box. */
+  const timelineCap = editGrid && fitHeight !== null ? Math.max(180, fitHeight - 102 - 300) : null;
+
   function toggleLibraryPanel() {
     if (editMode === "simple") {
       setEditMode("advanced");
@@ -5669,7 +5690,6 @@ export default function Editor({
             </span>
           </div>
           <div
-            ref={previewBoxRef}
             className={`flex items-center justify-center bg-[#0c0c0e] ${
               previewFull
                 ? "fixed inset-0 z-40 h-screen w-screen bg-[#050b15] p-4"
@@ -5694,13 +5714,28 @@ export default function Editor({
                 </button>
               </>
             )}
-            <div className={`relative inline-block max-w-full ${previewFull ? "flex h-full max-h-full items-center justify-center" : ""}`}>
+            <div
+              className={`relative max-w-full ${
+                previewFull ? "flex h-full items-center justify-center" : editGrid ? "h-full" : "inline-block"
+              }`}
+              style={editGrid && !previewFull ? { aspectRatio: `${frame.width} / ${frame.height}` } : undefined}
+            >
               <canvas
                 ref={canvasRef}
                 width={frame.width}
                 height={frame.height}
-                className={`block h-auto w-auto max-w-full rounded-sm ${
-                  previewFull ? "max-h-[96vh]" : step === "edit" ? "max-h-[min(44vh,440px)]" : step === "media" ? "max-h-[200px] sm:max-h-[260px]" : "max-h-[420px]"
+                className={`block rounded-sm ${
+                  previewFull
+                    ? "h-auto w-auto max-h-[96vh] max-w-full"
+                    : editGrid
+                      ? "h-full w-full"
+                      : `h-auto w-auto max-w-full ${
+                          step === "edit"
+                            ? "max-h-[min(44vh,440px)]"
+                            : step === "media"
+                              ? "max-h-[200px] sm:max-h-[260px]"
+                              : "max-h-[420px]"
+                        }`
                 }`}
                 role="img"
                 aria-label="Timeline preview"
@@ -7265,7 +7300,7 @@ export default function Editor({
                     </p>
                     <div className="mt-3">
                       <p className={INSPECTOR_SUBHEAD}>Corner positioning</p>
-                      <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                      <div className="mt-2 grid grid-cols-1 gap-2">
                         {([
                           ["tlX", "Top left X"],
                           ["tlY", "Top left Y"],
@@ -7276,12 +7311,12 @@ export default function Editor({
                           ["brX", "Bottom right X"],
                           ["brY", "Bottom right Y"],
                         ] as const).map(([key, label]) => (
-                          <label key={key} className="flex items-center gap-2 text-[11px] text-[#8fa7c7]">
+                          <label key={key} className="flex min-w-0 items-center gap-2 text-[11px] text-[#8fa7c7]">
                             <span className="w-24 shrink-0">{label}:</span>
                             <input
                               type="number"
                               aria-label={`${label} corner`}
-                              className={`${inputClass} py-1 text-xs`}
+                              className={`${inputClass} min-w-0 flex-1 py-1 text-xs`}
                               min={-50}
                               max={50}
                               step={1}
@@ -8596,8 +8631,18 @@ export default function Editor({
         )}
         <section
           aria-label="Timeline"
-          style={editGrid ? { gridColumn: "1 / -1", gridRow: 5 } : undefined}
-          className={`min-w-0 rounded-lg border border-[#26262a] bg-[#161618] p-2 ${timelineCollapsed ? "hidden" : ""}`}
+          style={
+            editGrid
+              ? {
+                  gridColumn: "1 / -1",
+                  gridRow: 5,
+                  ...(timelineCap !== null && !timelineCollapsed ? { maxHeight: timelineCap } : {}),
+                }
+              : undefined
+          }
+          className={`min-w-0 rounded-lg border border-[#26262a] bg-[#161618] p-2 ${editGrid ? "flex min-h-0 flex-col" : ""} ${
+            timelineCollapsed ? "hidden" : ""
+          }`}
         >
         <div className="flex flex-wrap items-center gap-1.5">
           <button
@@ -9320,8 +9365,8 @@ export default function Editor({
           onPointerCancel={timelineHandEnd}
           style={{ maxHeight: timelineHeight }}
           className={`mt-1.5 overflow-auto rounded-md border border-[#232327] bg-[#111113] ${
-            editTool === "hand" ? "cursor-grab" : ""
-          }`}
+            editGrid ? "min-h-0 flex-1" : ""
+          } ${editTool === "hand" ? "cursor-grab" : ""}`}
         >
           <div style={{ width: TRACK_HEADER_WIDTH + laneWidth }}>
             <div className="flex items-stretch">
@@ -9814,7 +9859,7 @@ export default function Editor({
                       if (frameUrl && clipWidth >= 40) {
                         for (let i = 0; i < thumbCount; i += 1) {
                           const offsetSec = (i * (clipWidth / thumbCount)) / Math.max(1, pxPerSec);
-                          const sourceSec = clip.inSec + offsetSec * Math.max(0.1, clip.speed);
+                          const sourceSec = clipSourceTimeAt(clip, offsetSec);
                           thumbTimes.push(round2(Math.min(sourceSec, Math.max(clip.inSec, clip.outSec - 0.05))));
                         }
                       }
@@ -9942,6 +9987,7 @@ export default function Editor({
                           {soundUrl && (
                             <ClipWaveform
                               url={soundUrl}
+                              clip={clip}
                               width={Math.max(24, Math.round(lengthSec * pxPerSec))}
                               height={52}
                               seconds={soundSource?.duration ?? 0}

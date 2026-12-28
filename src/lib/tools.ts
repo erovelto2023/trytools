@@ -39,6 +39,10 @@ export type Tool = {
   category: ToolCategory;
   icon: string;
   keywords: string[];
+  /** Short pill text on the tool page when the tool uses the TryTools server. */
+  processingNote?: string;
+  /** True when the tool needs a signed-in account before it will run. */
+  signInRequired?: boolean;
   /** Shown as a badge on the tool page. A retired tool is hidden from lists. */
   status?: ToolStatus;
   /** Own page address. When set, the tool opens in a new tab instead of a tool page. */
@@ -164,7 +168,7 @@ export const categories: { name: ToolCategory; slug: string; description: string
     name: "Planner",
     slug: "planner",
     description:
-      "See your day in one productivity dashboard, then set goals, sort tasks in a priority matrix, block your week, track time and audit where the week went. Also includes to-do lists, daily plans, habit trackers, meeting agendas, timelines, a focus timer, room layouts, garden beds, eating habits, a wedding workspace, moon ritual, sabbat calendar, grimoire, herb and incense notebook, tarot reflection journal, ritual builder and altar supply inventory.",
+      "See your day in one productivity dashboard, then set goals, sort tasks in a priority matrix, block your week, track time and audit where the week went. Also includes to-do lists, daily plans, habit trackers, meeting agendas, timelines, a focus timer, room layouts, garden beds, eating habits, a wedding workspace, moon ritual, sabbat calendar, grimoire, herb and incense notebook, tarot reflection journal, ritual builder and altar supply inventory. Run a small business with The Entrepreneur OS: brand brief, AI prompts, templates, a 30-day plan and a PDF workbook.",
     icon: "HeartPulse",
     image: "/categories/planner.webp",
   },
@@ -1283,6 +1287,7 @@ export const tools: Tool[] = [
       "2 player game",
       "group game",
     ],
+    processingNote: "Online rooms use our server",
     status: "new",
   },
   {
@@ -1615,6 +1620,7 @@ export const tools: Tool[] = [
       "copywriting",
       "book studio",
     ],
+    processingNote: "AI calls go through our server",
   },
   {
     slug: "reel-signal",
@@ -1866,6 +1872,7 @@ export const tools: Tool[] = [
       "wiccan",
       "pagan",
     ],
+    processingNote: "Moon phase from our server",
     status: "new",
   },
   {
@@ -1892,6 +1899,7 @@ export const tools: Tool[] = [
       "wiccan calendar",
       "ics",
     ],
+    processingNote: "Season dates from our server",
     status: "new",
   },
   {
@@ -2037,6 +2045,7 @@ export const tools: Tool[] = [
       "bridal shower games",
       "bachelorette party",
     ],
+    processingNote: "Runs in a server workspace",
   },
   {
     slug: "slide-maker",
@@ -2963,10 +2972,12 @@ export const tools: Tool[] = [
     name: "Website Speed Analyzer",
     description: "Check a web page's response time, size and blocking scripts with a simple score.",
     about:
-      "Enter a page address and the tool fetches the HTML page once from the TryTools server. It reports the status, time to first byte, total download time, page size, compression, caching and the number of scripts, styles, images and frames, then gives a score out of 100 with tips. This is a single-request check, not a full browser render, so use it as a quick guide.",
+      "Enter a page address and the tool fetches the HTML page once from the TryTools server. It reports the status, time to first byte, total download time, page size, compression, caching and the number of scripts, styles, images and frames, then gives a score out of 100 with tips. This is a single-request check, not a full browser render, so use it as a quick guide. Sign in with a free account to run a check.",
     category: "Developer",
     icon: "Gauge",
     keywords: ["website speed analyzer", "page speed test", "website speed test", "ttfb checker", "loading time"],
+    processingNote: "Checked on our server",
+    signInRequired: true,
     status: "new",
   },
   {
@@ -3077,6 +3088,36 @@ export const tools: Tool[] = [
     category: "Sales",
     icon: "Map",
     keywords: ["customer clarity map", "customer brief template", "account planning", "sales notes template", "customer research"],
+    status: "new",
+  },
+  {
+    slug: "entrepreneur-os",
+    name: "The Entrepreneur OS",
+    description:
+      "Run your small business with a brand brief, 150 AI prompts, 50 templates, custom items, draft review, a 30-day plan, timer, tracker and PDF workbook.",
+    about:
+      "The Entrepreneur OS is a browser workspace for running a small business with AI. Fill in a brand brief once, then use it to fill 150 practical AI prompts and 50 business templates, or add your own custom prompts and templates. Follow a 30-day implementation plan, time workflows with the built-in timer, log saved time, review AI drafts for words to avoid, missing facts, [VERIFY] marks and risky claims, and save approved assets in an approved library. Keep separate workspaces for each business, save in this browser with optional account sync, download a backup, and export a filled workbook as a PDF, including a white-label option if your kit license allows it. Draft with AI is optional and uses the AI provider key saved on your dashboard; you can also copy prompts into your own AI tool. Check every fact and claim before work goes to customers.",
+    category: "Planner",
+    icon: "Briefcase",
+    keywords: [
+      "entrepreneur os",
+      "small business ai",
+      "business operating system",
+      "ai prompts for business",
+      "business templates",
+      "30 day business plan",
+      "workflow time tracker",
+      "small business toolkit",
+      "business tools",
+      "small business tools",
+      "ai tools for business",
+      "marketing plan",
+      "content plan",
+      "startup",
+      "solopreneur",
+      "side hustle",
+      "small business owner",
+    ],
     status: "new",
   },
   ...WORD_LAB_TOOLS.map((tool) => ({

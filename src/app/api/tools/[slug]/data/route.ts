@@ -26,6 +26,8 @@ export async function GET(_request: Request, { params }: Params) {
     return NextResponse.json({
       data: doc?.data ?? null,
       updatedAt: doc?.updatedAt ?? null,
+      /* Lets local-first clients tell this user's copy from another account's copy. */
+      userId: user.id,
     });
   } catch (error) {
     console.error("[tool-save GET]", error);
