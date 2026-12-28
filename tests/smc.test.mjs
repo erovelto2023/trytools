@@ -195,6 +195,19 @@ test("filters combine search, fields, views and statuses", () => {
     0
   );
 
+  const withWorkspace = {
+    favorites: [],
+    posted: [],
+    brand: { ...emptyBrandKit(), offer: "Sourdough boxes", link: "https://example.com/order" },
+    edits: { "1": { caption: "My own caption about rye loaves." } },
+  };
+  assert.deepEqual(
+    filterSmcPosts(SMC_POSTS, { ...emptySmcFilters(), query: "rye loaves" }, withWorkspace).map((post) => post.day),
+    [1]
+  );
+  const brandMatches = filterSmcPosts(SMC_POSTS, { ...emptySmcFilters(), query: "sourdough boxes" }, withWorkspace);
+  assert.ok(brandMatches.length > 0 && brandMatches.some((post) => post.caption.includes("[PRODUCT/SERVICE]")));
+
   assert.deepEqual(uniquePostValues(SMC_POSTS, "format"), [
     "Carousel",
     "Educational graphic",

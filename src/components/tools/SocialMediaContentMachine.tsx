@@ -20,6 +20,7 @@ import {
 import {
   BRAND_KIT_FIELDS,
   POST_FIELD_KEYS,
+  POST_FIELD_MAX,
   SMC_LAUNCH_DAYS,
   SMC_POST_COUNT,
   SMC_WORKSPACE_KEY,
@@ -62,8 +63,8 @@ import { CopyButton, ErrorNote, Hint, Input, Segmented, Select, Stat, TextArea, 
 
 const TABS = [
   { id: "planner", label: "365-day planner" },
-  { id: "hooks", label: "Hooks (155)" },
-  { id: "visuals", label: "Visual prompts (50)" },
+  { id: "hooks", label: `Hooks (${SMC_HOOKS.length})` },
+  { id: "visuals", label: `Visual prompts (${SMC_VISUAL_PROMPTS.length})` },
   { id: "launch", label: "28-day launch" },
   { id: "brand", label: "Brand kit" },
 ] as const;
@@ -91,16 +92,6 @@ const FIELD_ROWS: Record<PostFieldKey, number> = {
   alt: 2,
   cta: 1,
   hashtags: 1,
-};
-
-const FIELD_MAX: Record<PostFieldKey, number> = {
-  hook: 300,
-  caption: 4000,
-  visual: 2000,
-  video: 2000,
-  alt: 1000,
-  cta: 300,
-  hashtags: 400,
 };
 
 const VIEW_OPTIONS: { value: SmcView; label: string }[] = [
@@ -184,7 +175,7 @@ function saveCsv(csv: string, filename: string) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export default function SocialMediaContentMachine() {
@@ -222,14 +213,7 @@ export default function SocialMediaContentMachine() {
 
   const active = workspace ?? FALLBACK_WORKSPACE;
 
-  const filtered = useMemo(
-    () =>
-      filterSmcPosts(SMC_POSTS, filters, {
-        favorites: active.favorites,
-        posted: active.posted,
-      }),
-    [filters, active.favorites, active.posted]
-  );
+  const filtered = useMemo(() => filterSmcPosts(SMC_POSTS, filters, active), [filters, active]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
@@ -284,18 +268,25 @@ export default function SocialMediaContentMachine() {
     setPage(0);
   }
 
+  function changeDay(day: number) {
+    update((current) => selectDay(current, day));
+    setHookNotice("");
+    const index = filtered.findIndex((post) => post.day === day);
+    if (index >= 0) setPage(Math.floor(index / PAGE_SIZE));
+  }
+
   function clearFilters() {
     setFilters(emptySmcFilters());
     setPage(0);
   }
 
   function openDay(day: number) {
-    update((current) => selectDay(current, day));
+    changeDay(day);
     setTab("planner");
   }
 
   function chooseFromList(day: number) {
-    update((current) => selectDay(current, day));
+    changeDay(day);
     window.setTimeout(() => {
       document.getElementById("smc-post-detail")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 60);
@@ -364,8 +355,8 @@ export default function SocialMediaContentMachine() {
         </Hint>
         {brandKitIsEmpty(active.brand) && (
           <Hint>
-            Tip: open the Brand kit tab and add your business details. The tool then replaces [PRODUCT/SERVICE],
-            [LINK] and other placeholders in every post for you.
+            Tip: open the Brand kit tab and add your business details. The tool then replaces [PRODUCT/SERVICE] and
+            [LINK] placeholders in posts for you.
           </Hint>
         )}
         {saveError && <ErrorNote message={saveError} />}
@@ -479,6 +470,7 @@ export default function SocialMediaContentMachine() {
                   {visiblePosts.map((post) => {
                     const isSelected = post.day === selectedPost.day;
                     const dateIso = postDateIso(active.startDate, post.day);
+                    const rowFields = effectiveFields(post, active);
                     return (
                       <li key={post.day}>
                         <button
@@ -495,7 +487,7 @@ export default function SocialMediaContentMachine() {
                             {post.day}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block text-[13px] font-medium text-slate-900">{post.hook}</span>
+                            <span className="block text-[13px] font-medium text-slate-900">{rowFields.hook}</span>
                             <span className="mt-0.5 block text-[11.5px] text-slate-500">
                               {formatPostDate(dateIso)} · {post.theme} · {post.format} · {post.platform}
                             </span>
@@ -554,7 +546,7 @@ export default function SocialMediaContentMachine() {
                   <p className="text-[11px] font-semibold tracking-wide text-brand-700 uppercase">
                     Day {selectedPost.day} of {SMC_POST_COUNT} · {formatPostDate(selectedDate)}
                   </p>
-                  <h3 className="mt-1 text-base font-semibold tracking-tight text-slate-900">{selectedPost.hook}</h3>
+                  <h3 className="mt-1 text-base font-semibold tracking-tight text-slate-900">{fields.hook}</h3>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {[selectedPost.theme, selectedPost.pillar, selectedPost.postType, selectedPost.format, selectedPost.platform].map(
                       (tag) => (
@@ -614,7 +606,7 @@ export default function SocialMediaContentMachine() {
                       id={`smc-field-${key}`}
                       label={`${FIELD_LABELS[key]}${changed ? " (edited)" : ""}`}
                       rows={FIELD_ROWS[key]}
-                      maxLength={FIELD_MAX[key]}
+                      maxLength={POST_FIELD_MAX[key]}
                       value={fields[key]}
                       onChange={(event) => editField(key, event.target.value)}
                     />
@@ -637,7 +629,10 @@ export default function SocialMediaContentMachine() {
                   <button
                     type="button"
                     className="btn-secondary"
-                    onClick={() => update((current) => resetPostEdit(current, selectedPost.day))}
+                    onClick={() => {
+                      update((current) => resetPostEdit(current, selectedPost.day));
+                      setHookNotice("");
+                    }}
                   >
                     <RotateCcw className="h-4 w-4" /> Reset to original
                   </button>
@@ -646,7 +641,8 @@ export default function SocialMediaContentMachine() {
 
               <Hint>{SMC_CUSTOMIZATION_NOTE}</Hint>
               <Hint>
-                Original hook: {original.hook}. Use the Hooks tab to swap the hook for another line from the library.
+                {fields.hook !== original.hook && <>Original hook: {original.hook}. </>}
+                Use the Hooks tab to swap the hook for another line from the library.
               </Hint>
             </section>
 
@@ -665,8 +661,8 @@ export default function SocialMediaContentMachine() {
               <div>
                 <h2 className="text-lg font-semibold tracking-tight text-slate-900">Hook library</h2>
                 <p className="mt-1 text-sm leading-6 text-slate-500">
-                  155 opening lines from the bundle. Copy one, or use it on the selected day to replace that post&apos;s
-                  hook.
+                  {SMC_HOOKS.length} opening lines from the bundle. Copy one, or use it on the selected day to replace
+                  that post&apos;s hook.
                 </p>
               </div>
               <CopyButton
@@ -686,7 +682,7 @@ export default function SocialMediaContentMachine() {
                 />
               </div>
               <p className="pb-3 text-[12px] text-slate-500">
-                Selected day: <strong>Day {selectedPost.day}</strong> — {selectedPost.hook}
+                Selected day: <strong>Day {selectedPost.day}</strong> — {fields.hook}
               </p>
             </div>
 
@@ -736,8 +732,8 @@ export default function SocialMediaContentMachine() {
               <div>
                 <h2 className="text-lg font-semibold tracking-tight text-slate-900">Visual prompts</h2>
                 <p className="mt-1 text-sm leading-6 text-slate-500">
-                  50 image prompts from the bundle. Copy one into your image tool, then add your own text in a design
-                  editor.
+                  {SMC_VISUAL_PROMPTS.length} image prompts from the bundle. Copy one into your image tool, then add
+                  your own text in a design editor.
                 </p>
               </div>
               <CopyButton value={PROMPT_LIBRARY.map((item) => `${item.number}. ${item.text}`).join("\n\n")} label="Copy all prompts" />
@@ -763,7 +759,9 @@ export default function SocialMediaContentMachine() {
               />
             </div>
 
-            <p className="text-[12px] text-slate-500">{filteredPrompts.length} of 50 prompts match</p>
+            <p className="text-[12px] text-slate-500">
+              {filteredPrompts.length} of {PROMPT_LIBRARY.length} prompts match
+            </p>
 
             {filteredPrompts.length === 0 ? (
               <p className="rounded-xl border border-slate-200 bg-white p-5 text-center text-sm text-slate-600">
@@ -953,15 +951,6 @@ export default function SocialMediaContentMachine() {
           </span>
         </Link>
       </section>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-        <Hint>
-          Social Media Content Machine · saved in this browser · {editedCount}/{SMC_POST_COUNT} posts edited ·{" "}
-          {active.favorites.length} favorites · {active.posted.length} posted · {launchStats.done}/{launchStats.total}{" "}
-          launch days
-        </Hint>
-        <Hint>Start date: {formatPostDate(active.startDate)}</Hint>
-      </div>
     </div>
   );
 }

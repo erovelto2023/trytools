@@ -37,28 +37,28 @@ export const BRAND_KIT_FIELDS: readonly BrandField[] = [
     key: "businessName",
     label: "Business name",
     placeholder: "River Bakery",
-    hint: "Replaces [BUSINESS NAME] in templates.",
+    hint: "Used in the preview below and in your copied brand kit.",
     max: 120,
   },
   {
     key: "offer",
     label: "Product or service",
     placeholder: "Sourdough bread boxes",
-    hint: "Replaces [PRODUCT/SERVICE] and [OFFER] in captions, scripts and briefs.",
+    hint: "Replaces [PRODUCT/SERVICE] in posts that use it.",
     max: 200,
   },
   {
     key: "audience",
     label: "Ideal customer",
     placeholder: "Local families and cafés",
-    hint: "Replaces [AUDIENCE] in templates.",
+    hint: "Used in the preview below and in your copied brand kit.",
     max: 200,
   },
   {
     key: "link",
     label: "Link to use in posts",
     placeholder: "https://example.com/order",
-    hint: "Replaces [LINK]. Use one clear page that works on a phone.",
+    hint: "Replaces [LINK] in posts that use it. Use one clear page that works on a phone.",
     max: 300,
   },
   {
@@ -150,7 +150,7 @@ export function originalFields(post: SmcPost, brand: BrandKit): PostFields {
 }
 
 /** The text for one post: brand-ready original plus any saved edits. */
-export function effectiveFields(post: SmcPost, workspace: SmcWorkspace): PostFields {
+export function effectiveFields(post: SmcPost, workspace: Pick<SmcWorkspace, "brand" | "edits">): PostFields {
   const base = originalFields(post, workspace.brand);
   const edit = workspace.edits[String(post.day)];
   if (!edit) return base;
@@ -258,14 +258,27 @@ export function emptySmcFilters(): SmcFilters {
   return { query: "", theme: "all", pillar: "all", format: "all", platform: "all", postType: "all", view: "all" };
 }
 
+/** Brand and edits are optional: when given, search also matches brand text and your edits. */
+export type SmcFilterWorkspace = Pick<SmcWorkspace, "favorites" | "posted"> &
+  Partial<Pick<SmcWorkspace, "brand" | "edits">>;
+
 export function filterSmcPosts(
   posts: readonly SmcPost[],
   filters: SmcFilters,
-  workspace: Pick<SmcWorkspace, "favorites" | "posted">
+  workspace: SmcFilterWorkspace
 ): SmcPost[] {
   const words = filters.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const favorites = new Set(workspace.favorites);
   const posted = new Set(workspace.posted);
+  const useEffective = workspace.brand !== undefined && workspace.edits !== undefined;
+  const searchText = (post: SmcPost): string => {
+    const base = `${post.day} ${post.theme} ${post.pillar} ${post.postType} ${post.format} ${post.platform}`;
+    if (useEffective && workspace.brand && workspace.edits) {
+      const fields = effectiveFields(post, { brand: workspace.brand, edits: workspace.edits });
+      return `${base} ${fields.hook} ${fields.caption} ${fields.cta} ${fields.hashtags}`.toLowerCase();
+    }
+    return `${base} ${post.hook} ${post.caption} ${post.cta} ${post.hashtags}`.toLowerCase();
+  };
   return posts.filter((post) => {
     if (filters.theme !== "all" && post.theme !== filters.theme) return false;
     if (filters.pillar !== "all" && post.pillar !== filters.pillar) return false;
@@ -276,7 +289,7 @@ export function filterSmcPosts(
     if (filters.view === "posted" && !posted.has(post.day)) return false;
     if (filters.view === "unposted" && posted.has(post.day)) return false;
     if (words.length > 0) {
-      const haystack = `${post.day} ${post.theme} ${post.pillar} ${post.postType} ${post.format} ${post.platform} ${post.hook} ${post.caption} ${post.cta} ${post.hashtags}`.toLowerCase();
+      const haystack = searchText(post);
       if (!words.every((word) => haystack.includes(word))) return false;
     }
     return true;
@@ -501,7 +514,7 @@ function asRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
-const POST_FIELD_MAX: Record<PostFieldKey, number> = {
+export const POST_FIELD_MAX: Record<PostFieldKey, number> = {
   hook: 300,
   caption: 4000,
   visual: 2000,
