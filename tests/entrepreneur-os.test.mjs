@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   BRAND_BRIEF_FIELDS,
+  BRAND_INTAKE_QUESTIONS,
   CHECKLISTS,
   MAX_RECENT_PROMPTS,
   MAX_TRACKER_ENTRIES,
@@ -18,6 +19,8 @@ import {
   brandBriefCompleteness,
   brandBriefFacts,
   brandBriefToText,
+  brandIntakeProgress,
+  brandIntakeToText,
   buildCollectionBackup,
   buildPrompt,
   buildTemplateMarkdown,
@@ -34,6 +37,7 @@ import {
   emptyPromptDraft,
   emptyTemplateDraft,
   emptyWorkspace,
+  fillBriefFromIntake,
   fillTemplateDraftFromBrief,
   filledWorkbookTemplates,
   formatMinutesLabel,
@@ -96,6 +100,7 @@ test("30-day plan has 30 unique days and progress helpers work", () => {
 test("every plan day has a guided step and a valid linked action", () => {
   const promptIds = new Set(PROMPT_LIBRARY.map((item) => item.id));
   const templateIds = new Set(TEMPLATE_LIBRARY.map((item) => item.id));
+  const intakeIds = new Set(BRAND_INTAKE_QUESTIONS.map((item) => item.id));
   const checklistIds = new Set(CHECKLISTS.map((list) => list.id));
   const briefKeys = new Set(BRAND_BRIEF_FIELDS.map((field) => field.key));
   const trackerTargets = new Set(["workflow", "baseline", "review", "table"]);
@@ -113,6 +118,8 @@ test("every plan day has a guided step and a valid linked action", () => {
         assert.ok(templateIds.has(action.targetId), `Day ${day.day} has unknown template ${action.targetId}`);
       } else if (action.kind === "checklist") {
         assert.ok(checklistIds.has(action.targetId), `Day ${day.day} has unknown checklist ${action.targetId}`);
+      } else if (action.kind === "intake") {
+        assert.ok(intakeIds.has(action.targetId), `Day ${day.day} has unknown intake question ${action.targetId}`);
       } else if (action.kind === "brief") {
         assert.ok(briefKeys.has(action.targetId), `Day ${day.day} has unknown brief field ${action.targetId}`);
       } else if (action.kind === "tracker") {
@@ -123,10 +130,18 @@ test("every plan day has a guided step and a valid linked action", () => {
     }
   }
 
-  assert.deepEqual([...kinds].sort(), ["brief", "checklist", "prompt", "template", "tracker"]);
+  assert.deepEqual([...kinds].sort(), ["brief", "checklist", "intake", "prompt", "template", "tracker"]);
   assert.equal(PLAN_30_DAYS.find((day) => day.day === 20).actions.length, 2);
   assert.equal(PLAN_30_DAYS.find((day) => day.day === 29).actions.length, 2);
-  assert.equal(nextPlanDay([1, 2]).actions[0].targetId, "businessName");
+  const day3 = nextPlanDay([1, 2]);
+  assert.equal(day3.day, 3);
+  assert.deepEqual(
+    day3.actions.map((action) => [action.kind, action.targetId]),
+    [
+      ["intake", "q1"],
+      ["brief", "businessName"],
+    ]
+  );
 });
 
 test("brand brief completeness, text and prompt injection", () => {
@@ -826,4 +841,59 @@ test("workbook selections and tracker row math use one shared rule", () => {
   assert.deepEqual(planChecklistLines([1, 3])[0], "[x] Day 01 — List your five most repeated weekly tasks");
   assert.equal(planChecklistLines([1, 3])[1].startsWith("[ ] Day 02"), true);
   assert.deepEqual(planToText([1, 3]).split("\n").slice(2), planChecklistLines([1, 3]));
+});
+
+test("brand intake has 20 grouped questions, tracks answers and fills empty brief fields", () => {
+  assert.equal(BRAND_INTAKE_QUESTIONS.length, 20);
+  assert.deepEqual(
+    BRAND_INTAKE_QUESTIONS.map((item) => item.number),
+    Array.from({ length: 20 }, (_, i) => i + 1)
+  );
+  assert.equal(new Set(BRAND_INTAKE_QUESTIONS.map((item) => item.id)).size, 20);
+  assert.ok(BRAND_INTAKE_QUESTIONS.every((item) => item.question.trim().length > 10 && item.group.trim().length > 0));
+  assert.equal(BRAND_INTAKE_QUESTIONS.filter((item) => item.briefKey).length, 4);
+
+  const intake = {
+    q8: "  sourdough   bread  ",
+    q10: "local families",
+    q12: "Fresh bread is hard to get before work.",
+    q19: "Baked before sunrise",
+    q1: "I baked at night.",
+    bogus: "drop me",
+  };
+  assert.deepEqual(brandIntakeProgress(intake), { answered: 5, total: 20 });
+  assert.deepEqual(brandIntakeProgress({}), { answered: 0, total: 20 });
+  assert.equal(brandIntakeProgress({ q1: "   " }).answered, 0);
+
+  const text = brandIntakeToText(intake);
+  assert.match(
+    text,
+    /Q1 — What was life like before you found your solution\? List the pain points\.\nI baked at night\./
+  );
+  assert.match(text, /Q2 — .*\n\[Not answered\]/);
+  assert.doesNotMatch(text, /bogus/);
+
+  const brief = emptyBrandBrief();
+  brief.offer = "My own offer";
+  const filled = fillBriefFromIntake(brief, intake);
+  assert.equal(filled.filled, 3);
+  assert.equal(filled.brief.offer, "My own offer");
+  assert.equal(filled.brief.audience, "local families");
+  assert.equal(filled.brief.problem, "Fresh bread is hard to get before work.");
+  assert.equal(filled.brief.differentiator, "Baked before sunrise");
+  assert.equal(brief.audience, "");
+  assert.equal(fillBriefFromIntake(filled.brief, intake).filled, 0);
+  assert.equal(fillBriefFromIntake(emptyBrandBrief(), {}).filled, 0);
+  assert.equal(fillBriefFromIntake(emptyBrandBrief(), { q10: "x".repeat(500) }).brief.audience.length, 200);
+
+  const parsed = parseWorkspace(
+    JSON.stringify({ intake: { q1: "  Story   one  ", q8: "Bread", q99: "drop", bogus: "drop" } })
+  );
+  assert.deepEqual(parsed.intake, { q1: "Story one", q8: "Bread" });
+
+  const workspace = emptyWorkspace();
+  workspace.intake = { q8: "sourdough bread", q17: "Feature: fresh\nAdvantage: tastes good" };
+  const restored = parseWorkspaceBackup(buildWorkspaceBackup(workspace));
+  assert.equal(restored.ok, true);
+  assert.deepEqual(restored.workspace.intake, workspace.intake);
 });

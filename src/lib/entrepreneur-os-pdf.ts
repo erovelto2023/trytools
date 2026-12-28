@@ -1,6 +1,8 @@
 import {
   BRAND_BRIEF_FIELDS,
+  BRAND_INTAKE_QUESTIONS,
   CHECKLISTS,
+  brandIntakeProgress,
   buildPrompt,
   buildTemplateMarkdown,
   checklistKey,
@@ -46,6 +48,26 @@ export function buildWorkbookPdfBlocks(
       return `${field.label}: ${value || "[Not filled]"}`;
     }),
   });
+
+  const intakeProgress = brandIntakeProgress(workspace.intake);
+  blocks.push({ kind: "heading", text: "Brand intake" });
+  blocks.push({
+    kind: "meta",
+    text: `${intakeProgress.answered} of ${intakeProgress.total} questions answered`,
+  });
+  if (intakeProgress.answered === 0) {
+    blocks.push({
+      kind: "paragraph",
+      text: "No brand intake answers yet. Open the Brand intake tab and answer the 20 questions to include them here.",
+      muted: true,
+    });
+  } else {
+    for (const item of BRAND_INTAKE_QUESTIONS) {
+      const answer = (workspace.intake[item.id] ?? "").trim();
+      if (!answer) continue;
+      blocks.push({ kind: "paragraph", text: `Q${item.number} — ${item.question}\n${answer}` });
+    }
+  }
 
   const chosenPrompts = chosenWorkbookPrompts(workspace);
   blocks.push({ kind: "heading", text: "Chosen prompts" });

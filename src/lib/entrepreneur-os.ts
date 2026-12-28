@@ -82,6 +82,178 @@ export function brandBriefToText(brief: BrandBrief): string {
 }
 
 /* ------------------------------------------------------------------ */
+/* Brand intake (20 questions from the brand intake form)              */
+/* ------------------------------------------------------------------ */
+
+export type BrandIntakeQuestion = {
+  id: string;
+  number: number;
+  group: string;
+  question: string;
+  hint?: string;
+  briefKey?: BrandBriefKey;
+};
+
+export const BRAND_INTAKE_QUESTIONS: readonly BrandIntakeQuestion[] = [
+  {
+    id: "q1",
+    number: 1,
+    group: "Your story",
+    question: "What was life like before you found your solution? List the pain points.",
+  },
+  {
+    id: "q2",
+    number: 2,
+    group: "Your story",
+    question: "What event led you to the idea that changed your life?",
+  },
+  {
+    id: "q3",
+    number: 3,
+    group: "Your story",
+    question: "What is life like today? What changed in your quality of life?",
+  },
+  { id: "q4", number: 4, group: "Motivation and goals", question: "Why did you start your business?" },
+  { id: "q5", number: 5, group: "Motivation and goals", question: "What is the main goal for your brand?" },
+  {
+    id: "q6",
+    number: 6,
+    group: "Motivation and goals",
+    question: "What do you love about your industry or niche?",
+  },
+  {
+    id: "q7",
+    number: 7,
+    group: "Trust and offer",
+    question: "What makes you a trusted and reliable expert in your field?",
+  },
+  {
+    id: "q8",
+    number: 8,
+    group: "Trust and offer",
+    question: "What products or services do you offer?",
+    briefKey: "offer",
+  },
+  {
+    id: "q9",
+    number: 9,
+    group: "Trust and offer",
+    question: "What is your pricing for your products or services?",
+  },
+  {
+    id: "q10",
+    number: 10,
+    group: "Market and audience",
+    question: "Who is your target market? Give a simple answer, like \"accountants\".",
+    briefKey: "audience",
+  },
+  {
+    id: "q11",
+    number: 11,
+    group: "Market and audience",
+    question:
+      "Describe your ideal customer: age, gender, location, income, education, job, interests and technical skill.",
+  },
+  {
+    id: "q12",
+    number: 12,
+    group: "Market and audience",
+    question: "What problems do your customers face?",
+    briefKey: "problem",
+  },
+  {
+    id: "q13",
+    number: 13,
+    group: "Market and audience",
+    question: "How does your business solve those problems?",
+  },
+  {
+    id: "q14",
+    number: 14,
+    group: "Objections and outcomes",
+    question: "What objections or concerns do customers raise most?",
+  },
+  {
+    id: "q15",
+    number: 15,
+    group: "Objections and outcomes",
+    question: "How do you answer those objections in your marketing?",
+  },
+  {
+    id: "q16",
+    number: 16,
+    group: "Objections and outcomes",
+    question: "What results can customers expect from your products or services?",
+  },
+  {
+    id: "q17",
+    number: 17,
+    group: "Objections and outcomes",
+    question: "List your product features as Feature, Advantage, Benefit and Benefit of the Benefit.",
+    hint: "For each feature, say what it does, why it helps and what that means for the customer.",
+  },
+  {
+    id: "q18",
+    number: 18,
+    group: "Competition and partners",
+    question: "Who are your top three competitors?",
+  },
+  {
+    id: "q19",
+    number: 19,
+    group: "Competition and partners",
+    question: "What makes you different from competitors? (your unique selling point)",
+    briefKey: "differentiator",
+  },
+  {
+    id: "q20",
+    number: 20,
+    group: "Competition and partners",
+    question: "Do you offer an affiliate program for promoters and partners? Describe it.",
+  },
+];
+
+export type BrandIntake = Record<string, string>;
+
+export function emptyBrandIntake(): BrandIntake {
+  return {};
+}
+
+export function brandIntakeProgress(intake: BrandIntake): { answered: number; total: number } {
+  const total = BRAND_INTAKE_QUESTIONS.length;
+  const answered = BRAND_INTAKE_QUESTIONS.filter(
+    (item) => (intake[item.id] ?? "").trim().length > 0
+  ).length;
+  return { answered, total };
+}
+
+export function brandIntakeToText(intake: BrandIntake): string {
+  return BRAND_INTAKE_QUESTIONS.map((item) => {
+    const answer = (intake[item.id] ?? "").trim();
+    return `Q${item.number} — ${item.question}\n${answer || "[Not answered]"}`;
+  }).join("\n\n");
+}
+
+/** Fills empty brand brief fields from matched intake answers. Manual brief values win. */
+export function fillBriefFromIntake(
+  brief: BrandBrief,
+  intake: BrandIntake
+): { brief: BrandBrief; filled: number } {
+  const next = { ...brief };
+  let filled = 0;
+  for (const item of BRAND_INTAKE_QUESTIONS) {
+    const key = item.briefKey;
+    if (!key || next[key].trim()) continue;
+    const answer = (intake[item.id] ?? "").replace(/\s+/g, " ").trim();
+    if (!answer) continue;
+    const field = BRAND_BRIEF_FIELDS.find((entry) => entry.key === key);
+    next[key] = answer.slice(0, field?.max ?? 300);
+    filled += 1;
+  }
+  return { brief: next, filled };
+}
+
+/* ------------------------------------------------------------------ */
 /* Prompt library (150 prompts in 10 groups)                           */
 /* ------------------------------------------------------------------ */
 
@@ -627,7 +799,7 @@ export function buildTemplateMarkdown(template: TemplateItem, brief: BrandBrief,
 /* 30-day plan                                                         */
 /* ------------------------------------------------------------------ */
 
-export type StepActionKind = "brief" | "prompt" | "template" | "checklist" | "tracker";
+export type StepActionKind = "brief" | "intake" | "prompt" | "template" | "checklist" | "tracker";
 
 export type StepAction = {
   kind: StepActionKind;
@@ -658,8 +830,11 @@ export const PLAN_30_DAYS: readonly PlanDay[] = [
   {
     day: 3,
     title: "Complete the brand brief",
-    guidance: "Fill all 10 fields so your prompts and templates use your real details.",
-    actions: [{ kind: "brief", targetId: "businessName", label: "Open brand brief" }],
+    guidance: "Answer the 20 Brand intake questions first, then fill all 10 brand brief fields so your prompts and templates use your real details.",
+    actions: [
+      { kind: "intake", targetId: "q1", label: "Open Brand intake questions" },
+      { kind: "brief", targetId: "businessName", label: "Open brand brief" },
+    ],
   },
   {
     day: 4,
@@ -1128,6 +1303,7 @@ export const WORKSPACE_KEY = "trytools-entrepreneur-os-v1";
 
 export type EntrepreneurWorkspace = {
   brief: BrandBrief;
+  intake: BrandIntake;
   promptDrafts: Record<string, PromptDraft>;
   favoritePrompts: string[];
   recentPrompts: string[];
@@ -1144,6 +1320,7 @@ export type EntrepreneurWorkspace = {
 export function emptyWorkspace(): EntrepreneurWorkspace {
   return {
     brief: emptyBrandBrief(),
+    intake: emptyBrandIntake(),
     promptDrafts: {},
     favoritePrompts: [],
     recentPrompts: [],
@@ -1181,6 +1358,16 @@ function sanitizeBrief(value: unknown): BrandBrief {
     brief[field.key] = cleanText(source[field.key], field.max);
   }
   return brief;
+}
+
+function sanitizeIntake(value: unknown): BrandIntake {
+  const source = asRecord(value);
+  const intake: BrandIntake = {};
+  for (const item of BRAND_INTAKE_QUESTIONS) {
+    const answer = cleanText(source[item.id], 2000, true);
+    if (answer) intake[item.id] = answer;
+  }
+  return intake;
 }
 
 function sanitizePromptDraft(value: unknown): PromptDraft {
@@ -1390,6 +1577,7 @@ export function parseWorkspace(raw: string | null): EntrepreneurWorkspace {
     const templateIds = new Set([...VALID_TEMPLATE_IDS, ...customTemplates.map((item) => item.id)]);
     return {
       brief: sanitizeBrief(data.brief),
+      intake: sanitizeIntake(data.intake),
       promptDrafts: sanitizePromptDrafts(data.promptDrafts, data.promptDraft, promptIds),
       favoritePrompts: sanitizePromptIds(data.favoritePrompts, 500, promptIds),
       recentPrompts: sanitizePromptIds(data.recentPrompts, MAX_RECENT_PROMPTS, promptIds),
@@ -1421,6 +1609,7 @@ export type WorkspaceBackupResult =
 
 const KNOWN_WORKSPACE_KEYS = [
   "brief",
+  "intake",
   "promptDraft",
   "promptDrafts",
   "favoritePrompts",

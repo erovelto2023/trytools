@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import {
   BRAND_BRIEF_FIELDS,
+  BRAND_INTAKE_QUESTIONS,
   CHECKLISTS,
   MAX_WORKSPACES,
   PLAN_30_DAYS,
@@ -40,6 +41,8 @@ import {
   addTrackerEntry,
   brandBriefCompleteness,
   brandBriefToText,
+  brandIntakeProgress,
+  brandIntakeToText,
   buildCollectionBackup,
   buildPrompt,
   buildTemplateMarkdown,
@@ -54,6 +57,7 @@ import {
   emptyPromptDraft,
   emptyTemplateDraft,
   emptyWorkspace,
+  fillBriefFromIntake,
   fillTemplateDraftFromBrief,
   filledWorkbookTemplates,
   formatMinutesLabel,
@@ -79,6 +83,7 @@ import {
   trackerTotals,
   type ApprovedAsset,
   type BrandBriefKey,
+  type BrandIntakeQuestion,
   type DraftReview,
   type EntrepreneurWorkspace,
   type PromptDraft,
@@ -94,6 +99,7 @@ import { CopyButton, ErrorNote, Hint, Input, Segmented, Select, Stat, TextArea, 
 const TABS = [
   { id: "overview", label: "Overview" },
   { id: "brief", label: "Brand brief" },
+  { id: "intake", label: "Brand intake" },
   { id: "prompts", label: "AI prompts" },
   { id: "review", label: "Draft review" },
   { id: "templates", label: "Templates" },
@@ -265,6 +271,8 @@ export default function EntrepreneurOS() {
   const [customTemplateBody, setCustomTemplateBody] = useState("");
   const [customTemplateError, setCustomTemplateError] = useState("");
 
+  const [intakeNotice, setIntakeNotice] = useState("");
+
   const [reviewTitle, setReviewTitle] = useState("");
   const [reviewText, setReviewText] = useState("");
   const [reviewSource, setReviewSource] = useState("");
@@ -329,6 +337,7 @@ export default function EntrepreneurOS() {
   }, [guidedFocus]);
 
   const briefStats = brandBriefCompleteness(workspace.brief);
+  const intakeStats = brandIntakeProgress(workspace.intake);
   const planStats = planProgress(workspace.completedDays);
   const totals = trackerTotals(workspace.tracker);
   const nextDay = nextPlanDay(workspace.completedDays);
@@ -412,6 +421,15 @@ export default function EntrepreneurOS() {
   const insights = useMemo(() => trackerInsights(workspace.tracker), [workspace.tracker]);
   const chosenPromptCount = useMemo(() => chosenWorkbookPrompts(workspace).length, [workspace]);
   const filledTemplateCount = useMemo(() => filledWorkbookTemplates(workspace).length, [workspace]);
+  const intakeGroups = useMemo(() => {
+    const groups: { name: string; items: BrandIntakeQuestion[] }[] = [];
+    for (const item of BRAND_INTAKE_QUESTIONS) {
+      const last = groups[groups.length - 1];
+      if (last && last.name === item.group) last.items.push(item);
+      else groups.push({ name: item.group, items: [item] });
+    }
+    return groups;
+  }, []);
 
   const accountSyncing = accountState === "signed-in" && syncState === "saving";
   const accountSynced = accountState === "signed-in" && syncState === "saved";
@@ -440,6 +458,32 @@ export default function EntrepreneurOS() {
 
   function setBriefField(key: BrandBriefKey, value: string) {
     setWorkspace((current) => ({ ...current, brief: { ...current.brief, [key]: value } }));
+  }
+
+  function setIntakeAnswer(id: string, value: string) {
+    setWorkspace((current) => {
+      const intake = { ...current.intake };
+      if (value.length > 0) intake[id] = value;
+      else delete intake[id];
+      return { ...current, intake };
+    });
+    setIntakeNotice("");
+  }
+
+  function applyIntakeToBrief() {
+    const result = fillBriefFromIntake(workspace.brief, workspace.intake);
+    if (result.filled === 0) {
+      setIntakeNotice(
+        intakeStats.answered === 0
+          ? "Answer some questions first. Then use this button to fill your brand brief."
+          : "No empty brand brief fields match your intake answers. Edit them in the Brand brief tab."
+      );
+      return;
+    }
+    setWorkspace((current) => ({ ...current, brief: result.brief }));
+    setIntakeNotice(
+      `Filled ${result.filled} empty brand brief ${result.filled === 1 ? "field" : "fields"}. Open the Brand brief tab to check and edit them.`
+    );
   }
 
   function recordRecentPrompt(promptId: string) {
@@ -603,6 +647,12 @@ export default function EntrepreneurOS() {
 
   function openGuidedAction(action: StepAction) {
     const nonce = Date.now();
+    if (action.kind === "intake") {
+      const targetId = `intake-${action.targetId}`;
+      setTab("intake");
+      setGuidedFocus({ targetId, highlightId: targetId, nonce });
+      return;
+    }
     if (action.kind === "brief") {
       const targetId = `brief-${action.targetId}`;
       setTab("brief");
@@ -1300,8 +1350,8 @@ export default function EntrepreneurOS() {
           >
             <p className="min-w-0 flex-1">
               Clear all saved data? This deletes all business workspaces, including briefs, prompt and template drafts,
-              favorite and recent prompts, custom prompts and templates, approved assets, 30-day ticks, tracker rows
-              and checklists. You cannot undo this.
+              favorite and recent prompts, custom prompts and templates, brand intake answers, approved assets,
+              30-day ticks, tracker rows and checklists. You cannot undo this.
             </p>
             <div className="flex flex-wrap gap-2">
               <button
@@ -1448,13 +1498,14 @@ export default function EntrepreneurOS() {
               <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {[
                   { id: "brief" as TabId, label: "Brand brief", detail: `${briefStats.filled} of ${briefStats.total} fields filled`, icon: FileText },
+                  { id: "intake" as TabId, label: "Brand intake", detail: `${intakeStats.answered} of ${intakeStats.total} questions answered`, icon: Pencil },
                   { id: "prompts" as TabId, label: "AI prompt library", detail: `${allPrompts.length} prompts in ${PROMPT_CATEGORIES.length} groups plus your custom prompts`, icon: Sparkles },
                   { id: "review" as TabId, label: "Draft review and approved assets", detail: `${workspace.assets.length} approved ${workspace.assets.length === 1 ? "asset" : "assets"} saved`, icon: ShieldCheck },
                   { id: "templates" as TabId, label: "Business templates", detail: `${allTemplates.length} fill-in documents`, icon: Wand2 },
                   { id: "plan" as TabId, label: "30-day plan", detail: `${planStats.done} of ${planStats.total} steps done`, icon: CalendarDays },
                   { id: "tracker" as TabId, label: "Workflow time tracker", detail: `${totals.count} ${totals.count === 1 ? "row" : "rows"}, ${formatMinutesLabel(totals.saved)} net saved`, icon: Timer },
                   { id: "checklists" as TabId, label: "Approval and launch checklists", detail: `${checklistDone} of ${checklistTotal} checks ticked`, icon: ClipboardCheck },
-                  { id: "workbook" as TabId, label: "Workbook PDF", detail: "Export your brief, chosen prompts, templates, plan, tracker and approved assets", icon: FileDown },
+                  { id: "workbook" as TabId, label: "Workbook PDF", detail: "Export your brief, intake answers, chosen prompts, templates, plan, tracker and approved assets", icon: FileDown },
                 ].map((entry) => {
                   const Icon = entry.icon;
                   return (
@@ -1475,6 +1526,24 @@ export default function EntrepreneurOS() {
               </div>
             </div>
 
+            <Link
+              href="/tools/social-media-content-machine"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-brand-300 hover:bg-slate-50"
+            >
+              <span>
+                <span className="block text-[13px] font-semibold text-slate-900">
+                  Plan your social media
+                </span>
+                <span className="mt-0.5 block text-[12px] leading-5 text-slate-500">
+                  Open the Social Media Content Machine for 365 editable posts, 155 hooks, visual prompts and a
+                  28-day launch plan.
+                </span>
+              </span>
+              <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand-600">
+                Open the Social Media Content Machine <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+            </Link>
+
             <Hint>
               Saved in this browser, and to your account when you sign in. Draft with AI is optional and uses the AI
               provider key saved on your dashboard. Check every fact and claim before you publish.
@@ -1493,7 +1562,19 @@ export default function EntrepreneurOS() {
                   These details fill your prompts and templates. Leave a field blank to keep its placeholder.
                 </p>
               </div>
-              <CopyButton value={brandBriefToText(workspace.brief)} label="Copy brand brief" />
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    setTab("intake");
+                    setGuidedFocus(null);
+                  }}
+                >
+                  <Pencil className="h-4 w-4" /> Brand intake ({intakeStats.answered}/{intakeStats.total})
+                </button>
+                <CopyButton value={brandBriefToText(workspace.brief)} label="Copy brand brief" />
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -1537,6 +1618,75 @@ export default function EntrepreneurOS() {
             <Hint>
               Use real facts only. A clear brief gives you better drafts and fewer corrections. The copy button adds
               placeholder tokens for empty fields so you can see what is missing.
+            </Hint>
+          </div>
+        </ToolPanel>
+      )}
+
+      {tab === "intake" && (
+        <ToolPanel>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold tracking-tight text-slate-900">Brand intake</h2>
+                <p className="mt-1 text-sm leading-6 text-slate-500">
+                  Answer 20 questions about your business. Use them to fill your brand brief and to keep your story,
+                  customer, offer and competition facts in one place.
+                </p>
+              </div>
+              <CopyButton value={brandIntakeToText(workspace.intake)} label="Copy intake answers" />
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[12px] text-slate-500">
+                <span>{intakeStats.answered} of {intakeStats.total} questions answered</span>
+                <span>{Math.round((intakeStats.answered / intakeStats.total) * 100)}%</span>
+              </div>
+              <ProgressBar value={intakeStats.answered} total={intakeStats.total} />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={applyIntakeToBrief}
+                disabled={intakeStats.answered === 0}
+              >
+                <Sparkles className="h-4 w-4" /> Fill empty brand brief fields
+              </button>
+              <Hint>
+                Fills Product or service (Q8), Ideal customer (Q10), Core customer problem (Q12) and What makes you
+                different (Q19) when the brief field is empty. Your existing brief text stays.
+              </Hint>
+            </div>
+            {intakeNotice && <SuccessNote text={intakeNotice} />}
+
+            <div className="space-y-4">
+              {intakeGroups.map((group) => (
+                <section key={group.name} className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+                  <h3 className="text-sm font-semibold text-slate-900">{group.name}</h3>
+                  <div className="mt-3 space-y-3">
+                    {group.items.map((item) => (
+                      <TextArea
+                        key={item.id}
+                        id={`intake-${item.id}`}
+                        label={`Q${item.number}. ${item.question}`}
+                        hint={item.hint}
+                        placeholder="Write your answer here."
+                        rows={2}
+                        maxLength={2000}
+                        value={workspace.intake[item.id] ?? ""}
+                        onChange={(event) => setIntakeAnswer(item.id, event.target.value)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+
+            <Hint>
+              Write real facts only. Your answers save with this business workspace and appear in the workbook PDF.
+              Use the fill button to move key answers into your brand brief.
             </Hint>
           </div>
         </ToolPanel>
@@ -2720,13 +2870,14 @@ export default function EntrepreneurOS() {
             <div>
               <h2 className="text-lg font-semibold tracking-tight text-slate-900">Export workbook as PDF</h2>
               <p className="mt-1 text-sm leading-6 text-slate-500">
-                Combine the brand brief, chosen prompts, filled templates, 30-day plan, tracker summary and insights,
-                checklist checks and approved assets for this business workspace into one PDF.
+                Combine the brand brief, brand intake answers, chosen prompts, filled templates, 30-day plan, tracker
+                summary and insights, checklist checks and approved assets for this business workspace into one PDF.
               </p>
             </div>
 
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               <Stat label="Business workspace" value={profileLabel(activeProfile)} />
+              <Stat label="Brand intake" value={`${intakeStats.answered} / ${intakeStats.total} answered`} />
               <Stat label="Chosen prompts" value={`${chosenPromptCount} included`} />
               <Stat label="Filled templates" value={`${filledTemplateCount} included`} />
               <Stat label="30-day plan" value={`${planStats.done} / ${planStats.total} done`} />

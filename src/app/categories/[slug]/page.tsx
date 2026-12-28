@@ -168,6 +168,27 @@ export default async function CategoryPage({
         </Link>
       )}
 
+      {category.name === "Marketing" && (
+        <Link
+          href="/tools/social-media-content-machine"
+          className="card mt-6 flex flex-col gap-3 p-5 transition hover:border-brand-300 hover:shadow-lg hover:shadow-brand-900/10 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span className="min-w-0">
+            <span className="block text-[11px] font-semibold tracking-wider text-brand-700 uppercase">
+              New tool
+            </span>
+            <span className="mt-0.5 block text-base font-semibold tracking-tight text-slate-900">
+              Social Media Content Machine
+            </span>
+            <span className="mt-1 block text-[13px] leading-6 text-slate-600">
+              Plan a year of social posts with 365 editable captions, 155 hooks, 50 visual prompts, a 28-day
+              launch plan and a CSV export. Free, and your work saves in this browser.
+            </span>
+          </span>
+          <span className="btn-secondary shrink-0">Open the Social Media Content Machine</span>
+        </Link>
+      )}
+
       {category.name === "Sales" && (
         <section className="card mt-6 p-5" aria-label="How to use the Sales tools together">
           <h2 className="text-base font-semibold tracking-tight text-slate-900">How to use these together</h2>

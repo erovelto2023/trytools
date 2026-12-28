@@ -7,6 +7,7 @@ import {
   Check,
   Gift,
   Layers,
+  Megaphone,
   ShieldCheck,
   Sparkles,
   Zap,
@@ -60,6 +61,13 @@ export default async function HomePage() {
                 >
                   <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
                   New: The Entrepreneur OS for small business
+                </Link>
+                <Link
+                  href="/tools/social-media-content-machine"
+                  className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-[12px] font-medium text-brand-700 transition hover:border-brand-300"
+                >
+                  <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
+                  New: Social Media Content Machine
                 </Link>
                 <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/70 px-3.5 py-1.5 text-[12px] font-medium text-slate-600">
                   <Zap className="h-3.5 w-3.5 text-brand-600" aria-hidden="true" />
