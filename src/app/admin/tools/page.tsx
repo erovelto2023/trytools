@@ -1,6 +1,6 @@
 import Link from "next/link";
 import ToolAccessManager, { type ToolAccessRow } from "@/components/admin/ToolAccessManager";
-import { tools } from "@/lib/tools";
+import { allTools } from "@/lib/tools";
 import {
   accessFor,
   defaultAccessFor,
@@ -18,7 +18,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://trytools.cloud";
 export default async function AdminToolsPage() {
   const [map, exportMap] = await Promise.all([getToolAccessMap(), getToolExportMap()]);
 
-  const rows: ToolAccessRow[] = tools.map((tool) => ({
+  const rows: ToolAccessRow[] = allTools.map((tool) => ({
     slug: tool.slug,
     name: tool.name,
     description: tool.description,

@@ -15,6 +15,7 @@ import {
   UserRound,
 } from "lucide-react";
 import CopyKeyButton from "@/components/licensing/CopyKeyButton";
+import FeatureCheckboxes from "@/components/licensing/FeatureCheckboxes";
 import type {
   AdminLicenseAppView,
   AdminLicenseView,
@@ -34,6 +35,7 @@ type CreateFormState = {
   maxDevices: string;
   expiresAt: string;
   notes: string;
+  features: string[];
 };
 
 type EditFormState = {
@@ -43,18 +45,22 @@ type EditFormState = {
   maxDevices: string;
   expiresAt: string;
   notes: string;
+  versionLimit: string;
+  features: string[];
 };
 
 const STATUS_STYLE: Record<LicenseView["status"], string> = {
   active: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   expired: "bg-amber-50 text-amber-700 ring-amber-200",
   revoked: "bg-rose-50 text-rose-700 ring-rose-200",
+  suspended: "bg-slate-100 text-slate-700 ring-slate-300",
 };
 
 const STATUS_LABEL: Record<LicenseView["status"], string> = {
   active: "Active",
   expired: "Expired",
   revoked: "Revoked",
+  suspended: "Suspended",
 };
 
 const TINY_BUTTON =
@@ -90,6 +96,7 @@ function emptyCreateForm(appId: string): CreateFormState {
     maxDevices: "",
     expiresAt: "",
     notes: "",
+    features: [],
   };
 }
 
@@ -122,6 +129,8 @@ export default function AdminLicenseManager({ initial }: { initial: AdminLicensi
     maxDevices: "",
     expiresAt: "",
     notes: "",
+    versionLimit: "",
+    features: [],
   });
   const [rowBusy, setRowBusy] = useState("");
   const [deleteId, setDeleteId] = useState("");
@@ -243,6 +252,7 @@ export default function AdminLicenseManager({ initial }: { initial: AdminLicensi
         customerEmail: createForm.customerEmail,
         expiresAt: createForm.expiresAt || null,
         notes: createForm.notes,
+        features: createForm.features,
       };
       if (createForm.maxDevices.trim() !== "") body.maxDevices = createForm.maxDevices;
       const response = await fetch("/api/admin/licensing/licenses", {
@@ -277,6 +287,8 @@ export default function AdminLicenseManager({ initial }: { initial: AdminLicensi
       maxDevices: String(license.maxDevices),
       expiresAt: toDateInput(license.expiresAt),
       notes: license.notes,
+      versionLimit: license.versionLimit,
+      features: license.features,
     });
   }
 
@@ -295,6 +307,8 @@ export default function AdminLicenseManager({ initial }: { initial: AdminLicensi
           maxDevices: editForm.maxDevices,
           expiresAt: editForm.expiresAt || null,
           notes: editForm.notes,
+          versionLimit: editForm.versionLimit,
+          features: editForm.features,
         }),
       });
       const data = await readApi(response);
@@ -326,6 +340,32 @@ export default function AdminLicenseManager({ initial }: { initial: AdminLicensi
       setNotice(
         nextStatus === "revoked"
           ? `Revoked ${license.key}. The software can no longer validate this key.`
+          : `Restored ${license.key}.`
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not update the license.");
+    } finally {
+      setRowBusy("");
+    }
+  }
+
+  async function suspendLicense(license: AdminLicenseView) {
+    setNotice("");
+    setError("");
+    const nextStatus = license.status === "suspended" ? "active" : "suspended";
+    setRowBusy(`suspend:${license.id}`);
+    try {
+      const response = await fetch(`/api/admin/licensing/licenses/${license.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const data = await readApi(response);
+      if (!response.ok) throw new Error(String(data.error || "Could not update the license."));
+      mergeLicense(license.id, data.license as Partial<LicenseView>);
+      setNotice(
+        nextStatus === "suspended"
+          ? `Suspended ${license.key}. The app rejects checks with license_suspended until you restore it.`
           : `Restored ${license.key}.`
       );
     } catch (cause) {
@@ -550,7 +590,11 @@ export default function AdminLicenseManager({ initial }: { initial: AdminLicensi
                   className="field mt-1 w-full"
                   value={createForm.appId}
                   onChange={(event) =>
-                    setCreateForm((form) => ({ ...form, appId: event.target.value }))
+                    setCreateForm((form) => ({
+                      ...form,
+                      appId: event.target.value,
+                      features: [],
+                    }))
                   }
                   required
                 >
@@ -655,6 +699,15 @@ export default function AdminLicenseManager({ initial }: { initial: AdminLicensi
                   placeholder="Optional note for this customer or order"
                 />
               </label>
+              <div className="sm:col-span-2 lg:col-span-3">
+                <FeatureCheckboxes
+                  features={selectedCreateApp?.features ?? []}
+                  selected={createForm.features}
+                  onChange={(next) => setCreateForm((form) => ({ ...form, features: next }))}
+                  label="Extra features"
+                  hint="Added on top of the features from the license plan."
+                />
+              </div>
             </div>
             {createError && (
               <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">
@@ -713,6 +766,7 @@ export default function AdminLicenseManager({ initial }: { initial: AdminLicensi
             <option value="all">All statuses</option>
             <option value="active">Active</option>
             <option value="expired">Expired</option>
+            <option value="suspended">Suspended</option>
             <option value="revoked">Revoked</option>
           </select>
           {hasFilters && (
@@ -751,6 +805,7 @@ export default function AdminLicenseManager({ initial }: { initial: AdminLicensi
               const toggleBusy = rowBusy === `toggle:${license.id}`;
               const deleteBusy = rowBusy === `delete:${license.id}`;
               const editBusy = rowBusy === `edit:${license.id}`;
+              const editApp = apps.find((app) => app.id === license.appId);
               return (
                 <article key={license.id} className="rounded-xl border border-slate-200 p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -765,6 +820,16 @@ export default function AdminLicenseManager({ initial }: { initial: AdminLicensi
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
                           {license.plan}
                         </span>
+                        {license.isTrial && (
+                          <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
+                            {license.trialConvertedAt ? "Trial converted" : "Trial"}
+                          </span>
+                        )}
+                        {license.versionLimit && (
+                          <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700">
+                            Max v{license.versionLimit}
+                          </span>
+                        )}
                         {license.orderNumber && (
                           <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">
                             Order {license.orderNumber}
@@ -928,6 +993,22 @@ export default function AdminLicenseManager({ initial }: { initial: AdminLicensi
                           </span>
                         </label>
                         <label className="block text-[12px] font-medium text-slate-700">
+                          Max version (optional)
+                          <input
+                            type="text"
+                            className="field mt-1 w-full"
+                            value={editForm.versionLimit}
+                            maxLength={30}
+                            placeholder="For example 2.1.0"
+                            onChange={(event) =>
+                              setEditForm((form) => ({ ...form, versionLimit: event.target.value }))
+                            }
+                          />
+                          <span className="mt-1 block text-[11px] font-normal text-slate-400">
+                            Empty allows every version.
+                          </span>
+                        </label>
+                        <label className="block text-[12px] font-medium text-slate-700">
                           Notes
                           <input
                             type="text"
@@ -939,6 +1020,14 @@ export default function AdminLicenseManager({ initial }: { initial: AdminLicensi
                             }
                           />
                         </label>
+                      </div>
+                      <div className="mt-3">
+                        <FeatureCheckboxes
+                          features={editApp?.features ?? []}
+                          selected={editForm.features}
+                          onChange={(next) => setEditForm((form) => ({ ...form, features: next }))}
+                          hint="Added on top of the features from the license plan."
+                        />
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2">
                         <button
@@ -988,6 +1077,20 @@ export default function AdminLicenseManager({ initial }: { initial: AdminLicensi
                           <Ban className="h-3.5 w-3.5" /> {toggleBusy ? "Revoking…" : "Revoke"}
                         </>
                       )}
+                    </button>
+                    <button
+                      type="button"
+                      className={TINY_BUTTON}
+                      disabled={rowBusy === `suspend:${license.id}`}
+                      onClick={() => suspendLicense(license)}
+                    >
+                      {license.status === "suspended"
+                        ? rowBusy === `suspend:${license.id}`
+                          ? "Restoring…"
+                          : "Unsuspend"
+                        : rowBusy === `suspend:${license.id}`
+                          ? "Suspending…"
+                          : "Suspend"}
                     </button>
                     {isConfirmingDelete ? (
                       <span className="flex flex-wrap items-center gap-2">

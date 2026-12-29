@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isValidObjectId } from "mongoose";
-import { getCurrentUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { dbConnect } from "@/lib/mongodb";
 import { LicenseApp } from "@/lib/licensing/models";
 import { appViewWithCounts, newAppKey } from "@/lib/licensing/server";
@@ -11,9 +11,9 @@ export const runtime = "nodejs";
 type Params = { params: Promise<{ id: string }> };
 
 export async function POST(_request: Request, { params }: Params) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ error: "Sign in to manage licenses." }, { status: 401 });
+  const admin = await requireAdmin();
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required." }, { status: 403 });
   }
 
   const { id } = await params;
@@ -25,7 +25,7 @@ export async function POST(_request: Request, { params }: Params) {
     await dbConnect();
     const { key, hash, hint } = newAppKey();
     const doc = await LicenseApp.findOneAndUpdate(
-      { _id: id, userId: user.id },
+      { _id: id },
       { $set: { keyHash: hash, keyHint: hint, keyCreatedAt: new Date() } },
       { new: true }
     ).lean();
@@ -35,7 +35,7 @@ export async function POST(_request: Request, { params }: Params) {
     }
 
     return NextResponse.json({
-      app: await appViewWithCounts(user.id, doc),
+      app: await appViewWithCounts(doc),
       appKey: key,
     });
   } catch (error) {

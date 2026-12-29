@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { categories, tools } from "@/lib/tools";
+import { categories, allTools } from "@/lib/tools";
 import { slugify } from "@/lib/markdown";
 
 export type ImportRow = {
@@ -17,7 +17,7 @@ export type ImportRow = {
 type ImportError = { line: number; message: string };
 
 const CATEGORY_BY_LOWER = new Map(categories.map((item) => [item.name.toLowerCase(), item.name]));
-const EXISTING_SLUGS = new Set(tools.map((tool) => tool.slug));
+const EXISTING_SLUGS = new Set(allTools.map((tool) => tool.slug));
 const REQUIRED_COLUMNS = ["name", "description", "about", "category", "icon", "keywords"];
 
 /** Reads a CSV table. Handles quoted fields, commas inside quotes and doubled quotes. */

@@ -1,7 +1,8 @@
 import { createPrivateKey, type KeyObject } from "node:crypto";
 import { dbConnect } from "../mongodb.ts";
 import { LicenseSigningKey } from "./models.ts";
-import { createOfflineKeyPair, offlineGraceDays, signOfflineToken } from "./offline-token.ts";
+import { createOfflineKeyPair, signOfflineToken } from "./offline-token.ts";
+import { getLicenseSettings } from "./settings.ts";
 
 export type OfflineGrant = {
   token: string;
@@ -57,8 +58,12 @@ export async function issueOfflineGrant(input: {
   license: { _id: unknown; keyNormalized: string; plan?: string; expiresAt?: Date | string | null };
   deviceId: string;
   now?: Date;
+  productId?: string;
+  features?: string[];
+  versionLimit?: string;
 }): Promise<OfflineGrant | null> {
   const { publicKey, privateKey } = await getSigningKey();
+  const settings = await getLicenseSettings().catch(() => null);
   const signed = signOfflineToken(
     {
       licenseId: String(input.license._id),
@@ -67,8 +72,11 @@ export async function issueOfflineGrant(input: {
       deviceId: input.deviceId,
       plan: String(input.license.plan ?? "Standard"),
       now: input.now ?? new Date(),
-      graceDays: offlineGraceDays(process.env.LICENSE_OFFLINE_GRACE_DAYS),
+      graceDays: settings?.offlineGraceDays ?? 7,
       licenseExpiresAt: input.license.expiresAt ? new Date(input.license.expiresAt) : null,
+      productId: input.productId,
+      features: input.features,
+      versionLimit: input.versionLimit,
     },
     privateKey
   );

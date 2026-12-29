@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { isValidObjectId } from "mongoose";
-import { getCurrentUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { dbConnect } from "@/lib/mongodb";
 import { License } from "@/lib/licensing/models";
+import { logLicenseEvent } from "@/lib/licensing/events";
+import { dispatchLicenseWebhooks } from "@/lib/licensing/webhooks";
 import { patchLicense, readJsonBody } from "@/lib/licensing/server";
 
 export const dynamic = "force-dynamic";
@@ -10,10 +12,18 @@ export const runtime = "nodejs";
 
 type Params = { params: Promise<{ id: string }> };
 
+function eventTypeFor(body: Record<string, unknown>): string {
+  if (body.convertTrial === true) return "license.trial_converted";
+  if (body.status === "revoked") return "license.revoked";
+  if (body.status === "suspended") return "license.suspended";
+  if (body.status === "active") return "license.restored";
+  return "license.updated";
+}
+
 export async function PATCH(request: Request, { params }: Params) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ error: "Sign in to manage licenses." }, { status: 401 });
+  const admin = await requireAdmin();
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required." }, { status: 403 });
   }
 
   const { id } = await params;
@@ -28,11 +38,33 @@ export async function PATCH(request: Request, { params }: Params) {
     }
 
     await dbConnect();
-    const result = await patchLicense({ _id: id, userId: user.id }, body);
+    const result = await patchLicense({ _id: id }, body);
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: result.status });
     }
-    return NextResponse.json({ license: result.license });
+
+    const license = result.license;
+    const type = eventTypeFor(body);
+    await logLicenseEvent({
+      type,
+      actor: String((admin as { email?: string }).email || admin.id),
+      appId: license.appId,
+      licenseId: license.id,
+      message: `${license.key} · ${type.replace("license.", "")}`,
+    });
+    void dispatchLicenseWebhooks(type, {
+      licenseId: license.id,
+      appId: license.appId,
+      licenseKey: license.key,
+      plan: license.plan,
+      customerName: license.customerName,
+      customerEmail: license.customerEmail,
+      status: license.status,
+      isTrial: license.isTrial,
+      expiresAt: license.expiresAt,
+    });
+
+    return NextResponse.json({ license });
   } catch (error) {
     console.error("[licensing/license PATCH]", error);
     return NextResponse.json({ error: "Could not update the license." }, { status: 500 });
@@ -40,9 +72,9 @@ export async function PATCH(request: Request, { params }: Params) {
 }
 
 export async function DELETE(_request: Request, { params }: Params) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ error: "Sign in to manage licenses." }, { status: 401 });
+  const admin = await requireAdmin();
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required." }, { status: 403 });
   }
 
   const { id } = await params;
@@ -52,13 +84,24 @@ export async function DELETE(_request: Request, { params }: Params) {
 
   try {
     await dbConnect();
-    const deleted = await License.findOneAndDelete({ _id: id, userId: user.id })
-      .select("_id")
+    const deleted = await License.findOneAndDelete({ _id: id })
+      .select("_id appId key")
       .lean();
     if (!deleted) {
       return NextResponse.json({ error: "License not found." }, { status: 404 });
     }
-    return NextResponse.json({ deleted: true });
+    await logLicenseEvent({
+      type: "license.deleted",
+      actor: String((admin as { email?: string }).email || admin.id),
+      appId: deleted.appId,
+      message: `License ${deleted.key} deleted`,
+    });
+    void dispatchLicenseWebhooks("license.deleted", {
+      licenseId: String(deleted._id),
+      appId: deleted.appId,
+      licenseKey: deleted.key,
+    });
+    return NextResponse.json({ deleted: true, appId: deleted.appId });
   } catch (error) {
     console.error("[licensing/license DELETE]", error);
     return NextResponse.json({ error: "Could not delete the license." }, { status: 500 });

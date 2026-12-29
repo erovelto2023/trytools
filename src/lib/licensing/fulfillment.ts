@@ -110,8 +110,8 @@ export async function ensureLicensesForOrder(order: OrderForLicenses): Promise<n
 export async function revokeLicensesForOrder(orderId: string): Promise<number> {
   if (!orderId) return 0;
   const res = await License.updateMany(
-    { orderId, status: "active" },
-    { $set: { status: "revoked", revokedAt: new Date() } }
+    { orderId, status: { $in: ["active", "suspended"] } },
+    { $set: { status: "revoked", revokedAt: new Date(), suspendedAt: null } }
   );
   return res.modifiedCount;
 }
@@ -120,7 +120,7 @@ export async function restoreLicensesForOrder(orderId: string): Promise<number> 
   if (!orderId) return 0;
   const res = await License.updateMany(
     { orderId, status: "revoked" },
-    { $set: { status: "active", revokedAt: null } }
+    { $set: { status: "active", revokedAt: null, suspendedAt: null } }
   );
   return res.modifiedCount;
 }
@@ -131,7 +131,7 @@ type OrderLicenseSummary = {
   appName: string;
   key: string;
   plan: string;
-  status: "active" | "revoked" | "expired";
+  status: "active" | "revoked" | "suspended" | "expired";
   expiresAt: string | null;
   maxDevices: number;
 };
@@ -206,6 +206,7 @@ export async function listBuyerLicenses(
     const canRenew =
       Boolean(product) &&
       view.status !== "revoked" &&
+      view.status !== "suspended" &&
       Boolean(view.expiresAt) &&
       !product!.deletedAt &&
       product!.status === "published" &&

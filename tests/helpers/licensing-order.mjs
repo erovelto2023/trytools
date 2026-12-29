@@ -174,6 +174,9 @@ export async function cleanupPurchaseFixture(db, created) {
   if (appId) {
     await db.collection("licenses").deleteMany({ appId });
     await db.collection("licenseapps").deleteMany({ _id: new ObjectId(appId) });
+    await db.collection("licenseplans").deleteMany({ appId });
+    await db.collection("licenseevents").deleteMany({ appId });
+    await db.collection("licenseapilogs").deleteMany({ appId });
   }
   if (orderObjectIds.length) {
     await db.collection("licenses").deleteMany({ orderId: { $in: orderIdStrings } });
@@ -191,6 +194,9 @@ export async function cleanupPurchaseFixture(db, created) {
     users: await db.collection("users").countDocuments({ email: { $in: [buyerEmail, adminEmail] } }),
     apps: appId ? await db.collection("licenseapps").countDocuments({ _id: new ObjectId(appId) }) : 0,
     licenses: appId ? await db.collection("licenses").countDocuments({ appId }) : 0,
+    plans: appId ? await db.collection("licenseplans").countDocuments({ appId }) : 0,
+    events: appId ? await db.collection("licenseevents").countDocuments({ appId }) : 0,
+    apiLogs: appId ? await db.collection("licenseapilogs").countDocuments({ appId }) : 0,
     products: productId ? await db.collection("marketplaceproducts").countDocuments({ _id: new ObjectId(productId) }) : 0,
     orders: orderNumbers.length ? await db.collection("marketplaceorders").countDocuments({ orderNumber: { $in: orderNumbers } }) : 0,
     accesses: orderIds.length ? await db.collection("marketplaceaccesses").countDocuments({ orderId: { $in: orderIds } }) : 0,

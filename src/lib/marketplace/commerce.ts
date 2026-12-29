@@ -947,7 +947,15 @@ async function extendLicenseForRenewal(order: Lean): Promise<boolean> {
     { new: true }
   ).lean();
   if (!claimed) return false;
-  await License.updateOne({ _id: licenseOid, status: "active" }, { $set: { expiresAt: newExpiresAt } });
+  const updates: Record<string, unknown> = { expiresAt: newExpiresAt };
+  const subscription = (license.subscription ?? null) as Lean | null;
+  if (subscription && subscription.status === "active") {
+    updates["subscription.renewsAt"] = newExpiresAt;
+  }
+  await License.updateOne(
+    { _id: licenseOid, status: { $in: ["active", "suspended"] } },
+    { $set: updates }
+  );
   return true;
 }
 

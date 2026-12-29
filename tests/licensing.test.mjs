@@ -272,6 +272,7 @@ test("app and license input parsers validate and clean fields", () => {
     expiresAt: null,
     maxDevices: null,
     notes: "",
+    versionLimit: "",
   });
 
   const filled = parseLicenseBatch({

@@ -43,6 +43,8 @@ export type Tool = {
   processingNote?: string;
   /** True when the tool needs a signed-in account before it will run. */
   signInRequired?: boolean;
+  /** True when only administrators can open the tool. It stays out of public lists. */
+  adminOnly?: boolean;
   /** Shown as a badge on the tool page. A retired tool is hidden from lists. */
   status?: ToolStatus;
   /** Own page address. When set, the tool opens in a new tab instead of a tool page. */
@@ -174,7 +176,7 @@ export const categories: { name: ToolCategory; slug: string; description: string
   },
 ];
 
-export const tools: Tool[] = [
+const catalogTools: Tool[] = [
   {
     slug: "word-counter",
     name: "Word & Character Counter",
@@ -3183,13 +3185,14 @@ export const tools: Tool[] = [
     slug: "license-manager",
     name: "Software License Manager",
     description:
-      "Create apps, issue license keys and check keys from your own software with one API.",
+      "Admin tool to create apps, issue license keys and manage devices for plugins, Windows software and other programs.",
     about:
-      "Software License Manager lets you license several apps from one place. Add an app for each program you sell or share, then create license keys for it. Set a plan label, customer details, an expiry date and how many devices one key can use. Connected apps call the licensing API to activate a device, check a key and free a device. The server checks every call, so a key you revoke or a key that expires stops working. Each app has its own app key. The full app key is shown once when you create or replace it, and only a short hint is kept for later. Your apps, keys and devices save in your TryTools account. The Connect tab shows the endpoints, the header and a ready JavaScript example.",
+      "Software License Manager is a personal admin tool for TryTools. Use it to license the software you build and sell, such as plugins, Windows programs and other software. Add an app for each program, then create license keys for it. Set a plan label, customer details, an expiry date and how many devices one key can use. Connected software calls the licensing API to activate a device, check a key and free a device. The server checks every call, so a key you revoke or a key that expires stops working. Each app has its own app key. The full app key is shown once when you create or replace it, and only a short hint is kept for later. Keys sold through the TryTools marketplace are created automatically when a buyer pays. Only administrators can open this tool. The Connect tab shows the endpoints, the header and a ready JavaScript example.",
     category: "Developer",
     icon: "KeyRound",
     processingNote: "Checked on the TryTools server",
     signInRequired: true,
+    adminOnly: true,
     keywords: [
       "software licensing",
       "license key generator",
@@ -3263,8 +3266,19 @@ export const tools: Tool[] = [
   })),
 ];
 
+/** True when the tool can show in public lists, search and the sitemap. */
+export function isPublicTool(tool: Tool): boolean {
+  return tool.status !== "retired" && !tool.adminOnly;
+}
+
+/** Tools shown to visitors and members. Retired and admin-only tools are left out. */
+export const tools: Tool[] = catalogTools.filter(isPublicTool);
+
+/** Every tool in the catalog, including retired and admin-only tools. */
+export const allTools: Tool[] = catalogTools;
+
 export function getTool(slug: string): Tool | undefined {
-  return tools.find((tool) => tool.slug === slug);
+  return catalogTools.find((tool) => tool.slug === slug);
 }
 
 /**

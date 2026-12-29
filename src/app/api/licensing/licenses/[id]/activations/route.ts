@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isValidObjectId } from "mongoose";
-import { getCurrentUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { dbConnect } from "@/lib/mongodb";
 import { deviceIdFromQuery, pullDevice } from "@/lib/licensing/server";
 
@@ -10,9 +10,9 @@ export const runtime = "nodejs";
 type Params = { params: Promise<{ id: string }> };
 
 export async function DELETE(request: Request, { params }: Params) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ error: "Sign in to manage licenses." }, { status: 401 });
+  const admin = await requireAdmin();
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required." }, { status: 403 });
   }
 
   const { id } = await params;
@@ -27,7 +27,7 @@ export async function DELETE(request: Request, { params }: Params) {
 
   try {
     await dbConnect();
-    const result = await pullDevice({ _id: id, userId: user.id }, deviceId);
+    const result = await pullDevice({ _id: id }, deviceId);
     if (!result) {
       return NextResponse.json({ error: "License not found." }, { status: 404 });
     }

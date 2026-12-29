@@ -8,11 +8,11 @@ import {
   saveToolExportMap,
 } from "@/lib/tool-access";
 import { DEFAULT_EXPORT_RULE, normalizeExportMap } from "@/lib/tool-exports";
-import { tools } from "@/lib/tools";
+import { allTools } from "@/lib/tools";
 
 export const dynamic = "force-dynamic";
 
-const KNOWN_TOOLS = new Set(tools.map((tool) => tool.slug));
+const KNOWN_TOOLS = new Set(allTools.map((tool) => tool.slug));
 
 /** Replace the whole override map. */
 export async function PUT(request: Request) {

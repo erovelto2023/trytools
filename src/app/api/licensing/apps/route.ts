@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { dbConnect } from "@/lib/mongodb";
-import { LicenseApp } from "@/lib/licensing/models";
+import { LicenseApp, LicensePlan } from "@/lib/licensing/models";
 import { LICENSE_LIMITS, parseAppCreate } from "@/lib/licensing/rules";
+import { logLicenseEvent } from "@/lib/licensing/events";
+import { dispatchLicenseWebhooks } from "@/lib/licensing/webhooks";
 import {
   appView,
   countsForApps,
   newAppKey,
+  newProductId,
   readJsonBody,
 } from "@/lib/licensing/server";
 
@@ -14,20 +17,15 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET() {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ error: "Sign in to manage licenses." }, { status: 401 });
+  const admin = await requireAdmin();
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required." }, { status: 403 });
   }
 
   try {
     await dbConnect();
-    const apps = await LicenseApp.find({ userId: user.id })
-      .sort({ createdAt: -1 })
-      .lean();
-    const counts = await countsForApps(
-      user.id,
-      apps.map((app) => String(app._id))
-    );
+    const apps = await LicenseApp.find().sort({ createdAt: -1 }).lean();
+    const counts = await countsForApps(apps.map((app) => String(app._id)));
 
     return NextResponse.json({
       apps: apps.map((app) =>
@@ -44,9 +42,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ error: "Sign in to manage licenses." }, { status: 401 });
+  const admin = await requireAdmin();
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required." }, { status: 403 });
   }
 
   try {
@@ -61,7 +59,7 @@ export async function POST(request: Request) {
     }
 
     await dbConnect();
-    const existing = await LicenseApp.countDocuments({ userId: user.id });
+    const existing = await LicenseApp.countDocuments();
     if (existing >= LICENSE_LIMITS.maxAppsPerUser) {
       return NextResponse.json(
         { error: `You reached the limit of ${LICENSE_LIMITS.maxAppsPerUser} apps.` },
@@ -71,11 +69,41 @@ export async function POST(request: Request) {
 
     const { key, hash, hint } = newAppKey();
     const doc = await LicenseApp.create({
-      userId: user.id,
+      userId: admin.id,
+      productId: newProductId(),
       ...parsed.value,
       keyHash: hash,
       keyHint: hint,
       keyCreatedAt: new Date(),
+    });
+
+    await LicensePlan.create({
+      appId: String(doc._id),
+      name: "Standard",
+      description: "Default plan",
+      priceCents: 0,
+      currency: "USD",
+      interval: "one_time",
+      features: [],
+      accessDays: 0,
+      maxDevices: doc.defaultMaxDevices || 1,
+      isDefault: true,
+    }).catch((planError) => {
+      console.error("[licensing/apps default plan]", planError);
+    });
+
+    const actor = String((admin as { email?: string }).email || admin.id);
+    await logLicenseEvent({
+      type: "app.created",
+      actor,
+      appId: String(doc._id),
+      message: `App “${doc.name}” created`,
+    });
+    void dispatchLicenseWebhooks("app.created", {
+      appId: String(doc._id),
+      productId: doc.productId ?? "",
+      appName: doc.name,
+      version: doc.version,
     });
 
     return NextResponse.json(

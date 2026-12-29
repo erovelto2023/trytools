@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { User } from "../models.ts";
-import { License, type LicenseAppDoc, type LicenseDoc } from "./models.ts";
+import { License, LicenseApp, type LicenseAppDoc, type LicenseDoc } from "./models.ts";
 import { APP_KEY_PREFIX, generateLicenseKey, normalizeLicenseKey } from "./keys.ts";
 import {
   LICENSE_LIMITS,
@@ -9,6 +9,7 @@ import {
   parseLicensePatch,
   type LicenseActivationData,
   type LicenseSource,
+  type LicenseSubscriptionData,
 } from "./rules.ts";
 import type { LicenseActivationView, LicenseAppView, LicenseView } from "./types.ts";
 
@@ -27,6 +28,22 @@ export function newAppKey(): { key: string; hash: string; hint: string } {
     hash: hashAppKey(key),
     hint: `${key.slice(0, 12)}…${key.slice(-4)}`,
   };
+}
+
+export function newProductId(): string {
+  return `prd_${randomBytes(5).toString("hex")}`;
+}
+
+/** Gives a legacy app record a stable public product id. */
+export async function ensureAppProductId(app: { _id: unknown; productId?: string }): Promise<string> {
+  if (typeof app.productId === "string" && app.productId) return app.productId;
+  const productId = newProductId();
+  await LicenseApp.updateOne(
+    { _id: app._id, $or: [{ productId: { $exists: false } }, { productId: "" }] },
+    { $set: { productId } }
+  ).exec();
+  app.productId = productId;
+  return productId;
 }
 
 function generateLicenseKeys(prefix: string, quantity: number): string[] {
@@ -62,6 +79,7 @@ export function appView(
 ): LicenseAppView {
   return {
     id: String(doc._id),
+    productId: doc.productId ?? "",
     name: doc.name,
     description: doc.description ?? "",
     version: doc.version ?? "1.0.0",
@@ -70,6 +88,13 @@ export function appView(
     keyHint: doc.keyHint ?? "",
     keyCreatedAt: isoRequired(doc.keyCreatedAt ?? doc.createdAt),
     marketplaceProductId: doc.marketplaceProductId ?? "",
+    features: Array.isArray(doc.features)
+      ? doc.features.map((item) => ({
+          key: String(item.key ?? ""),
+          name: String(item.name ?? item.key ?? ""),
+          description: String(item.description ?? ""),
+        }))
+      : [],
     licenseCount: counts.licenseCount,
     activationCount: counts.activationCount,
     createdAt: isoRequired(doc.createdAt),
@@ -79,6 +104,18 @@ export function appView(
 
 export function licenseView(doc: LicenseDocLike, now: Date = new Date()): LicenseView {
   const activations = (doc.activations ?? []).map(activationView);
+  const subscription = doc.subscription && typeof doc.subscription === "object"
+    ? {
+        status:
+          doc.subscription.status === "canceled" || doc.subscription.status === "past_due"
+            ? doc.subscription.status
+            : ("active" as const),
+        interval: doc.subscription.interval === "year" ? ("year" as const) : ("month" as const),
+        priceCents: Number(doc.subscription.priceCents) || 0,
+        currency: String(doc.subscription.currency ?? "USD"),
+        renewsAt: isoOrNull(doc.subscription.renewsAt),
+      }
+    : null;
 
   return {
     id: String(doc._id),
@@ -98,6 +135,11 @@ export function licenseView(doc: LicenseDocLike, now: Date = new Date()): Licens
     orderId: doc.orderId ?? "",
     orderNumber: doc.orderNumber ?? "",
     source: doc.source ?? "manual",
+    isTrial: Boolean(doc.isTrial),
+    trialConvertedAt: isoOrNull(doc.trialConvertedAt),
+    versionLimit: String(doc.versionLimit ?? ""),
+    features: Array.isArray(doc.features) ? doc.features.map(String) : [],
+    subscription,
     createdAt: isoRequired(doc.createdAt),
     updatedAt: isoRequired(doc.updatedAt),
   };
@@ -107,7 +149,8 @@ export function publicLicenseSummary(
   appName: string,
   doc: LicenseDocLike,
   activations: LicenseActivationData[],
-  now: Date
+  now: Date,
+  extra: { features?: string[]; versionLimit?: string; trial?: boolean } = {}
 ): {
   app: string;
   key: string;
@@ -116,7 +159,10 @@ export function publicLicenseSummary(
   expiresAt: string | null;
   activationsUsed: number;
   activationsLimit: number;
-  status: "active" | "revoked" | "expired";
+  status: "active" | "revoked" | "suspended" | "expired";
+  features: string[];
+  versionLimit: string;
+  trial: boolean;
 } {
   return {
     app: appName,
@@ -127,13 +173,13 @@ export function publicLicenseSummary(
     activationsUsed: activations.length,
     activationsLimit: doc.maxDevices ?? 1,
     status: licenseState(doc, now),
+    features: Array.isArray(extra.features) ? extra.features : [],
+    versionLimit: String(extra.versionLimit ?? ""),
+    trial: Boolean(extra.trial),
   };
 }
 
-export async function countsForApps(
-  userId: string,
-  appIds: string[]
-): Promise<Map<string, CountPair>> {
+export async function countsForApps(appIds: string[]): Promise<Map<string, CountPair>> {
   const map = new Map<string, CountPair>();
   if (appIds.length === 0) return map;
 
@@ -142,7 +188,7 @@ export async function countsForApps(
     licenseCount: number;
     activationCount: number;
   }>([
-    { $match: { userId, appId: { $in: appIds } } },
+    { $match: { appId: { $in: appIds } } },
     {
       $group: {
         _id: "$appId",
@@ -161,9 +207,9 @@ export async function countsForApps(
   return map;
 }
 
-export async function appViewWithCounts(userId: string, doc: AppDocLike): Promise<LicenseAppView> {
+export async function appViewWithCounts(doc: AppDocLike): Promise<LicenseAppView> {
   const id = String(doc._id);
-  const counts = await countsForApps(userId, [id]);
+  const counts = await countsForApps([id]);
   return appView(doc, counts.get(id) ?? { licenseCount: 0, activationCount: 0 });
 }
 
@@ -217,6 +263,10 @@ type NewLicenseFields = {
   orderId?: string;
   orderNumber?: string;
   source?: LicenseSource;
+  isTrial?: boolean;
+  versionLimit?: string;
+  features?: string[];
+  subscription?: LicenseSubscriptionData | null;
 };
 
 /** Makes `quantity` unique license keys for an app and stores them. Returns null if keys cannot be made unique. */
@@ -258,7 +308,13 @@ export async function insertLicenseKeys(
       notes: fields.notes,
       activations: [],
       revokedAt: null,
+      suspendedAt: null,
       lastValidatedAt: null,
+      isTrial: Boolean(fields.isTrial),
+      trialConvertedAt: null,
+      versionLimit: fields.versionLimit ?? "",
+      features: Array.isArray(fields.features) ? fields.features : [],
+      subscription: fields.subscription ?? null,
     }));
 
     try {
@@ -298,9 +354,24 @@ export async function patchLicense(
     };
   }
 
-  const updates: Record<string, unknown> = { ...parsed.value };
+  const { convertTrial, ...stored } = parsed.value;
+  const updates: Record<string, unknown> = { ...stored };
+  if (convertTrial) {
+    if (!current.isTrial) {
+      return { ok: false, status: 400, error: "This license is not a trial." };
+    }
+    if (!current.trialConvertedAt) updates.trialConvertedAt = new Date();
+  }
   if (parsed.value.status !== undefined) {
     updates.revokedAt = parsed.value.status === "revoked" ? new Date() : null;
+    updates.suspendedAt = parsed.value.status === "suspended" ? new Date() : null;
+  }
+  if (parsed.value.features !== undefined) {
+    const app = await LicenseApp.findById(current.appId).select("features").lean();
+    const allowed = new Set(
+      Array.isArray(app?.features) ? app!.features.map((item) => String(item.key ?? "")) : []
+    );
+    updates.features = parsed.value.features.filter((key) => allowed.has(key));
   }
   if (parsed.value.customerEmail !== undefined) {
     const email = parsed.value.customerEmail;

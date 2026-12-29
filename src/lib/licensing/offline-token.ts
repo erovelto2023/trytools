@@ -31,6 +31,12 @@ export type OfflineTokenClaims = {
   /** Device id the token was issued for. */
   did: string;
   plan: string;
+  /** Product id, when known. */
+  pid?: string;
+  /** Unlocked feature keys. */
+  feat?: string[];
+  /** Max app version the license can run. */
+  vl?: string;
   iat: number;
   exp: number;
 };
@@ -69,6 +75,9 @@ export function signOfflineToken(
     now: Date;
     graceDays: number;
     licenseExpiresAt: Date | null;
+    productId?: string;
+    features?: string[];
+    versionLimit?: string;
   },
   privateKey: KeyObject
 ): { token: string; expiresAt: string; claims: OfflineTokenClaims } | null {
@@ -87,6 +96,9 @@ export function signOfflineToken(
     lic: offlineLicenseBinding(input.licenseKeyNormalized),
     did: input.deviceId,
     plan: input.plan,
+    ...(input.productId ? { pid: input.productId } : {}),
+    ...(input.features && input.features.length ? { feat: input.features.slice(0, 50) } : {}),
+    ...(input.versionLimit ? { vl: input.versionLimit } : {}),
     iat,
     exp,
   };
@@ -138,6 +150,9 @@ export function verifyOfflineToken(
       lic: String(claims.lic),
       did: String(claims.did),
       plan: String(claims.plan ?? ""),
+      ...(typeof claims.pid === "string" && claims.pid ? { pid: claims.pid } : {}),
+      ...(Array.isArray(claims.feat) ? { feat: claims.feat.map(String) } : {}),
+      ...(typeof claims.vl === "string" && claims.vl ? { vl: claims.vl } : {}),
       iat: Number(claims.iat) || 0,
       exp: claims.exp,
     };

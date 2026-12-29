@@ -16,11 +16,30 @@ export const LICENSE_LIMITS = {
   notes: 500,
   deviceId: 128,
   deviceName: 80,
+  versionLimit: 30,
+  maxFeatures: 50,
+  featureKey: 40,
+  featureName: 60,
+  featureDescription: 160,
 } as const;
 
-export type LicenseStatusStored = "active" | "revoked";
-export type LicenseState = "active" | "revoked" | "expired";
-export type LicenseSource = "manual" | "purchase" | "admin" | "free";
+export type LicenseStatusStored = "active" | "revoked" | "suspended";
+export type LicenseState = "active" | "revoked" | "suspended" | "expired";
+export type LicenseSource = "manual" | "purchase" | "admin" | "free" | "trial";
+
+export type LicenseFeatureDef = {
+  key: string;
+  name: string;
+  description: string;
+};
+
+export type LicenseSubscriptionData = {
+  status: "active" | "canceled" | "past_due";
+  interval: "month" | "year";
+  priceCents: number;
+  currency: string;
+  renewsAt: Date | null;
+};
 
 export type LicenseActivationData = {
   deviceId: string;
@@ -38,7 +57,9 @@ type LicenseCheckable = {
 
 type LicenseFailureCode =
   | "license_revoked"
+  | "license_suspended"
   | "license_expired"
+  | "version_not_allowed"
   | "seat_limit_reached"
   | "device_not_activated"
   | "invalid_request";
@@ -61,7 +82,7 @@ type AppFields = {
   defaultMaxDevices: number;
 };
 
-type AppPatchFields = Partial<AppFields>;
+type AppPatchFields = Partial<AppFields> & { features?: LicenseFeatureDef[] };
 
 type LicenseBatchFields = {
   quantity: number;
@@ -71,6 +92,7 @@ type LicenseBatchFields = {
   expiresAt: Date | null;
   maxDevices: number | null;
   notes: string;
+  versionLimit: string;
 };
 
 export type LicensePatchFields = {
@@ -81,6 +103,10 @@ export type LicensePatchFields = {
   maxDevices?: number;
   notes?: string;
   status?: LicenseStatusStored;
+  versionLimit?: string;
+  features?: string[];
+  subscription?: LicenseSubscriptionData | null;
+  convertTrial?: boolean;
 };
 
 function hasOwn(body: Record<string, unknown>, key: string): boolean {
@@ -109,8 +135,12 @@ function cleanAppDescription(value: unknown): string {
   return cleanText(value, LICENSE_LIMITS.appDescription);
 }
 
-function cleanVersion(value: unknown): string {
+export function cleanVersion(value: unknown): string {
   return cleanLine(value, LICENSE_LIMITS.version);
+}
+
+function isVersionString(value: string): boolean {
+  return /^\d+(\.\d+){0,3}$/.test(value);
 }
 
 function cleanPlan(value: unknown): string {
@@ -203,6 +233,7 @@ export function licenseState(
   now: Date = new Date()
 ): LicenseState {
   if (license.status === "revoked") return "revoked";
+  if (license.status === "suspended") return "suspended";
   if (license.expiresAt && new Date(license.expiresAt).getTime() <= now.getTime()) {
     return "expired";
   }
@@ -217,6 +248,9 @@ export function licenseFailure(
   if (state === "revoked") {
     return { ok: false, code: "license_revoked", message: "This license key was revoked." };
   }
+  if (state === "suspended") {
+    return { ok: false, code: "license_suspended", message: "This license key is suspended." };
+  }
   if (state === "expired") {
     return {
       ok: false,
@@ -225,6 +259,35 @@ export function licenseFailure(
     };
   }
   return null;
+}
+
+/** Compares two dot-separated version strings. Missing parts count as zero. */
+export function compareVersions(a: string, b: string): number {
+  const parts = (value: string) =>
+    String(value ?? "")
+      .replace(/^v/i, "")
+      .split(/[^0-9]+/)
+      .filter(Boolean)
+      .map((part) => Number.parseInt(part, 10) || 0);
+  const left = parts(a);
+  const right = parts(b);
+  const length = Math.max(left.length, right.length);
+  for (let index = 0; index < length; index += 1) {
+    const diff = (left[index] ?? 0) - (right[index] ?? 0);
+    if (diff !== 0) return diff > 0 ? 1 : -1;
+  }
+  return 0;
+}
+
+/** True when the client version is not newer than the license version limit. */
+export function versionAllowed(
+  versionLimit: string | null | undefined,
+  clientVersion: string | null | undefined
+): boolean {
+  const limit = String(versionLimit ?? "").trim();
+  const version = String(clientVersion ?? "").trim();
+  if (!limit || !version) return true;
+  return compareVersions(version, limit) <= 0;
 }
 
 type ActivationOutcome =
@@ -335,6 +398,68 @@ export function deactivateDevice(
   return { activations, removed: activations.length !== current.length };
 }
 
+type TransferOutcome =
+  | {
+      ok: true;
+      activations: LicenseActivationData[];
+      activation: LicenseActivationData;
+      reused: boolean;
+      removedDeviceId: string;
+    }
+  | LicenseActionFailure;
+
+/** Moves one active seat from fromDeviceId to toDeviceId without using a new seat. */
+export function transferDevice(
+  license: LicenseCheckable,
+  input: { fromDeviceId: string; toDeviceId: string; deviceName?: string },
+  now: Date = new Date()
+): TransferOutcome {
+  const blocked = licenseFailure(license, now);
+  if (blocked) return blocked;
+
+  const fromDeviceId = cleanDeviceId(input.fromDeviceId);
+  const toDeviceId = cleanDeviceId(input.toDeviceId);
+  if (!fromDeviceId || !toDeviceId) {
+    return { ok: false, code: "invalid_request", message: "Send both the old deviceId and the new deviceId." };
+  }
+  if (fromDeviceId === toDeviceId) {
+    return { ok: false, code: "invalid_request", message: "The old device and the new device must be different." };
+  }
+
+  const current = Array.isArray(license.activations) ? license.activations : [];
+  const fromIndex = current.findIndex((item) => item.deviceId === fromDeviceId);
+  if (fromIndex < 0) {
+    return {
+      ok: false,
+      code: "device_not_activated",
+      message: "This device is not active for this license.",
+    };
+  }
+
+  const deviceName = cleanDeviceName(input.deviceName);
+  const existingTo = current.find((item) => item.deviceId === toDeviceId);
+  if (existingTo) {
+    const activation: LicenseActivationData = {
+      ...existingTo,
+      deviceName: deviceName || existingTo.deviceName,
+      lastSeenAt: now,
+    };
+    const activations = current
+      .filter((item) => item.deviceId !== fromDeviceId)
+      .map((item) => (item.deviceId === toDeviceId ? activation : item));
+    return { ok: true, activations, activation, reused: true, removedDeviceId: fromDeviceId };
+  }
+
+  const activation: LicenseActivationData = {
+    deviceId: toDeviceId,
+    deviceName,
+    activatedAt: now,
+    lastSeenAt: now,
+  };
+  const activations = current.map((item, index) => (index === fromIndex ? activation : item));
+  return { ok: true, activations, activation, reused: false, removedDeviceId: fromDeviceId };
+}
+
 export function parseAppCreate(body: Record<string, unknown>): ParseResult<AppFields> {
   const name = cleanAppName(body.name);
   if (!name) return { ok: false, message: "Enter an app name." };
@@ -405,6 +530,11 @@ export function parseAppPatch(body: Record<string, unknown>): ParseResult<AppPat
     }
     patch.keyPrefix = prefix;
   }
+  if (hasOwn(body, "features")) {
+    const features = parseAppFeatureCatalog(body.features);
+    if (!features.ok) return { ok: false, message: features.message };
+    patch.features = features.value;
+  }
 
   if (Object.keys(patch).length === 0) {
     return { ok: false, message: "Send at least one field to update." };
@@ -451,6 +581,14 @@ export function parseLicenseBatch(body: Record<string, unknown>): ParseResult<Li
   const expiry = parseExpiryDate(body.expiresAt);
   if (!expiry.ok) return { ok: false, message: expiry.message };
 
+  const versionLimit = cleanVersion(body.versionLimit);
+  if (versionLimit && !isVersionString(versionLimit)) {
+    return {
+      ok: false,
+      message: "Enter the max version as numbers and dots, such as 2.1.0, or leave it empty.",
+    };
+  }
+
   return {
     ok: true,
     value: {
@@ -461,6 +599,7 @@ export function parseLicenseBatch(body: Record<string, unknown>): ParseResult<Li
       expiresAt: expiry.date,
       maxDevices,
       notes: cleanNotes(body.notes),
+      versionLimit,
     },
   };
 }
@@ -494,15 +633,136 @@ export function parseLicensePatch(body: Record<string, unknown>): ParseResult<Li
   }
   if (hasOwn(body, "notes")) patch.notes = cleanNotes(body.notes);
   if (hasOwn(body, "status")) {
-    if (body.status === "active" || body.status === "revoked") {
+    if (body.status === "active" || body.status === "revoked" || body.status === "suspended") {
       patch.status = body.status;
     } else {
-      return { ok: false, message: "Status must be active or revoked." };
+      return { ok: false, message: "Status must be active, revoked or suspended." };
     }
+  }
+  if (hasOwn(body, "versionLimit")) {
+    const versionLimit = cleanVersion(body.versionLimit);
+    if (versionLimit && !isVersionString(versionLimit)) {
+      return {
+        ok: false,
+        message: "Enter the max version as numbers and dots, such as 2.1.0, or leave it empty.",
+      };
+    }
+    patch.versionLimit = versionLimit;
+  }
+  if (hasOwn(body, "features")) {
+    const features = parseFeaturesList(body.features);
+    if (!features.ok) return { ok: false, message: features.message };
+    patch.features = features.value;
+  }
+  if (hasOwn(body, "subscription")) {
+    const subscription = parseSubscription(body.subscription);
+    if (!subscription.ok) return { ok: false, message: subscription.message };
+    patch.subscription = subscription.value;
+  }
+  if (hasOwn(body, "convertTrial")) {
+    if (body.convertTrial !== true) {
+      return { ok: false, message: "Send convertTrial as true to convert a trial." };
+    }
+    patch.convertTrial = true;
   }
 
   if (Object.keys(patch).length === 0) {
     return { ok: false, message: "Send at least one field to update." };
   }
   return { ok: true, value: patch };
+}
+
+/** Cleans a list of feature keys sent as an array or a comma-separated string. */
+export function parseFeaturesList(value: unknown): ParseResult<string[]> {
+  let items: unknown[];
+  if (Array.isArray(value)) items = value;
+  else if (typeof value === "string") items = value.split(",");
+  else return { ok: false, message: "Send features as a list of feature keys." };
+
+  const out: string[] = [];
+  for (const item of items) {
+    const key = String(item ?? "").trim().toLowerCase();
+    if (!key) continue;
+    if (!/^[a-z0-9][a-z0-9_.-]{0,39}$/.test(key)) {
+      return {
+        ok: false,
+        message: "Feature keys must be lowercase letters, numbers, dots, dashes or underscores.",
+      };
+    }
+    if (!out.includes(key)) out.push(key);
+  }
+  if (out.length > LICENSE_LIMITS.maxFeatures) {
+    return { ok: false, message: `A license can have up to ${LICENSE_LIMITS.maxFeatures} features.` };
+  }
+  return { ok: true, value: out };
+}
+
+/** Validates the feature catalog for one app. */
+export function parseAppFeatureCatalog(value: unknown): ParseResult<LicenseFeatureDef[]> {
+  if (!Array.isArray(value)) {
+    return { ok: false, message: "Send features as an array." };
+  }
+  if (value.length > LICENSE_LIMITS.maxFeatures) {
+    return { ok: false, message: `An app can have up to ${LICENSE_LIMITS.maxFeatures} features.` };
+  }
+
+  const features: LicenseFeatureDef[] = [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      return { ok: false, message: "Each feature needs a key and a name." };
+    }
+    const body = item as Record<string, unknown>;
+    const key = cleanLine(body.key, LICENSE_LIMITS.featureKey).toLowerCase();
+    if (!key || !/^[a-z0-9][a-z0-9_.-]{0,39}$/.test(key)) {
+      return {
+        ok: false,
+        message: "Feature keys must be lowercase letters, numbers, dots, dashes or underscores.",
+      };
+    }
+    if (seen.has(key)) {
+      return { ok: false, message: `The feature key “${key}” is used more than once.` };
+    }
+    seen.add(key);
+    const name = cleanLine(body.name, LICENSE_LIMITS.featureName) || key;
+    features.push({
+      key,
+      name,
+      description: cleanText(body.description, LICENSE_LIMITS.featureDescription),
+    });
+  }
+  return { ok: true, value: features };
+}
+
+export function parseSubscription(
+  value: unknown
+): { ok: true; value: LicenseSubscriptionData | null } | { ok: false; message: string } {
+  if (value === null) return { ok: true, value: null };
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return { ok: false, message: "Send the subscription as an object, or null to clear it." };
+  }
+  const body = value as Record<string, unknown>;
+  const status = body.status === undefined ? "active" : body.status;
+  if (status !== "active" && status !== "canceled" && status !== "past_due") {
+    return { ok: false, message: "Subscription status must be active, canceled or past_due." };
+  }
+  const interval = body.interval === undefined ? "month" : body.interval;
+  if (interval !== "month" && interval !== "year") {
+    return { ok: false, message: "Subscription interval must be month or year." };
+  }
+  const priceCents = parseBoundedInt(body.priceCents ?? 0, 0, 100_000_000);
+  if (priceCents === null) {
+    return { ok: false, message: "Enter the subscription price in cents as a whole number." };
+  }
+  const rawCurrency = cleanLine(body.currency ?? "USD", 3).toUpperCase();
+  if (rawCurrency && !/^[A-Z]{3}$/.test(rawCurrency)) {
+    return { ok: false, message: "Use a three-letter currency code, such as USD." };
+  }
+  const currency = /^[A-Z]{3}$/.test(rawCurrency) ? rawCurrency : "USD";
+  const renews = parseExpiryDate(body.renewsAt);
+  if (!renews.ok) return { ok: false, message: renews.message };
+  return {
+    ok: true,
+    value: { status, interval, priceCents, currency, renewsAt: renews.date },
+  };
 }

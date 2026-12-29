@@ -86,7 +86,7 @@ async function licenseCall(serverUrl, action, appKey, body) {
     return { ok: false, networkError: true, error: "Enter a valid server URL starting with http:// or https://." };
   }
   try {
-    const response = await fetch(`${base}/api/licensing/v1/${action}`, {
+    const response = await fetch(`${base}/api/v1/licensing/${action}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

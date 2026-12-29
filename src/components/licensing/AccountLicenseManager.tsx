@@ -11,12 +11,14 @@ const STATUS_STYLE: Record<BuyerLicenseView["status"], string> = {
   active: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   expired: "bg-amber-50 text-amber-700 ring-amber-200",
   revoked: "bg-rose-50 text-rose-700 ring-rose-200",
+  suspended: "bg-slate-100 text-slate-700 ring-slate-300",
 };
 
 const STATUS_LABEL: Record<BuyerLicenseView["status"], string> = {
   active: "Active",
   expired: "Expired",
   revoked: "Revoked",
+  suspended: "Suspended",
 };
 
 function formatDate(value: string | null): string {
@@ -211,7 +213,7 @@ export default function AccountLicenseManager({
             </div>
           </dl>
 
-          {license.renewal && license.status !== "revoked" && (
+          {license.renewal && license.status !== "revoked" && license.status !== "suspended" && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3">
               <p className="text-[12.5px] leading-5 text-slate-600">
                 Extend this license by{" "}

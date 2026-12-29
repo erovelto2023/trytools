@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import {
   Check,
+  Download,
   KeyRound,
   Loader2,
   Pencil,
@@ -19,6 +20,7 @@ import {
   Trash2,
 } from "lucide-react";
 import CopyKeyButton from "@/components/licensing/CopyKeyButton";
+import FeatureCheckboxes from "@/components/licensing/FeatureCheckboxes";
 import { cleanKeyPrefix, isValidKeyPrefix } from "@/lib/licensing/keys";
 import {
   LICENSE_LIMITS,
@@ -27,12 +29,12 @@ import {
   parseBoundedInt,
 } from "@/lib/licensing/rules";
 import type { LicenseAppView, LicenseView } from "@/lib/licensing/types";
-import { ErrorNote, Input, Segmented, Select, Stat, TextArea, ToolPanel } from "./ui";
+import { ErrorNote, Input, Segmented, Stat, TextArea, ToolPanel } from "./ui";
 
 type AuthState = "loading" | "guest" | "ready" | "error";
 type MainTab = "licenses" | "connect";
 type AppPanel = "edit" | "rotate" | "delete" | "new-app" | null;
-type LicenseFilter = "all" | "active" | "expired" | "revoked";
+type LicenseFilter = "all" | "active" | "expired" | "revoked" | "suspended";
 type LicenseNotice = { text: string; keys: string[] } | null;
 
 const SMALL_PRIMARY = "btn-primary !px-3.5 !py-2 text-[12.5px]";
@@ -48,13 +50,23 @@ const STATUS_STYLE: Record<LicenseView["status"], string> = {
   active: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   expired: "bg-amber-50 text-amber-700 ring-amber-200",
   revoked: "bg-rose-50 text-rose-700 ring-rose-200",
+  suspended: "bg-slate-100 text-slate-700 ring-slate-300",
 };
 
 const STATUS_LABEL: Record<LicenseView["status"], string> = {
   active: "Active",
   expired: "Expired",
   revoked: "Revoked",
+  suspended: "Suspended",
 };
+
+const FILTER_OPTIONS: { value: LicenseFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "active", label: "Active" },
+  { value: "expired", label: "Expired" },
+  { value: "suspended", label: "Suspended" },
+  { value: "revoked", label: "Revoked" },
+];
 
 const ENDPOINTS = [
   {
@@ -73,9 +85,14 @@ const ENDPOINTS = [
     text: "Removes the device from the license. The app can then use that device place on another machine.",
   },
   {
+    path: "/transfer",
+    title: "Move a device seat",
+    text: "Moves an active seat from fromDeviceId to deviceId without using a new seat. Send licenseKey, deviceId (the new device) and fromDeviceId (the old device).",
+  },
+  {
     path: "/status",
     title: "Show license status",
-    text: "Returns the plan, expiry, status and active devices so your app can show a license screen.",
+    text: "Returns the plan, expiry, status, features, version limit and active devices so your app can show a license screen.",
   },
 ];
 
@@ -84,9 +101,11 @@ const ERROR_CODES = [
   { code: "invalid_request", status: 400, text: "A field is missing or has the wrong shape." },
   { code: "license_not_found", status: 404, text: "No license key with that value belongs to this app." },
   { code: "license_revoked", status: 403, text: "The license key was revoked." },
+  { code: "license_suspended", status: 403, text: "The license key is suspended." },
   { code: "license_expired", status: 403, text: "The expiry date has passed." },
-  { code: "seat_limit_reached", status: 409, text: "Every device place is in use. Remove a device first." },
-  { code: "device_not_activated", status: 403, text: "validate or deactivate ran for a device that is not active on this license." },
+  { code: "version_not_allowed", status: 403, text: "The client version is higher than the license version limit." },
+  { code: "seat_limit_reached", status: 409, text: "Every device place is in use. Remove or transfer a device first." },
+  { code: "device_not_activated", status: 403, text: "validate, transfer or deactivate ran for a device that is not active on this license." },
   { code: "rate_limited", status: 429, text: "Too many calls came from one address in a minute." },
 ];
 
@@ -425,6 +444,7 @@ function NewLicensesForm({
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [notes, setNotes] = useState("");
+  const [features, setFeatures] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -469,6 +489,7 @@ function NewLicensesForm({
           customerName,
           customerEmail: email,
           notes,
+          features,
         }),
       });
       if (!response.ok) {
@@ -561,6 +582,15 @@ function NewLicensesForm({
               placeholder="Order number, reseller or anything you want to remember."
             />
           </div>
+          <div className="sm:col-span-2">
+            <FeatureCheckboxes
+              features={app.features}
+              selected={features}
+              onChange={setFeatures}
+              label="Extra features (optional)"
+              hint="Added on top of the features from the license plan."
+            />
+          </div>
         </div>
 
         {error && <ErrorNote message={error} />}
@@ -585,10 +615,12 @@ function NewLicensesForm({
 
 function LicenseDetails({
   license,
+  catalog,
   onUpdated,
   onDeleted,
 }: {
   license: LicenseView;
+  catalog: LicenseAppView["features"];
   onUpdated: (license: LicenseView) => void;
   onDeleted: (id: string) => void;
 }) {
@@ -598,6 +630,7 @@ function LicenseDetails({
   const [expiresAt, setExpiresAt] = useState(toDateInput(license.expiresAt));
   const [maxDevices, setMaxDevices] = useState(String(license.maxDevices));
   const [notes, setNotes] = useState(license.notes);
+  const [features, setFeatures] = useState<string[]>(license.features);
   const [saveBusy, setSaveBusy] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [saveNotice, setSaveNotice] = useState("");
@@ -615,6 +648,7 @@ function LicenseDetails({
     setExpiresAt(toDateInput(license.expiresAt));
     setMaxDevices(String(license.maxDevices));
     setNotes(license.notes);
+    setFeatures(license.features);
   }, [
     license.id,
     license.plan,
@@ -623,6 +657,7 @@ function LicenseDetails({
     license.expiresAt,
     license.maxDevices,
     license.notes,
+    license.features,
   ]);
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
@@ -653,6 +688,7 @@ function LicenseDetails({
           expiresAt: expiresAt || null,
           maxDevices: limit,
           notes,
+          features,
         }),
       });
       if (!response.ok) {
@@ -819,6 +855,14 @@ function LicenseDetails({
               maxLength={LICENSE_LIMITS.notes}
             />
           </div>
+          <div className="sm:col-span-2">
+            <FeatureCheckboxes
+              features={catalog}
+              selected={features}
+              onChange={setFeatures}
+              hint="Added on top of the features from the license plan. Save changes to apply."
+            />
+          </div>
         </div>
 
         {saveError && (
@@ -892,12 +936,14 @@ function LicenseDetails({
 
 function LicenseCard({
   license,
+  catalog,
   open,
   onToggle,
   onUpdated,
   onDeleted,
 }: {
   license: LicenseView;
+  catalog: LicenseAppView["features"];
   open: boolean;
   onToggle: () => void;
   onUpdated: (license: LicenseView) => void;
@@ -905,7 +951,7 @@ function LicenseCard({
 }) {
   const [statusBusy, setStatusBusy] = useState(false);
   const [error, setError] = useState("");
-  const isRevoked = license.status === "revoked";
+  const isRevoked = license.status === "revoked" || license.status === "suspended";
   const customer = customerText(license);
 
   async function toggleStatus() {
@@ -946,6 +992,11 @@ function LicenseCard({
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-medium text-slate-600">
               {license.plan}
             </span>
+            {license.isTrial && (
+              <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10.5px] font-semibold text-violet-700">
+                {license.trialConvertedAt ? "Trial converted" : "Trial"}
+              </span>
+            )}
             {customer && (
               <span className="break-all text-[11.5px] text-slate-500">{customer}</span>
             )}
@@ -1004,7 +1055,12 @@ function LicenseCard({
 
       {open && (
         <div className="mt-3 border-t border-slate-100 pt-3">
-          <LicenseDetails license={license} onUpdated={onUpdated} onDeleted={onDeleted} />
+          <LicenseDetails
+            license={license}
+            catalog={catalog}
+            onUpdated={onUpdated}
+            onDeleted={onDeleted}
+          />
         </div>
       )}
     </li>
@@ -1018,7 +1074,7 @@ function ConnectPanel({ app, appKey }: { app: LicenseAppView; appKey: string }) 
     setOrigin(window.location.origin);
   }, []);
 
-  const baseUrl = `${origin}/api/licensing/v1`;
+  const baseUrl = `${origin}/api/v1/licensing`;
   const keyValue = appKey || "YOUR_APP_KEY";
   const headerLine = `X-App-Key: ${keyValue}`;
 
@@ -1042,11 +1098,14 @@ function ConnectPanel({ app, appKey }: { app: LicenseAppView; appKey: string }) 
         '  licenseKey: "YOUR-LICENSE-KEY",',
         '  deviceId: "a-stable-id-for-this-device",',
         '  deviceName: "Work laptop",',
+        '  version: "1.4.0",',
         "});",
         "if (!result.valid) console.error(result.code, result.error);",
+        "// result.license.features (plan + license features), result.license.versionLimit,",
+        "// result.license.trial and result.nextCheckAt are ready to use.",
         "",
-        "// Check again later, for example every few hours.",
-        '// const check = await licenseCall("validate", { licenseKey, deviceId });',
+        "// Check again when nextCheckAt passes, or at launch.",
+        '// const check = await licenseCall("validate", { licenseKey, deviceId, version });',
         "// activate and validate also return offline: { token, expiresAt, publicKey }.",
         "// Save it and verify the token's EdDSA signature with publicKey when the",
         "// server cannot be reached (Ed25519, 32-byte raw key in base64).",
@@ -1054,8 +1113,11 @@ function ConnectPanel({ app, appKey }: { app: LicenseAppView; appKey: string }) 
         "// Free the device when the user signs out or removes the device.",
         '// await licenseCall("deactivate", { licenseKey, deviceId });',
         "",
-        "// Show the license status, plan and active devices inside your app.",
-        '// const info = await licenseCall("status", { licenseKey });',
+        "// Move a seat to a new computer without using a new seat.",
+        '// await licenseCall("transfer", { licenseKey, fromDeviceId: oldId, deviceId: newId, deviceName: "New laptop" });',
+        "",
+        "// Show the license status, plan, features and active devices inside your app.",
+        '// const info = await licenseCall("status", { licenseKey, version });',
       ].join("\n"),
     [baseUrl, keyValue]
   );
@@ -1114,8 +1176,8 @@ function ConnectPanel({ app, appKey }: { app: LicenseAppView; appKey: string }) 
                 <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200 ring-inset">
                   POST
                 </span>
-                <code className="font-mono text-[12px] font-semibold text-slate-800">
-                  {endpoint.path}
+                <code className="font-mono text-[12px] font-semibold break-all text-slate-800">
+                  {baseUrl}{endpoint.path}
                 </code>
               </p>
               <p className="mt-1.5 text-[11.5px] leading-5 text-slate-500">
@@ -1157,8 +1219,10 @@ function ConnectPanel({ app, appKey }: { app: LicenseAppView; appKey: string }) 
           when the call works. Status returns the license and a list of active devices in a{" "}
           <code className="font-mono text-[12px]">devices</code> array. Deactivate returns{" "}
           <code className="font-mono text-[12px]">ok: true</code> and{" "}
-          <code className="font-mono text-[12px]">deactivated: true</code>. Activate and validate
-          also return an <code className="font-mono text-[12px]">offline</code> object with a signed
+          <code className="font-mono text-[12px]">deactivated: true</code>. Every success response
+          includes <code className="font-mono text-[12px]">productId</code> and{" "}
+          <code className="font-mono text-[12px]">nextCheckAt</code> (activate, validate, transfer).
+          Activate and validate also return an <code className="font-mono text-[12px]">offline</code> object with a signed
           token, its expiry and the public key. Save it so the app can keep working for a short
           grace period when the server cannot be reached. A failed call returns a
           JSON body with <code className="font-mono text-[12px]">valid: false</code>, a{" "}
@@ -1226,14 +1290,14 @@ export default function LicenseManager() {
     setLoadError("");
     try {
       const response = await fetch("/api/licensing/apps", { cache: "no-store" });
-      if (response.status === 401) {
+      if (response.status === 401 || response.status === 403) {
         setApps([]);
         setSelectedAppId("");
         setAuthState("guest");
         return;
       }
       if (!response.ok) {
-        setLoadError(await apiError(response, "Could not load your apps."));
+        setLoadError(await apiError(response, "Could not load apps."));
         setAuthState("error");
         return;
       }
@@ -1244,7 +1308,7 @@ export default function LicenseManager() {
       );
       setAuthState("ready");
     } catch {
-      setLoadError("Could not load your apps. Check your connection and try again.");
+      setLoadError("Could not load apps. Check your connection and try again.");
       setAuthState("error");
     }
   }, []);
@@ -1266,7 +1330,7 @@ export default function LicenseManager() {
         cache: "no-store",
       });
       if (requestId !== licenseRequestRef.current) return;
-      if (response.status === 401) {
+      if (response.status === 401 || response.status === 403) {
         setApps([]);
         setSelectedAppId("");
         setAuthState("guest");
@@ -1341,6 +1405,20 @@ export default function LicenseManager() {
     revealedKey && selectedApp && revealedKey.appId === selectedApp.id ? revealedKey : null;
   const totalLicenses = apps.reduce((sum, app) => sum + app.licenseCount, 0);
   const totalDevices = apps.reduce((sum, app) => sum + app.activationCount, 0);
+
+  const statusCounts = useMemo(() => {
+    const counts: Record<LicenseFilter, number> = {
+      all: licenses.length,
+      active: 0,
+      expired: 0,
+      suspended: 0,
+      revoked: 0,
+    };
+    for (const license of licenses) {
+      if (license.status in counts) counts[license.status] += 1;
+    }
+    return counts;
+  }, [licenses]);
 
   const visibleLicenses = useMemo(() => {
     const query = licenseSearch.trim().toLowerCase();
@@ -1446,7 +1524,7 @@ export default function LicenseManager() {
       <ToolPanel>
         <div className="flex items-center gap-2 text-sm text-slate-500">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          Loading your licensing dashboard…
+          Loading the licensing dashboard…
         </div>
       </ToolPanel>
     );
@@ -1460,18 +1538,15 @@ export default function LicenseManager() {
           <KeyRound className="h-5 w-5" aria-hidden="true" />
         </span>
         <h2 className="mt-3 text-lg font-semibold tracking-tight text-slate-900">
-          Sign in to manage software licenses
+          Admin sign in required
         </h2>
         <p className="mx-auto mt-2 max-w-lg text-[13px] leading-6 text-slate-500">
-          Your apps and license keys belong to your account. Sign in to create apps, issue keys
-          and check them from your software.
+          This is the TryTools license admin tool. Sign in with an administrator account to
+          manage apps and license keys.
         </p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <Link href={`/login?next=${next}`} className="btn-primary">
             Sign in
-          </Link>
-          <Link href={`/register?next=${next}`} className="btn-secondary">
-            Create free account
           </Link>
         </div>
       </div>
@@ -1502,7 +1577,7 @@ export default function LicenseManager() {
       <div className="grid items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="card p-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-slate-900">Your apps</h2>
+            <h2 className="text-sm font-semibold text-slate-900">Apps</h2>
             <button
               type="button"
               className={TINY_BUTTON}
@@ -1883,7 +1958,7 @@ export default function LicenseManager() {
                     ) : null
                   ) : (
                     <>
-                      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">
+                      <div className="space-y-3">
                         <Input
                           label="Search license keys"
                           type="search"
@@ -1891,19 +1966,50 @@ export default function LicenseManager() {
                           onChange={(event) => setLicenseSearch(event.target.value)}
                           placeholder="Key, customer, plan or note"
                         />
-                        <Select
-                          label="Status"
-                          value={licenseFilter}
-                          onChange={(event) =>
-                            setLicenseFilter(event.target.value as LicenseFilter)
-                          }
-                          options={[
-                            { value: "all", label: "All statuses" },
-                            { value: "active", label: "Active" },
-                            { value: "expired", label: "Expired" },
-                            { value: "revoked", label: "Revoked" },
-                          ]}
-                        />
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div
+                            className="flex flex-wrap items-center gap-1.5"
+                            role="group"
+                            aria-label="Filter by status"
+                          >
+                            {FILTER_OPTIONS.map((option) => {
+                              const active = licenseFilter === option.value;
+                              return (
+                                <button
+                                  key={option.value}
+                                  type="button"
+                                  aria-pressed={active}
+                                  onClick={() => setLicenseFilter(option.value)}
+                                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold transition focus-visible:ring-4 focus-visible:ring-brand-100 focus-visible:outline-none ${
+                                    active
+                                      ? "border-brand-300 bg-brand-50 text-brand-700"
+                                      : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                                  }`}
+                                >
+                                  {option.label}
+                                  <span
+                                    className={`rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold ${
+                                      active
+                                        ? "bg-white text-brand-700"
+                                        : "bg-slate-100 text-slate-500"
+                                    }`}
+                                  >
+                                    {statusCounts[option.value]}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <a
+                            href={`/api/admin/licensing/licenses/export?appId=${encodeURIComponent(
+                              selectedApp.id
+                            )}${licenseFilter === "all" ? "" : `&status=${licenseFilter}`}`}
+                            className={SMALL_SECONDARY}
+                            download
+                          >
+                            <Download className="h-4 w-4" aria-hidden="true" /> Export CSV
+                          </a>
+                        </div>
                       </div>
 
                       {visibleLicenses.length === 0 ? (
@@ -1934,6 +2040,7 @@ export default function LicenseManager() {
                               <LicenseCard
                                 key={license.id}
                                 license={license}
+                                catalog={selectedApp.features}
                                 open={openLicenseId === license.id}
                                 onToggle={() =>
                                   setOpenLicenseId((current) =>
