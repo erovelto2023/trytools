@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, Download, Heart, Package, ReceiptText, Store } from "lucide-react";
+import { ArrowRight, Download, Heart, KeyRound, Package, ReceiptText, Store } from "lucide-react";
 import AccessCards from "@/components/marketplace/AccessCards";
 import { getCurrentUser } from "@/lib/auth";
 import { formatMoney, formatShortDate } from "@/lib/marketplace/core";
 import { getAccessForUser, getWishlistIds, listOrdersForCustomer } from "@/lib/marketplace/commerce";
+import { dbConnect } from "@/lib/mongodb";
+import { countBuyerLicenses } from "@/lib/licensing/fulfillment";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +15,13 @@ export const metadata = { title: "Marketplace overview" };
 export default async function AccountMarketplacePage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/account/marketplace");
-  const [accesses, orders, wishIds] = await Promise.all([getAccessForUser(user.id, user.email), listOrdersForCustomer(user.id, user.email), getWishlistIds()]);
+  await dbConnect();
+  const [accesses, orders, wishIds, licenseCount] = await Promise.all([
+    getAccessForUser(user.id, user.email),
+    listOrdersForCustomer(user.id, user.email),
+    getWishlistIds(),
+    countBuyerLicenses(user.id, user.email),
+  ]);
   const active = accesses.filter((access) => access.active);
   const downloadCount = active.reduce((sum, access) => sum + access.downloads.length, 0);
   const paidOrders = orders.filter((order) => order.paidAt);
@@ -22,6 +30,7 @@ export default async function AccountMarketplacePage() {
 
   const cards = [
     { href: "/account/purchases", label: "My Purchases", value: active.length, hint: "Products you own", icon: Package },
+    { href: "/account/licenses", label: "Licenses & devices", value: licenseCount, hint: "Software keys and devices", icon: KeyRound },
     { href: "/account/downloads", label: "Downloads", value: downloadCount, hint: "Files ready to download", icon: Download },
     { href: "/account/orders", label: "Orders & receipts", value: orders.length, hint: "Order history and totals", icon: ReceiptText },
     { href: "/account/wishlist", label: "Wishlist", value: wishIds.length, hint: "Saved products", icon: Heart },
@@ -41,7 +50,7 @@ export default async function AccountMarketplacePage() {
         </Link>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {cards.map((card) => (
           <Link key={card.href} href={card.href} className="mkt-card mkt-card-hover p-4">
             <span className="flex items-center justify-between">

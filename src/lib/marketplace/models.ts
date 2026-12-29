@@ -253,6 +253,15 @@ export type MarketplaceOrderDoc = {
   notes: string;
   /** Copied from the product's "what you get" note for ScalePay orders. */
   scaleNote: string;
+  /** Set when this order renews one license key instead of selling products. */
+  renewal: {
+    licenseId: string;
+    appId: string;
+    appName: string;
+    days: number;
+    previousExpiresAt: Date | null;
+    newExpiresAt: Date | null;
+  } | null;
   statusHistory: { status: string; at: Date; note: string }[];
   paidAt: Date | null;
   refundedAt: Date | null;
@@ -271,6 +280,18 @@ const MarketplaceOrderItemSchema = new Schema<MarketplaceOrderItem>(
     quantity: { type: Number, default: 1, min: 1, max: 100 },
     categoryIds: { type: [String], default: [] },
     bundleProductIds: { type: [Schema.Types.ObjectId], default: [] },
+  },
+  { _id: false }
+);
+
+const MarketplaceOrderRenewalSchema = new Schema(
+  {
+    licenseId: { type: String, required: true, maxlength: 80 },
+    appId: { type: String, default: "", maxlength: 80 },
+    appName: { type: String, default: "", maxlength: 80 },
+    days: { type: Number, required: true, min: 1, max: 36500 },
+    previousExpiresAt: { type: Date, default: null },
+    newExpiresAt: { type: Date, default: null },
   },
   { _id: false }
 );
@@ -300,6 +321,7 @@ const MarketplaceOrderSchema = new Schema<MarketplaceOrderDoc>(
     cartToken: { type: String, default: "", maxlength: 80 },
     notes: { type: String, default: "", maxlength: 2000 },
     scaleNote: { type: String, default: "", maxlength: 300 },
+    renewal: { type: MarketplaceOrderRenewalSchema, default: null },
     statusHistory: { type: Schema.Types.Mixed, default: [] },
     paidAt: { type: Date, default: null },
     refundedAt: { type: Date, default: null },

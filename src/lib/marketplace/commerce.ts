@@ -34,6 +34,13 @@ import {
 import { checkoutUrlFor, getSettings, isExternalCheckout, liveProductFilter, scaleReady, toObjectId } from "./data";
 import { alertScaleFailure, alertScaleRefund, alertScaleSale, siteOrigin } from "./alerts";
 import { sendMarketplaceEmail } from "./email";
+import {
+  ensureLicensesForOrder,
+  listOrderLicenses,
+  restoreLicensesForOrder,
+  revokeLicensesForOrder,
+} from "@/lib/licensing/fulfillment";
+import { License, LicenseApp } from "@/lib/licensing/models";
 import { deleteStoredFile, openStoredFileStream } from "./files";
 import type {
   AccessView,
@@ -75,6 +82,12 @@ function newToken(bytes = 16): string {
 
 function money(cents: number, currency: string): string {
   return formatMoney(cents, currency || "USD");
+}
+
+function isoDateOnly(value: unknown): string {
+  if (!value) return "";
+  const date = value instanceof Date ? value : new Date(String(value));
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
 }
 
 function safeEqualHex(a: string, b: string): boolean {
@@ -709,6 +722,166 @@ export async function createOrderFromCart(input: { email: string; name: string; 
   return { ok: true, order: orderView(created.toObject() as Lean), accessToken, paid: false };
 }
 
+export type RenewalCheckoutResult = {
+  ok: boolean;
+  error?: string;
+  paid?: boolean;
+  orderNumber?: string;
+  redirect?: string;
+  expiresAt?: string;
+};
+
+/** Starts a renewal purchase for one license key owned by the signed-in buyer. */
+export async function createLicenseRenewal(input: {
+  licenseId: string;
+  provider: string;
+  origin: string;
+}): Promise<RenewalCheckoutResult> {
+  await dbConnect();
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: SIGNIN_REQUIRED };
+  const provider = String(input.provider ?? "");
+  if (provider !== "test" && provider !== "stripe") return { ok: false, error: "Choose a payment method." };
+
+  const licenseOid = toObjectId(input.licenseId);
+  if (!licenseOid) return { ok: false, error: "License not found." };
+  const email = user.email.trim().toLowerCase();
+  const license = await License.findOne({
+    _id: licenseOid,
+    $or: [{ buyerUserId: user.id }, { customerEmail: email }],
+  }).lean();
+  if (!license) return { ok: false, error: "License not found." };
+  if (license.status === "revoked") return { ok: false, error: "This license is revoked and cannot be renewed." };
+  if (!license.expiresAt) return { ok: false, error: "This license has no expiry date, so it cannot be renewed." };
+
+  const app = await LicenseApp.findById(license.appId).lean();
+  if (!app?.marketplaceProductId) return { ok: false, error: "Renewal is not set up for this license." };
+  const settings = await getSettings();
+  const product = (await MarketplaceProduct.findOne({
+    _id: toObjectId(app.marketplaceProductId),
+    ...liveProductFilter(),
+  }).lean()) as Lean | null;
+  if (!product) return { ok: false, error: "The product for this license is not available for renewal." };
+  const days = Math.max(0, Math.trunc(Number(product.accessDays) || 0));
+  if (days <= 0) return { ok: false, error: "This license has no expiry date, so it cannot be renewed." };
+
+  if (provider === "test" && !testPaymentsEnabled()) {
+    return { ok: false, error: "Test payments are disabled. Use Stripe checkout or contact the store owner." };
+  }
+  if (provider === "stripe" && !stripeConfigured()) {
+    return { ok: false, error: "Card payments are not set up yet. Add STRIPE_SECRET_KEY to enable Stripe checkout." };
+  }
+
+  const unitPriceCents = effectivePriceCents(Number(product.priceCents) || 0, product.salePriceCents);
+  const categoryIds = ((product.categoryIds ?? []) as unknown[]).map(String);
+  const priced: PricedLine[] = [{ productId: String(product._id), categoryIds, unitPriceCents, quantity: 1 }];
+  const totals = calculateTotals({ lines: priced, discountCents: 0, taxEnabled: settings.taxEnabled, taxRatePercent: settings.taxRatePercent });
+  const currency = String(product.currency ?? settings.currency ?? "USD");
+  const appName = String(app.name ?? "Software");
+  const daysLabel = `${days} ${days === 1 ? "day" : "days"}`;
+  const orderNumber = await nextOrderNumber();
+
+  const created = await MarketplaceOrder.create({
+    orderNumber,
+    userId: user.id,
+    email,
+    name: String(user.name ?? "").trim().slice(0, 120) || email,
+    items: [
+      {
+        productId: product._id,
+        title: `License renewal: ${appName} (${daysLabel})`.slice(0, 200),
+        slug: String(product.slug ?? ""),
+        image: String(product.mainImage ?? ""),
+        productType: "renewal",
+        unitPriceCents,
+        quantity: 1,
+        categoryIds,
+        bundleProductIds: [],
+      },
+    ],
+    renewal: {
+      licenseId: String(license._id),
+      appId: String(app._id),
+      appName,
+      days,
+      previousExpiresAt: license.expiresAt ?? null,
+      newExpiresAt: null,
+    },
+    subtotalCents: totals.subtotalCents,
+    discountCents: totals.discountCents,
+    taxCents: totals.taxCents,
+    totalCents: totals.totalCents,
+    refundedCents: 0,
+    currency,
+    couponId: null,
+    couponCode: "",
+    provider,
+    paymentStatus: totals.totalCents === 0 ? "unpaid" : "awaiting",
+    orderStatus: "pending",
+    fulfillmentStatus: "unfulfilled",
+    paymentRef: "",
+    transactionRef: "",
+    accessToken: newToken(24),
+    cartToken: "",
+    notes: `License renewal for ${appName} (${daysLabel}).`,
+    scaleNote: "",
+    statusHistory: [{ status: "pending", at: new Date(), note: "Renewal order created" }],
+    paidAt: null,
+    refundedAt: null,
+  });
+
+  const doneResult = async (): Promise<RenewalCheckoutResult> => {
+    const fresh = (await MarketplaceOrder.findById(created._id).lean()) as Lean | null;
+    const expiresAt = fresh?.renewal?.newExpiresAt ? iso(fresh.renewal.newExpiresAt) : "";
+    if (!expiresAt) return { ok: false, error: "The renewal could not be applied. Please contact support." };
+    return { ok: true, paid: true, orderNumber, expiresAt };
+  };
+
+  if (totals.totalCents === 0) {
+    const done = await fulfillOrder(String(created._id), {
+      provider: "free",
+      reference: `free_renewal_${String(created._id).slice(-8)}`,
+      amountCents: 0,
+      note: "Free renewal, no payment needed",
+    });
+    if (!done.ok) return { ok: false, error: done.error || "Could not complete the renewal." };
+    return doneResult();
+  }
+
+  if (provider === "test") {
+    const done = await fulfillOrder(String(created._id), {
+      provider: "test",
+      reference: `test_renewal_${String(created._id).slice(-10)}_${Date.now().toString(36)}`,
+      amountCents: totals.totalCents,
+      note: "Test payment (no real money moved)",
+    });
+    if (!done.ok) return { ok: false, error: done.error || "Test payment could not be completed." };
+    return doneResult();
+  }
+
+  const rawOrder = (await MarketplaceOrder.findById(created._id).lean()) as Lean | null;
+  if (!rawOrder) return { ok: false, error: "Order not found." };
+  const session = await createStripeCheckoutSession(rawOrder, input.origin);
+  if (!session.ok || !session.url) {
+    await MarketplaceOrder.updateOne(
+      { _id: rawOrder._id },
+      {
+        $set: { orderStatus: "failed", paymentStatus: "failed" },
+        $push: {
+          statusHistory: {
+            status: "failed",
+            at: new Date(),
+            note: `Stripe session could not be created: ${(session.error || "unknown error").slice(0, 300)}`,
+          },
+        },
+      }
+    );
+    return { ok: false, error: session.error || "Could not start Stripe checkout. Please try again." };
+  }
+  await MarketplaceOrder.updateOne({ _id: rawOrder._id }, { $set: { paymentRef: session.sessionId || "" } });
+  return { ok: true, paid: false, orderNumber, redirect: session.url };
+}
+
 /* ------------------------------------------------------------------ */
 /* Fulfilment                                                          */
 /* ------------------------------------------------------------------ */
@@ -745,8 +918,46 @@ async function recordTransaction(input: { orderId: Types.ObjectId; orderNumber: 
   }
 }
 
+/** Extends the license expiry once for a paid renewal order. Idempotent. */
+async function extendLicenseForRenewal(order: Lean): Promise<boolean> {
+  const renewal = (order.renewal ?? null) as Lean | null;
+  if (!renewal?.licenseId || renewal.newExpiresAt) return false;
+  const licenseOid = toObjectId(String(renewal.licenseId));
+  const days = Math.max(0, Math.trunc(Number(renewal.days) || 0));
+  if (!licenseOid || days <= 0) return false;
+  const license = (await License.findById(licenseOid).lean()) as unknown as Lean | null;
+  if (!license || license.status === "revoked") return false;
+
+  const now = new Date();
+  const current = license.expiresAt ? new Date(license.expiresAt) : null;
+  const base = current && current.getTime() > now.getTime() ? current : now;
+  const newExpiresAt = new Date(base.getTime() + days * 24 * 60 * 60 * 1000);
+  const claimed = await MarketplaceOrder.findOneAndUpdate(
+    { _id: order._id, "renewal.newExpiresAt": null },
+    {
+      $set: { "renewal.previousExpiresAt": license.expiresAt ?? null, "renewal.newExpiresAt": newExpiresAt },
+      $push: {
+        statusHistory: {
+          status: "renewed",
+          at: now,
+          note: `License extended by ${days} ${days === 1 ? "day" : "days"} to ${isoDateOnly(newExpiresAt)}`,
+        },
+      },
+    },
+    { new: true }
+  ).lean();
+  if (!claimed) return false;
+  await License.updateOne({ _id: licenseOid, status: "active" }, { $set: { expiresAt: newExpiresAt } });
+  return true;
+}
+
 /** Creates (or repairs) the access records for a paid order. Idempotent. */
 async function grantAccessForOrder(order: Lean, source: "purchase" | "free" | "grant" = "purchase"): Promise<number> {
+  /* A renewal order extends its license key and grants no product access or new keys. */
+  if (order.renewal) {
+    await extendLicenseForRenewal(order);
+    return 0;
+  }
   const orderId = order._id as Types.ObjectId;
   const orderNumber = String(order.orderNumber ?? "");
   const items = (order.items ?? []) as Lean[];
@@ -800,6 +1011,12 @@ async function grantAccessForOrder(order: Lean, source: "purchase" | "free" | "g
       }
     }
   }
+
+  /* Software purchases also issue license keys for linked license apps. */
+  await ensureLicensesForOrder(order as unknown as Record<string, any>).catch((error) => {
+    console.error("[licensing/order fulfillment]", error);
+  });
+
   return granted;
 }
 
@@ -809,6 +1026,7 @@ async function sendReceipt(order: Lean): Promise<void> {
   const items = (order.items ?? []) as Lean[];
   const lines = items.map((item) => `- ${item.title}: ${money(Number(item.unitPriceCents) || 0, order.currency)}`).join("\n");
   const confirmUrl = `${origin}/marketplace/order-confirmation?order=${encodeURIComponent(String(order.orderNumber))}&token=${encodeURIComponent(String(order.accessToken ?? ""))}`;
+  const licenses = await listOrderLicenses(String(order._id)).catch(() => []);
   const text = [
     `Hi ${order.name || "there"},`,
     "",
@@ -822,6 +1040,28 @@ async function sendReceipt(order: Lean): Promise<void> {
     order.taxCents ? `Tax: ${money(Number(order.taxCents), order.currency)}` : "",
     `Total paid: ${money(Number(order.totalCents), order.currency)}`,
     "",
+    ...(order.renewal
+      ? [
+          "License renewal:",
+          `- ${String(order.renewal.appName || "Software")}: extended by ${Number(order.renewal.days) || 0} ${Number(order.renewal.days) === 1 ? "day" : "days"}.`,
+          order.renewal.newExpiresAt
+            ? `New expiry: ${isoDateOnly(order.renewal.newExpiresAt)}`
+            : "The renewal could not be applied. Contact support.",
+          `Manage your licenses and devices: ${origin}/account/licenses`,
+          "",
+        ]
+      : []),
+    ...(licenses.length
+      ? [
+          "License keys:",
+          ...licenses
+            .filter((item) => item.status !== "revoked")
+            .map((item) => `- ${item.appName}: ${item.key}`),
+          "Enter your key in the software to register it.",
+          `Manage your licenses and devices: ${origin}/account/licenses`,
+          "",
+        ]
+      : []),
     `View your order and download your files: ${confirmUrl}`,
     `Your purchases are always in your account: ${origin}/account/purchases`,
     "",
@@ -900,6 +1140,9 @@ export async function fulfillOrder(orderId: string, opts: { provider: string; re
   });
 
   const granted = await grantAccessForOrder(claimed, free ? "free" : "purchase");
+  const finalOrder = claimed.renewal
+    ? (((await MarketplaceOrder.findById(oid).lean()) as Lean | null) ?? claimed)
+    : claimed;
 
   /* Sales counters (claimed once because only one caller wins the status update). */
   const productIds = ((claimed.items ?? []) as Lean[]).map((item) => item.productId as Types.ObjectId).filter(Boolean);
@@ -927,8 +1170,8 @@ export async function fulfillOrder(orderId: string, opts: { provider: string; re
   await MarketplaceCart.deleteMany({ ...(claimed.userId ? { userId: String(claimed.userId) } : { visitorToken: String(claimed.cartToken || "__none__") }) });
 
   void granted;
-  await sendReceipt(claimed).catch(() => {});
-  return { ok: true, order: orderView(claimed) };
+  await sendReceipt(finalOrder).catch(() => {});
+  return { ok: true, order: orderView(finalOrder) };
 }
 
 /** Re-creates any missing access records for a paid order (admin repair). */
@@ -1013,6 +1256,7 @@ export async function revokeOrderAccess(orderId: string, actor: string, note = "
   const order = (await MarketplaceOrder.findById(oid).lean()) as Lean | null;
   if (!order) return { ok: false, error: "Order not found." };
   const res = await MarketplaceAccess.updateMany({ orderId: oid, revokedAt: null }, { $set: { revokedAt: new Date() } });
+  await revokeLicensesForOrder(String(oid)).catch(() => {});
   await MarketplaceOrder.updateOne(
     { _id: oid },
     {
@@ -1030,9 +1274,9 @@ export async function restoreOrderAccess(orderId: string, actor: string, note = 
   const order = (await MarketplaceOrder.findById(oid).lean()) as Lean | null;
   if (!order) return { ok: false, error: "Order not found." };
   if (!order.paidAt) return { ok: false, error: "This order is not paid. Record the payment first." };
-  if (order.paymentStatus === "refunded") return { ok: false, error: "This order is fully refunded. Access cannot be restored." };
   await MarketplaceAccess.updateMany({ orderId: oid }, { $set: { revokedAt: null } });
   await grantAccessForOrder(order, Number(order.totalCents) === 0 ? "free" : "purchase");
+  await restoreLicensesForOrder(String(oid)).catch(() => {});
   await MarketplaceOrder.updateOne(
     { _id: oid },
     {
@@ -1091,6 +1335,7 @@ export async function refundOrder(orderId: string, opts: { amountCents?: number;
   if (full && settings.revokeOnRefund) {
     update.$set.fulfillmentStatus = "revoked";
     await MarketplaceAccess.updateMany({ orderId: oid, revokedAt: null }, { $set: { revokedAt: now } });
+    await revokeLicensesForOrder(String(oid)).catch(() => {});
   }
   const updated = (await MarketplaceOrder.findOneAndUpdate({ _id: oid }, update, { new: true }).lean()) as Lean | null;
 

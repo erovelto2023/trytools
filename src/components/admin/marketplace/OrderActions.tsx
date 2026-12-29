@@ -151,8 +151,8 @@ export default function OrderActions({ initial }: { initial: Detail }) {
               {busy === "revoke" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldOff className="h-3.5 w-3.5" />} Revoke access
             </button>
           )}
-          {order.paidAt && order.fulfillmentStatus === "revoked" && order.paymentStatus !== "refunded" && (
-            <button type="button" onClick={() => void act("restore", { note }, "Restore download access for this order?")} disabled={busy !== ""} className="btn-primary !px-3.5 !py-2 text-[12.5px]">
+          {order.paidAt && order.fulfillmentStatus === "revoked" && (
+            <button type="button" onClick={() => void act("restore", { note }, "Restore download access and license keys for this order?")} disabled={busy !== ""} className="btn-primary !px-3.5 !py-2 text-[12.5px]">
               {busy === "restore" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />} Restore access
             </button>
           )}

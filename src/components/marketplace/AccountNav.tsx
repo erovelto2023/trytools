@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Download, Heart, LayoutDashboard, Package, ReceiptText } from "lucide-react";
+import { Download, Heart, KeyRound, LayoutDashboard, Package, ReceiptText } from "lucide-react";
 
 const ITEMS = [
   { href: "/account/marketplace", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/account/purchases", label: "My Purchases", icon: Package, exact: false },
+  { href: "/account/licenses", label: "Licenses & devices", icon: KeyRound, exact: false },
   { href: "/account/downloads", label: "Downloads", icon: Download, exact: false },
   { href: "/account/orders", label: "Orders & receipts", icon: ReceiptText, exact: false },
   { href: "/account/wishlist", label: "Wishlist", icon: Heart, exact: false },

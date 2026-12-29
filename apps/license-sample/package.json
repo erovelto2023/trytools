@@ -1,0 +1,13 @@
+{
+  "name": "trytools-license-sample",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Quick Notes: a small sample app that uses the TryTools licensing API.",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

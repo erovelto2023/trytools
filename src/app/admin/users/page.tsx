@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search, UserPlus } from "lucide-react";
+import { KeyRound, Search, UserPlus } from "lucide-react";
 import PlanSelect from "@/components/admin/PlanSelect";
 import RoleSelect from "@/components/admin/RoleSelect";
 import UserActions from "@/components/admin/UserActions";
@@ -96,7 +96,10 @@ export default async function AdminUsersPage({
             {counts.suspended > 0 ? ` · ${counts.suspended} suspended` : ""}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/licensing" className="btn-secondary">
+            <KeyRound className="h-4 w-4" /> Software licenses
+          </Link>
           <Link href="/admin/plans" className="btn-secondary">
             Plans &amp; billing
           </Link>

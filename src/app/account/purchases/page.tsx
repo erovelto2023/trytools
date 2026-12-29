@@ -23,6 +23,10 @@ export default async function AccountPurchasesPage() {
         <Link href="/account/downloads" className="font-medium text-brand-600 hover:underline">
           Open the download library
         </Link>
+        . For software license keys and activated devices, open{" "}
+        <Link href="/account/licenses" className="font-medium text-brand-600 hover:underline">
+          Licenses &amp; devices
+        </Link>
         .
       </p>
       <AccessCards accesses={owned} emptyText="No active purchases yet. Products you buy — including products included in bundles — appear here." />

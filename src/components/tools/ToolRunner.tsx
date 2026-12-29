@@ -24,6 +24,7 @@ function lazyTool(loader: () => Promise<{ default: ComponentType }>): ComponentT
 const registry: Record<string, ComponentType> = {
   "book-bible-builder": lazyTool(() => import("./BookBibleBuilder")),
   "book-studio": lazyTool(() => import("./BookStudio")),
+  "license-manager": lazyTool(() => import("./LicenseManager")),
   "entrepreneur-os": lazyTool(() => import("./EntrepreneurOS")),
   "social-media-content-machine": lazyTool(() => import("./SocialMediaContentMachine")),
   "word-counter": lazyTool(() => import("./TextTools").then((m) => ({ default: m.WordCounter }))),

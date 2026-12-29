@@ -3180,6 +3180,33 @@ export const tools: Tool[] = [
     status: "new",
   },
   {
+    slug: "license-manager",
+    name: "Software License Manager",
+    description:
+      "Create apps, issue license keys and check keys from your own software with one API.",
+    about:
+      "Software License Manager lets you license several apps from one place. Add an app for each program you sell or share, then create license keys for it. Set a plan label, customer details, an expiry date and how many devices one key can use. Connected apps call the licensing API to activate a device, check a key and free a device. The server checks every call, so a key you revoke or a key that expires stops working. Each app has its own app key. The full app key is shown once when you create or replace it, and only a short hint is kept for later. Your apps, keys and devices save in your TryTools account. The Connect tab shows the endpoints, the header and a ready JavaScript example.",
+    category: "Developer",
+    icon: "KeyRound",
+    processingNote: "Checked on the TryTools server",
+    signInRequired: true,
+    keywords: [
+      "software licensing",
+      "license key generator",
+      "license server",
+      "license manager",
+      "software license",
+      "license api",
+      "activate license",
+      "app licensing",
+      "license key",
+      "device activation",
+      "license validation",
+      "product keys",
+    ],
+    status: "new",
+  },
+  {
     slug: "social-media-content-machine",
     name: "Social Media Content Machine",
     description:

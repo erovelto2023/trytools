@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, Clock, ReceiptText } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, KeyRound, ReceiptText } from "lucide-react";
 import AccessCards from "@/components/marketplace/AccessCards";
+import CopyKeyButton from "@/components/licensing/CopyKeyButton";
+import { listOrderLicenses } from "@/lib/licensing/fulfillment";
 import { formatMoney, formatShortDate, paymentProviderLabel } from "@/lib/marketplace/core";
 import { getAccessViews, getOrderByNumberForViewer } from "@/lib/marketplace/commerce";
 import { toObjectId } from "@/lib/marketplace/data";
@@ -77,6 +79,9 @@ export default async function OrderConfirmationPage({ searchParams }: { searchPa
   const failed = ["failed", "cancelled"].includes(order.orderStatus);
   const orderOid = toObjectId(order.id);
   const accesses = orderOid && paid ? await getAccessViews({ orderId: orderOid }) : [];
+  const orderLicenses = paid
+    ? (await listOrderLicenses(order.id).catch(() => [])).filter((item) => item.status !== "revoked")
+    : [];
   const selfLink = `/marketplace/order-confirmation?order=${encodeURIComponent(order.orderNumber)}&token=${encodeURIComponent(accessToken)}`;
 
   return (
@@ -124,6 +129,11 @@ export default async function OrderConfirmationPage({ searchParams }: { searchPa
           <Link href="/account/orders" className="btn-secondary !px-4 !py-2 text-[13px]">
             Orders &amp; receipts
           </Link>
+          {paid && (
+            <Link href="/account/licenses" className="btn-secondary !px-4 !py-2 text-[13px]">
+              <KeyRound className="h-3.5 w-3.5" /> Licenses &amp; devices
+            </Link>
+          )}
           <Link href="/marketplace/all" className="btn-secondary !px-4 !py-2 text-[13px]">
             Continue shopping
           </Link>
@@ -139,6 +149,43 @@ export default async function OrderConfirmationPage({ searchParams }: { searchPa
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
         <div>
+          {paid && orderLicenses.length > 0 && (
+            <section aria-labelledby="licenses-title" className="mb-6">
+              <h2 id="licenses-title" className="mkt-heading mb-1 text-xl font-bold text-slate-900">
+                Your software license keys
+              </h2>
+              <p className="mb-3 text-[13px] leading-5 text-slate-600">
+                Enter your key in the software to register it. You can also remove devices and check
+                your plan in{" "}
+                <Link href="/account/licenses" className="font-semibold text-brand-600 hover:underline">
+                  Licenses &amp; devices
+                </Link>
+                . A copy is in your receipt email.
+              </p>
+              <div className="space-y-3">
+                {orderLicenses.map((item) => (
+                  <article key={item.id} className="mkt-card !border-emerald-400/30 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="mkt-heading flex items-center gap-2 text-base font-bold text-slate-900">
+                        <KeyRound className="h-4 w-4 text-emerald-600" /> {item.appName}
+                      </h3>
+                      <span className="mkt-chip">{item.plan}</span>
+                    </div>
+                    <div className="mt-2.5 flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:flex-row sm:items-center">
+                      <code className="min-w-0 flex-1 font-mono text-[13px] font-semibold break-all text-slate-900 select-all">
+                        {item.key}
+                      </code>
+                      <CopyKeyButton value={item.key} className="self-start sm:self-auto" />
+                    </div>
+                    <p className="mt-2 text-[11.5px] text-slate-500">
+                      {item.expiresAt ? `Expires ${formatShortDate(item.expiresAt)}` : "No expiry"} ·
+                      Up to {item.maxDevices} {item.maxDevices === 1 ? "device" : "devices"}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
           {paid && (
             <section aria-labelledby="access-title">
               <h2 id="access-title" className="mkt-heading mb-3 text-xl font-bold text-slate-900">

@@ -13,7 +13,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
     <div className="mkt-font mx-auto max-w-6xl px-5 py-8 sm:px-8">
       <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
       <div className="grid gap-8 lg:grid-cols-[210px_1fr]">
-        <aside className="lg:sticky lg:top-24 lg:self-start">
+        <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
           <div className="px-2">
             <p className="mkt-heading text-base font-bold text-slate-900">My marketplace</p>
             <p className="truncate text-[11px] text-slate-500">{user.email}</p>

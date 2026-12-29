@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quick Notes · TryTools license sample</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="app-bar">
+        <div class="brand">
+          <span class="logo" aria-hidden="true">QN</span>
+          <div>
+            <p class="eyebrow">TryTools license sample</p>
+            <h1>Quick Notes</h1>
+          </div>
+        </div>
+        <span id="status-pill" class="pill pill-active hidden">Active</span>
+      </header>
+
+      <section id="screen-loading" class="card center-card" aria-live="polite">
+        <p class="muted">Checking this device&apos;s license…</p>
+      </section>
+
+      <section id="screen-setup" class="card setup-card hidden" aria-labelledby="setup-title">
+        <p class="eyebrow">First launch</p>
+        <h2 id="setup-title">Enter your license key</h2>
+        <p class="muted">
+          Quick Notes activates this device with your key. On later launches it validates the key
+          before the app opens.
+        </p>
+        <form id="setup-form" novalidate>
+          <label for="setup-server">
+            Licensing server URL
+            <input
+              id="setup-server"
+              name="serverUrl"
+              type="url"
+              autocomplete="off"
+              placeholder="http://127.0.0.1:3000"
+              required
+            />
+          </label>
+          <label for="setup-app-key">
+            App key
+            <input
+              id="setup-app-key"
+              name="appKey"
+              type="password"
+              autocomplete="off"
+              placeholder="ttl_app_..."
+              required
+            />
+          </label>
+          <label for="setup-license-key">
+            License key
+            <input
+              id="setup-license-key"
+              name="licenseKey"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="APP-XXXX-XXXX-XXXX-XXXX"
+              required
+            />
+          </label>
+          <p class="hint">
+            Device: <strong id="setup-device-name">This device</strong><br />
+            Device ID: <code id="setup-device-id"></code>
+          </p>
+          <p id="setup-message" class="notice hidden" role="status"></p>
+          <p id="setup-error" class="error hidden" role="alert"></p>
+          <button id="activate-button" class="btn btn-primary btn-block" type="submit">
+            Activate this device
+          </button>
+        </form>
+      </section>
+
+      <section id="screen-locked" class="card setup-card hidden" aria-labelledby="locked-title">
+        <p class="eyebrow">License check</p>
+        <h2 id="locked-title">This device is locked</h2>
+        <p id="locked-message" class="error" role="alert"></p>
+        <div id="locked-license" class="locked-summary hidden">
+          <div class="summary-head">
+            <strong id="locked-app-name">App</strong>
+            <span id="locked-status" class="pill pill-danger">Inactive</span>
+          </div>
+          <div class="stats stats-2">
+            <div class="stat">
+              <span class="stat-label">Plan</span>
+              <span id="locked-plan" class="stat-value">—</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Devices</span>
+              <span id="locked-devices" class="stat-value">—</span>
+            </div>
+          </div>
+        </div>
+        <p id="locked-code" class="hint hidden"></p>
+        <p id="locked-action-error" class="error hidden" role="alert"></p>
+        <div class="button-row">
+          <button id="locked-retry" class="btn btn-primary" type="button">Check again</button>
+          <button id="locked-reactivate" class="btn btn-secondary hidden" type="button">
+            Activate this device again
+          </button>
+          <button id="locked-forget" class="btn btn-secondary" type="button">
+            Use another license key
+          </button>
+        </div>
+      </section>
+
+      <section id="screen-workspace" class="hidden" aria-label="Licensed workspace">
+        <div class="card license-card">
+          <div class="license-head">
+            <div>
+              <p class="eyebrow">License</p>
+              <h2 id="active-app-name">Quick Notes</h2>
+            </div>
+            <span id="active-status" class="pill pill-active">Active</span>
+          </div>
+          <div class="stats">
+            <div class="stat">
+              <span class="stat-label">Plan</span>
+              <span id="active-plan" class="stat-value">—</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Status</span>
+              <span id="active-status-text" class="stat-value">—</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Expires</span>
+              <span id="active-expires" class="stat-value">—</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Devices</span>
+              <span id="active-devices" class="stat-value">—</span>
+            </div>
+          </div>
+          <div class="key-row">
+            <div class="key-wrap">
+              <span class="stat-label">License key</span>
+              <code id="active-key" class="key"></code>
+            </div>
+            <button id="copy-key" class="btn btn-secondary" type="button">Copy key</button>
+          </div>
+          <p class="hint">
+            Licensed to <strong id="active-customer">—</strong> · This device:
+            <strong id="active-device-name">—</strong>
+            <span class="device-id">(<code id="active-device-id"></code>)</span>
+          </p>
+          <p id="workspace-message" class="notice hidden" role="status"></p>
+          <p id="workspace-error" class="error hidden" role="alert"></p>
+          <div class="button-row">
+            <button id="check-license" class="btn btn-secondary" type="button">
+              Check license now
+            </button>
+            <button id="deactivate-device" class="btn btn-danger" type="button">
+              Deactivate this device
+            </button>
+          </div>
+        </div>
+
+        <div class="card notes-card">
+          <div class="notes-head">
+            <div>
+              <p class="eyebrow">Workspace</p>
+              <h2>Your note</h2>
+            </div>
+            <span id="note-status" class="note-status">Saved</span>
+          </div>
+          <label for="note-input" class="sr-only">Your note</label>
+          <textarea
+            id="note-input"
+            placeholder="Write anything here. It stays on this device."
+          ></textarea>
+          <div class="button-row">
+            <button id="save-note" class="btn btn-primary" type="button">Save note</button>
+          </div>
+        </div>
+      </section>
+
+      <p class="footer-note">
+        Sample app for the TryTools licensing API. Local data stays in your user folder.
+      </p>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>
