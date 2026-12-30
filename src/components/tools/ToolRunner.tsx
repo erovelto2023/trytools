@@ -383,6 +383,15 @@ const registry: Record<string, ComponentType> = {
   "ritual-builder": lazyTool(() => import("./RitualBuilder")),
   "altar-inventory": lazyTool(() => import("./AltarInventory")),
   "wedding-planner": lazyTool(() => import("./WeddingTools").then((m) => ({ default: m.WeddingPlanner }))),
+  "meditation-timer": lazyTool(() => import("./MeditationTimer")),
+  "dream-journal": lazyTool(() => import("./DreamJournal")),
+  "water-intake-calculator": lazyTool(() => import("./WaterIntake")),
+  "sleep-calculator": lazyTool(() => import("./SleepCalculator")),
+  "doctor-visit-prep": lazyTool(() => import("./DoctorVisitPrep")),
+  "grief-loss-workbook": lazyTool(() => import("./GriefWorkbook")),
+  "self-care-plan-builder": lazyTool(() => import("./SelfCarePlan")),
+  "stress-burnout-checkin": lazyTool(() => import("./StressCheckin")),
+  "grounding-54321": lazyTool(() => import("./Grounding54321")),
 };
 
 /**
