@@ -11,7 +11,7 @@ import ToolFavorite from "@/components/ToolFavorite";
 import { ToolIcon } from "@/components/ToolIcon";
 import { categorySlug, getTool, relatedTools } from "@/lib/tools";
 import { getPostsForTool } from "@/lib/blog";
-import { isHabitToolSlug } from "@/lib/habits/tool-slugs";
+import { hubsForTool } from "@/lib/hubs";
 import { redirectForTool, redirectPath } from "@/lib/tool-redirects";
 import { getFloatingAffiliates } from "@/lib/affiliates";
 import { getFloatingAdvertisements } from "@/lib/ads";
@@ -76,6 +76,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
   const adminBlocked = Boolean(tool.adminOnly && !isAdmin);
   const allowed = !adminBlocked && requiredPlan !== null && access.includes(currentPlan);
   const style = categoryStyle(tool.category);
+  const toolHubs = hubsForTool(tool.slug);
   const group = tool.puzzleGroup ?? tool.cardGroup ?? tool.boardGroup ?? tool.category;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://trytools.cloud";
   const breadcrumbJsonLd = {
@@ -336,23 +337,38 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
           </div>
         </section>
 
-        {isHabitToolSlug(tool.slug) && (
-          <Link
-            href="/habits"
-            className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 px-5 py-4 transition hover:border-brand-200 hover:bg-white"
-          >
-            <span>
-              <span className="block text-[13px] font-semibold text-slate-900">
-                All eating-habit tools
-              </span>
-              <span className="mt-0.5 block text-[12px] text-slate-500">
-                Quizzes, planners, trackers and printables in one place.
-              </span>
-            </span>
-            <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand-600">
-              Open the habit hub <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </span>
-          </Link>
+        {toolHubs.length > 0 && (
+          <section className="mt-8">
+            <h2 className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+              {toolHubs.length > 1 ? "Part of these hubs" : "Part of this hub"}
+            </h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {toolHubs.map((hub) => (
+                <Link
+                  key={hub.slug}
+                  href={hub.href}
+                  className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3.5 transition hover:border-brand-200 hover:bg-white"
+                >
+                  <span
+                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-linear-to-br ${hub.gradient} text-white shadow-sm shadow-slate-900/10`}
+                  >
+                    <ToolIcon name={hub.icon} className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-semibold text-slate-900">
+                      {hub.name}
+                    </span>
+                    <span className="mt-0.5 block text-[12px] leading-5 text-slate-500">
+                      {hub.tagline}
+                    </span>
+                  </span>
+                  <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-brand-600 group-hover:underline">
+                    Open hub <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
         )}
 
         {guides.length > 0 && (

@@ -592,6 +592,435 @@ function drawMemoryCard(face: CardFace, rect: CardRect, design: DesignSpec, ops:
   }
 }
 
+function inviteOrnament(ops: CardOp[], cx: number, y: number, halfWidth: number, size: number) {
+  const gap = size * 0.9;
+  ops.push({ kind: "line", x1: cx - halfWidth, y1: y, x2: cx - gap, y2: y, tone: "line", width: 0.007 });
+  ops.push({ kind: "line", x1: cx + gap, y1: y, x2: cx + halfWidth, y2: y, tone: "line", width: 0.007 });
+  ops.push({
+    kind: "polygon",
+    points: [[cx, y - size], [cx + size, y], [cx, y + size], [cx - size, y]],
+    fill: "accent",
+  });
+}
+
+/** Classic centred invitation: fine double frame, ornament, names, date and details. */
+function drawInviteCard(face: CardFace, rect: CardRect, design: DesignSpec, ops: CardOp[], unit: number) {
+  const u = unit;
+  const pad = Math.min(rect.w, rect.h) * 0.085;
+  frameStyle(design, rect, ops);
+  ops.push({
+    kind: "rect",
+    x: rect.x + pad * 0.52,
+    y: rect.y + pad * 0.52,
+    w: rect.w - pad * 1.04,
+    h: rect.h - pad * 1.04,
+    fill: "none",
+    stroke: "line",
+    width: 0.007,
+  });
+
+  const cx = rect.x + rect.w / 2;
+  const innerW = rect.w - pad * 3;
+  const areaTop = rect.y + pad * 1.25;
+  const areaBottom = rect.y + rect.h - pad * 1.25;
+  const available = areaBottom - areaTop;
+  const base = Math.min(rect.w / 5, rect.h / 6.2) * u;
+  const headlineLines = String(face.headline ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const details = (face.details ?? []).map((line) => line.trim()).filter(Boolean);
+  const out: CardOp[] = [];
+
+  type Row = { gap: number; height: number; draw: (top: number) => void };
+
+  function layout(k: number): { rows: Row[]; height: number; s: number } {
+    const s = base * k;
+    const rows: Row[] = [];
+    const diamond = 0.04 * s;
+    const ruleHalf = Math.min(innerW * 0.3, 0.9 * s);
+
+    const pushOrnament = (gap: number) => {
+      rows.push({
+        gap,
+        height: diamond * 2,
+        draw: (top) => inviteOrnament(out, cx, top + diamond, ruleHalf, diamond),
+      });
+    };
+
+    if (face.eyebrow) {
+      const text = face.eyebrow.toUpperCase();
+      const fit = fitLabel(text, innerW, 0.105 * s, 0.06 * s, design);
+      rows.push({
+        gap: 0,
+        height: fit.size,
+        draw: (top) => centredText(out, fit.lines[0] ?? text, cx, top + fit.size * 0.82, fit.size, design, { bold: true, tone: "accent" }),
+      });
+    }
+
+    pushOrnament(0.4);
+
+    if (face.subtitle) {
+      const fit = fitParagraph(face.subtitle, innerW, 0.62 * s, 0.145 * s, 0.09 * s, design, { lineHeight: 1.32 });
+      rows.push({
+        gap: 0.5,
+        height: fit.lines.length * fit.size * 1.32,
+        draw: (top) => {
+          fit.lines.forEach((line, index) =>
+            centredText(out, line, cx, top + fit.size * 0.82 + index * fit.size * 1.32, fit.size, design, { italic: true, tone: "soft" })
+          );
+        },
+      });
+    }
+
+    const nameFit = fitParagraph(face.title, innerW, 1.3 * s, 0.34 * s, 0.16 * s, design, { bold: true, lineHeight: 1.08 });
+    rows.push({
+      gap: 0.45,
+      height: nameFit.lines.length * nameFit.size * 1.08,
+      draw: (top) => {
+        nameFit.lines.forEach((line, index) =>
+          centredText(out, line, cx, top + nameFit.size * 0.84 + index * nameFit.size * 1.08, nameFit.size, design, { bold: true, tone: "ink" })
+        );
+      },
+    });
+
+    pushOrnament(0.45);
+
+    if (headlineLines.length) {
+      const dateFits = headlineLines.map((line) =>
+        fitParagraph(line, innerW, 0.62 * s, 0.16 * s, 0.1 * s, design, { lineHeight: 1.28 })
+      );
+      const dateGap = 0.04 * s;
+      const dateHeight = dateFits.reduce((sum, fit) => sum + fit.lines.length * fit.size * 1.28, 0) + dateGap * Math.max(0, dateFits.length - 1);
+      rows.push({
+        gap: 0.5,
+        height: dateHeight,
+        draw: (top) => {
+          let cursor = top;
+          dateFits.forEach((fit) => {
+            fit.lines.forEach((line, index) =>
+              centredText(out, line, cx, cursor + fit.size * 0.82 + index * fit.size * 1.28, fit.size, design, { tone: "ink" })
+            );
+            cursor += fit.lines.length * fit.size * 1.28 + dateGap;
+          });
+        },
+      });
+    }
+
+    if (details.length) {
+      const detailFits = details.slice(0, 8).map((line) =>
+        fitParagraph(line, innerW, 0.4 * s, 0.125 * s, 0.075 * s, design, { lineHeight: 1.32 })
+      );
+      const detailGap = 0.035 * s;
+      const detailHeight = detailFits.reduce((sum, fit) => sum + fit.lines.length * fit.size * 1.32, 0) + detailGap * Math.max(0, detailFits.length - 1);
+      rows.push({
+        gap: 0.65,
+        height: detailHeight,
+        draw: (top) => {
+          let cursor = top;
+          detailFits.forEach((fit) => {
+            fit.lines.forEach((line, index) =>
+              centredText(out, line, cx, cursor + fit.size * 0.82 + index * fit.size * 1.32, fit.size, design, { tone: "ink" })
+            );
+            cursor += fit.lines.length * fit.size * 1.32 + detailGap;
+          });
+        },
+      });
+    }
+
+    const height = rows.reduce((sum, row) => sum + row.gap * s + row.height, 0);
+    return { rows, height, s };
+  }
+
+  let chosen = layout(1);
+  if (chosen.height > available) {
+    for (let k = 0.97; k >= 0.5; k -= 0.03) {
+      const trial = layout(k);
+      chosen = trial;
+      if (trial.height <= available) break;
+    }
+  }
+
+  let cursor = areaTop + Math.max(0, (available - chosen.height) * 0.48);
+  chosen.rows.forEach((row) => {
+    cursor += row.gap * chosen.s;
+    row.draw(cursor);
+    cursor += row.height;
+  });
+  out.forEach((op) => ops.push(op));
+}
+
+/** Matching invitation back: monogram ring, names, ornament and date. */
+function drawInviteBack(face: CardFace, rect: CardRect, design: DesignSpec, ops: CardOp[], unit: number) {
+  const u = unit;
+  const pad = Math.min(rect.w, rect.h) * 0.085;
+  frameStyle(design, rect, ops);
+  ops.push({
+    kind: "rect",
+    x: rect.x + pad * 0.52,
+    y: rect.y + pad * 0.52,
+    w: rect.w - pad * 1.04,
+    h: rect.h - pad * 1.04,
+    fill: "none",
+    stroke: "line",
+    width: 0.007,
+  });
+
+  const cx = rect.x + rect.w / 2;
+  const cy = rect.y + rect.h / 2;
+  const s = Math.min(rect.w / 5, rect.h / 6.2) * u;
+  const innerW = rect.w - pad * 3;
+
+  const monogramY = cy - 0.55 * s;
+  const radius = 0.36 * s;
+  ops.push({ kind: "circle", cx, cy: monogramY, r: radius, fill: "none", stroke: "accent", width: 0.012 });
+  if (face.badge) {
+    const mono = fitLabel(face.badge, radius * 1.55, 0.18 * s, 0.09 * s, design);
+    centredText(ops, mono.lines[0] ?? face.badge, cx, monogramY + mono.size * 0.36, mono.size, design, { bold: true, tone: "accent" });
+  }
+
+  const nameFit = fitParagraph(face.title ?? "", innerW, 0.5 * s, 0.22 * s, 0.1 * s, design, { bold: true, lineHeight: 1.1 });
+  let cursor = cy - 0.06 * s;
+  nameFit.lines.forEach((line, index) => {
+    centredText(ops, line, cx, cursor + nameFit.size * 0.84 + index * nameFit.size * 1.1, nameFit.size, design, { bold: true, tone: "ink" });
+  });
+  cursor += nameFit.lines.length * nameFit.size * 1.1 + 0.1 * s;
+
+  inviteOrnament(ops, cx, cursor + 0.04 * s, Math.min(innerW * 0.28, 0.8 * s), 0.035 * s);
+  cursor += 0.24 * s;
+
+  const dateLines = String(face.headline ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  dateLines.slice(0, 3).forEach((line) => {
+    const fit = fitParagraph(line, innerW, 0.24 * s, 0.095 * s, 0.065 * s, design, { lineHeight: 1.3 });
+    fit.lines.forEach((text, index) => {
+      centredText(ops, text, cx, cursor + fit.size * 0.82 + index * fit.size * 1.3, fit.size, design, { tone: "soft" });
+    });
+    cursor += fit.lines.length * fit.size * 1.3 + 0.02 * s;
+  });
+
+  if (face.eyebrow) {
+    centredText(ops, face.eyebrow.toUpperCase(), cx, rect.y + rect.h - pad * 1.45, 0.075 * s, design, { bold: true, tone: "accent" });
+  }
+}
+
+function simpleFrame(rect: CardRect, design: DesignSpec, ops: CardOp[], inset: number, gap: number) {
+  if (design.border === "none") return;
+  ops.push({
+    kind: "rect",
+    x: rect.x + inset,
+    y: rect.y + inset,
+    w: rect.w - inset * 2,
+    h: rect.h - inset * 2,
+    fill: "none",
+    stroke: "ink",
+    width: 0.011,
+  });
+  if (design.border === "double") {
+    ops.push({
+      kind: "rect",
+      x: rect.x + inset + gap,
+      y: rect.y + inset + gap,
+      w: rect.w - (inset + gap) * 2,
+      h: rect.h - (inset + gap) * 2,
+      fill: "none",
+      stroke: "ink",
+      width: 0.005,
+    });
+  }
+}
+
+/** Folded place card or flat escort card panel: ornament, name and an optional table line. */
+function drawPlacePanel(face: CardFace, rect: CardRect, design: DesignSpec, ops: CardOp[], unit: number) {
+  const u = unit;
+  const base = Math.min(rect.w / 3.5, rect.h / 2) * u;
+  const pad = Math.min(rect.w, rect.h) * 0.055;
+  ops.push({ kind: "rect", x: rect.x, y: rect.y, w: rect.w, h: rect.h, fill: "white" });
+  simpleFrame(rect, design, ops, pad * 0.55, 0.055 * base);
+  const cx = rect.x + rect.w / 2;
+  const innerW = rect.w - pad * 3.4;
+  const areaTop = rect.y + pad * 1.35;
+  const areaBottom = rect.y + rect.h - pad * 1.35;
+  const available = areaBottom - areaTop;
+  const out: CardOp[] = [];
+
+  const nameFit = fitParagraph(face.title, innerW, available * 0.68, 0.37 * base, 0.105 * base, design, { bold: true, lineHeight: 1.08 });
+  const nameLines = nameFit.lines.slice(0, 3);
+  const tableFit = face.subtitle
+    ? fitParagraph(face.subtitle, innerW, available * 0.2, 0.1 * base, 0.06 * base, design, { lineHeight: 1.25 })
+    : null;
+  const tableLines = tableFit ? tableFit.lines.slice(0, 2) : [];
+  const ornamentSize = 0.03 * base;
+  const ornamentH = ornamentSize * 2;
+  const gapAfterOrnament = 0.11 * base;
+  const gapBeforeTable = tableLines.length ? 0.09 * base : 0;
+  const nameH = nameLines.length * nameFit.size * 1.08;
+  const tableH = tableLines.length * (tableFit?.size ?? 0) * 1.25;
+  const total = ornamentH + gapAfterOrnament + nameH + gapBeforeTable + tableH;
+  let cursor = areaTop + Math.max(0, (available - total) * 0.46);
+
+  inviteOrnament(out, cx, cursor + ornamentSize, Math.min(innerW * 0.2, 0.46 * base), ornamentSize);
+  cursor += ornamentH + gapAfterOrnament;
+  nameLines.forEach((line, index) => {
+    centredText(out, line, cx, cursor + nameFit.size * 0.82 + index * nameFit.size * 1.08, nameFit.size, design, { bold: true, tone: "ink" });
+  });
+  cursor += nameH + gapBeforeTable;
+  tableLines.forEach((line, index) => {
+    centredText(out, line, cx, cursor + (tableFit?.size ?? 0) * 0.82 + index * (tableFit?.size ?? 0) * 1.25, tableFit?.size ?? 0, design, {
+      bold: true,
+      tone: "accent",
+    });
+  });
+  out.forEach((op) => ops.push(op));
+}
+
+/** Folded table number tent panel: small “Table” label over a big numeral. */
+function drawTableNumber(face: CardFace, rect: CardRect, design: DesignSpec, ops: CardOp[], unit: number) {
+  const u = unit;
+  const base = Math.min(rect.w / 4, rect.h / 2.5) * u;
+  const pad = Math.min(rect.w, rect.h) * 0.06;
+  ops.push({ kind: "rect", x: rect.x, y: rect.y, w: rect.w, h: rect.h, fill: "white" });
+  simpleFrame(rect, design, ops, pad * 0.55, 0.06 * base);
+  const cx = rect.x + rect.w / 2;
+  const innerW = rect.w - pad * 3.2;
+  const label = (face.eyebrow ?? "Table").toUpperCase();
+  const labelSize = 0.085 * base;
+  const labelY = rect.y + pad * 0.95 + labelSize;
+  centredText(ops, label, cx, labelY, labelSize, design, { bold: true, tone: "accent" });
+  const top = labelY + 0.12 * base;
+  const bottom = rect.y + rect.h - pad * 0.95;
+  let size = Math.min((bottom - top) / 0.78, 1.7 * base);
+  while (size > 0.3 * base && lineWidth(face.title, size, design, true) > innerW) size -= 0.02 * base;
+  const cy = (top + bottom) / 2;
+  centredText(ops, face.title, cx, cy + size * 0.36, size, design, { bold: true, tone: "ink" });
+}
+
+/** Welcome sign poster: big heading, names, date and details that scale with the page. */
+function drawWelcomeSign(face: CardFace, rect: CardRect, design: DesignSpec, ops: CardOp[], unit: number) {
+  const u = unit;
+  const base = Math.min(rect.w / 5, rect.h / 6.2) * u;
+  const pad = Math.min(rect.w, rect.h) * 0.075;
+  ops.push({ kind: "rect", x: rect.x, y: rect.y, w: rect.w, h: rect.h, fill: "white" });
+  simpleFrame(rect, design, ops, pad * 0.4, 0.09 * base);
+  const cx = rect.x + rect.w / 2;
+  const innerW = rect.w - pad * 3;
+  const areaTop = rect.y + pad * 1.35;
+  const areaBottom = rect.y + rect.h - pad * 1.35;
+  const available = areaBottom - areaTop;
+  const headlineLines = String(face.headline ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const details = (face.details ?? []).map((line) => line.trim()).filter(Boolean).slice(0, 6);
+  const out: CardOp[] = [];
+  type Row = { gap: number; height: number; draw: (top: number) => void };
+
+  function layout(k: number): { rows: Row[]; height: number; s: number } {
+    const s = base * k;
+    const rows: Row[] = [];
+    const diamond = 0.04 * s;
+    const ruleHalf = Math.min(innerW * 0.24, 1.0 * s);
+
+    const pushOrnament = (gap: number) => {
+      rows.push({
+        gap,
+        height: diamond * 2,
+        draw: (top) => inviteOrnament(out, cx, top + diamond, ruleHalf, diamond),
+      });
+    };
+
+    const heading = fitParagraph(face.title, innerW, 1.35 * s, 0.44 * s, 0.2 * s, design, { bold: true, lineHeight: 1.04 });
+    rows.push({
+      gap: 0,
+      height: heading.lines.length * heading.size * 1.04,
+      draw: (top) => {
+        heading.lines.forEach((line, index) =>
+          centredText(out, line, cx, top + heading.size * 0.84 + index * heading.size * 1.04, heading.size, design, { bold: true, tone: "ink" })
+        );
+      },
+    });
+
+    pushOrnament(0.42);
+
+    if (face.subtitle) {
+      const names = fitParagraph(face.subtitle, innerW, 0.7 * s, 0.24 * s, 0.12 * s, design, { bold: true, lineHeight: 1.15 });
+      rows.push({
+        gap: 0.42,
+        height: names.lines.length * names.size * 1.15,
+        draw: (top) => {
+          names.lines.forEach((line, index) =>
+            centredText(out, line, cx, top + names.size * 0.84 + index * names.size * 1.15, names.size, design, { bold: true, tone: "accent" })
+          );
+        },
+      });
+    }
+
+    if (headlineLines.length) {
+      const dateFits = headlineLines.map((line) =>
+        fitParagraph(line, innerW, 0.5 * s, 0.17 * s, 0.1 * s, design, { lineHeight: 1.3 })
+      );
+      const dateGap = 0.03 * s;
+      const dateH = dateFits.reduce((sum, fit) => sum + fit.lines.length * fit.size * 1.3, 0) + dateGap * Math.max(0, dateFits.length - 1);
+      rows.push({
+        gap: 0.55,
+        height: dateH,
+        draw: (top) => {
+          let cursor = top;
+          dateFits.forEach((fit) => {
+            fit.lines.forEach((line, index) =>
+              centredText(out, line, cx, cursor + fit.size * 0.82 + index * fit.size * 1.3, fit.size, design, { tone: "ink" })
+            );
+            cursor += fit.lines.length * fit.size * 1.3 + dateGap;
+          });
+        },
+      });
+    }
+
+    if (details.length) {
+      const detailFits = details.map((line) =>
+        fitParagraph(line, innerW, 0.34 * s, 0.125 * s, 0.075 * s, design, { lineHeight: 1.34 })
+      );
+      const detailGap = 0.03 * s;
+      const detailH = detailFits.reduce((sum, fit) => sum + fit.lines.length * fit.size * 1.34, 0) + detailGap * Math.max(0, detailFits.length - 1);
+      rows.push({
+        gap: 0.6,
+        height: detailH,
+        draw: (top) => {
+          let cursor = top;
+          detailFits.forEach((fit) => {
+            fit.lines.forEach((line, index) =>
+              centredText(out, line, cx, cursor + fit.size * 0.82 + index * fit.size * 1.34, fit.size, design, { tone: "soft" })
+            );
+            cursor += fit.lines.length * fit.size * 1.34 + detailGap;
+          });
+        },
+      });
+    }
+
+    const height = rows.reduce((sum, row) => sum + row.gap * s + row.height, 0);
+    return { rows, height, s };
+  }
+
+  let chosen = layout(1);
+  if (chosen.height > available) {
+    for (let k = 0.97; k >= 0.45; k -= 0.03) {
+      const trial = layout(k);
+      chosen = trial;
+      if (trial.height <= available) break;
+    }
+  }
+
+  let cursor = areaTop + Math.max(0, (available - chosen.height) * 0.48);
+  chosen.rows.forEach((row) => {
+    cursor += row.gap * chosen.s;
+    row.draw(cursor);
+    cursor += row.height;
+  });
+  out.forEach((op) => ops.push(op));
+}
+
 export function cardOps(face: CardFace, rect: CardRect, design: DesignSpec, unit = 1): CardOp[] {
   const ops: CardOp[] = [];
   if (face.style === "stat") drawStatsCard(face, rect, design, ops, unit);
@@ -606,6 +1035,11 @@ export function cardOps(face: CardFace, rect: CardRect, design: DesignSpec, unit
   else if (face.style === "memory") drawMemoryCard(face, rect, design, ops, unit);
   else if (face.style === "playingBack") drawCardBack("playing", face, rect, design, ops, unit);
   else if (face.style === "memoryBack") drawCardBack("memory", face, rect, design, ops, unit);
+  else if (face.style === "invite") drawInviteCard(face, rect, design, ops, unit);
+  else if (face.style === "inviteBack") drawInviteBack(face, rect, design, ops, unit);
+  else if (face.style === "tentName") drawPlacePanel(face, rect, design, ops, unit);
+  else if (face.style === "tentNumber") drawTableNumber(face, rect, design, ops, unit);
+  else if (face.style === "sign") drawWelcomeSign(face, rect, design, ops, unit);
   else frameStyle(design, rect, ops);
   return ops;
 }

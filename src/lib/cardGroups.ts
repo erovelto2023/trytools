@@ -3,7 +3,8 @@ export type CardGroup =
   | "Oracle & Reflection"
   | "Party & Challenge"
   | "Learning"
-  | "Kitchen & Home";
+  | "Kitchen & Home"
+  | "Weddings & Events";
 
 export const CARD_GROUPS: { name: CardGroup; slug: string; description: string }[] = [
   {
@@ -31,6 +32,11 @@ export const CARD_GROUPS: { name: CardGroup; slug: string; description: string }
     slug: "kitchen-home",
     description: "Landscape recipe cards sized for a standard recipe box.",
   },
+  {
+    name: "Weddings & Events",
+    slug: "weddings-events",
+    description: "Print-ready wedding invitations, save-the-date cards, place cards, table numbers and welcome signs.",
+  },
 ];
 
 const GROUP_BY_SLUG: Record<string, CardGroup> = {
@@ -43,6 +49,8 @@ const GROUP_BY_SLUG: Record<string, CardGroup> = {
   "flashcard-maker": "Learning",
   "memory-match-card-maker": "Learning",
   "recipe-card-maker": "Kitchen & Home",
+  "wedding-invitation-maker": "Weddings & Events",
+  "place-card-maker": "Weddings & Events",
 };
 
 export function cardGroupFor(slug: string): CardGroup | undefined {

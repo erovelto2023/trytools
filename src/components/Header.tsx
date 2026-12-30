@@ -172,8 +172,8 @@ export default function Header({
             <Link href="/marketplace" className="btn-ghost">
               Marketplace
             </Link>
-            <Link href="/#categories" className="btn-ghost">
-              Categories
+            <Link href="/hubs" className="btn-ghost">
+              Hubs
             </Link>
             <Link href="/daily" className="btn-ghost">
               Daily challenges
@@ -338,8 +338,8 @@ export default function Header({
               <Link href="/marketplace" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 Marketplace
               </Link>
-              <Link href="/#categories" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
-                Categories
+              <Link href="/hubs" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                Hubs
               </Link>
               <Link href="/daily" onClick={() => setMobileOpen(false)} className="inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 <CalendarDays className="h-4 w-4 text-slate-400" /> Daily challenges

@@ -5,9 +5,9 @@ import {
   Briefcase,
   CalendarDays,
   Check,
+  Compass,
   Gift,
   Layers,
-  Megaphone,
   ShieldCheck,
   Sparkles,
   Zap,
@@ -20,7 +20,9 @@ import ToolLetterNav from "@/components/ToolLetterNav";
 import PostCard from "@/components/PostCard";
 import RecentlyUsedTools from "@/components/RecentlyUsedTools";
 import FloatingAd from "@/components/FloatingAd";
-import { categories, popularTools, suggestedTools, tools } from "@/lib/tools";
+import { ToolIcon } from "@/components/ToolIcon";
+import { categories, categorySlug, popularTools, suggestedTools, tools } from "@/lib/tools";
+import { HUBS } from "@/lib/hubs";
 import { letterCounts } from "@/lib/tool-letter";
 import { getPublishedPosts } from "@/lib/blog";
 import { dailyChallenges } from "@/lib/daily-challenges";
@@ -49,6 +51,13 @@ export default async function HomePage() {
             <div className="text-center lg:text-left">
               <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
                 <Link
+                  href="/wedding"
+                  className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-[12px] font-medium text-brand-700 transition hover:border-brand-300"
+                >
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  New: wedding invitations, place cards &amp; planner
+                </Link>
+                <Link
                   href="/word-guess/play/daily"
                   className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-[12px] font-medium text-brand-700 transition hover:border-brand-300"
                 >
@@ -61,13 +70,6 @@ export default async function HomePage() {
                 >
                   <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
                   New: The Entrepreneur OS for small business
-                </Link>
-                <Link
-                  href="/tools/social-media-content-machine"
-                  className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-[12px] font-medium text-brand-700 transition hover:border-brand-300"
-                >
-                  <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
-                  New: Social Media Content Machine
                 </Link>
                 <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/70 px-3.5 py-1.5 text-[12px] font-medium text-slate-600">
                   <Zap className="h-3.5 w-3.5 text-brand-600" aria-hidden="true" />
@@ -82,7 +84,7 @@ export default async function HomePage() {
 
               <p className="mx-auto mt-4 max-w-xl text-[16px] leading-7 text-slate-600 lg:mx-0">
                 Create, convert, calculate, organize, solve and play — all from one toolbox that runs in
-                your browser. No installs, and your files never leave your device.
+                your browser. Search for a tool, or start with one of {HUBS.length} hubs.
               </p>
 
               <HeroSearch toolCount={tools.length} />
@@ -101,11 +103,11 @@ export default async function HomePage() {
               </div>
 
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-                <Link href="/tools" className="btn-primary">
-                  Explore tools <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <Link href="/#hubs" className="btn-primary">
+                  Browse the hubs <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
-                <Link href="/#categories" className="btn-secondary">
-                  Browse categories
+                <Link href="/tools" className="btn-secondary">
+                  All {tools.length} tools A–Z
                 </Link>
               </div>
             </div>
@@ -146,6 +148,81 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Hubs: the main way to get around. Every tool lives in one hub. */}
+      <section id="hubs" className="relative border-b border-slate-200/70 bg-slate-50/60">
+        <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-xl">
+              <p className="flex items-center gap-2 text-xs font-semibold tracking-wider text-brand-600 uppercase">
+                <Compass className="h-3.5 w-3.5" aria-hidden="true" /> Browse by hub
+              </p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+                Pick a hub, find your tools
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                {HUBS.length} hubs group all {tools.length} tools by the job you want to do — from
+                weddings and puzzles to money, home, business and video.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/hubs" className="btn-secondary">
+                See all hubs <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link href="/tools" className="btn-secondary">
+                All tools A–Z
+              </Link>
+            </div>
+          </div>
+
+          <div className="mt-7 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+            {HUBS.map((hub) => (
+              <Link
+                key={hub.slug}
+                href={hub.href}
+                className="group relative flex items-start gap-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lg hover:shadow-brand-900/8 sm:p-5"
+              >
+                <span
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-linear-to-br ${hub.gradient} text-white shadow-sm shadow-slate-900/10 transition duration-200 group-hover:scale-105`}
+                >
+                  <ToolIcon name={hub.icon} className="h-5 w-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="block text-[15px] font-semibold tracking-tight text-slate-900 group-hover:text-brand-700">
+                      {hub.name}
+                    </span>
+                    <span className="mt-0.5 shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-semibold text-slate-600 transition group-hover:bg-brand-50 group-hover:text-brand-700">
+                      {hub.slugs.length} {hub.slugs.length === 1 ? "tool" : "tools"}
+                    </span>
+                  </span>
+                  <span className="mt-1 block text-[12.5px] leading-5 text-slate-500">{hub.tagline}</span>
+                  <span className="mt-2.5 inline-flex items-center gap-1 text-[11.5px] font-semibold text-brand-600">
+                    Open hub <ArrowRight className="h-3 w-3 transition group-hover:translate-x-0.5" aria-hidden="true" />
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </div>
+
+          <div className="mt-8 flex flex-col gap-2.5 rounded-2xl border border-slate-200 bg-white/70 px-4 py-4 sm:flex-row sm:items-center">
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+              <Layers className="h-3.5 w-3.5" aria-hidden="true" /> Or browse by category
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {categories.map((category) => (
+                <Link
+                  key={category.slug}
+                  href={`/categories/${categorySlug(category.name)}`}
+                  className="chip transition hover:border-brand-300 hover:text-brand-700"
+                >
+                  {category.name}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
       <RecentlyUsedTools framed />
 
       {/* Popular tools with a fresh mix on each visit. */}
@@ -164,8 +241,8 @@ export default async function HomePage() {
             <Link href="/tools" className="btn-secondary">
               All {tools.length} tools A–Z <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-            <Link href="/#categories" className="btn-secondary">
-              Browse {categories.length} categories <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <Link href="/hubs" className="btn-secondary">
+              Browse {HUBS.length} hubs <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </div>
@@ -184,85 +261,10 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Category discovery, shown before the games so tools come first. */}
-      <section id="categories" className="border-y border-slate-200/70 bg-slate-50/60">
-        <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-xl">
-              <p className="flex items-center gap-2 text-xs font-semibold tracking-wider text-brand-600 uppercase">
-                <Layers className="h-3.5 w-3.5" aria-hidden="true" /> Explore categories
-              </p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-                Find your way around
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                {categories.length} focused collections, from text and PDF to printable puzzles, games
-                and eating-habit planners.
-              </p>
-            </div>
-            <Link href="/tools" className="btn-secondary">
-              See everything <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-            {categories.map((category) => {
-              const count = tools.filter((tool) => tool.category === category.name).length;
-              return (
-                <Link
-                  key={category.slug}
-                  href={`/categories/${category.slug}`}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg hover:shadow-brand-900/10"
-                >
-                  <div className="relative aspect-[16/9] overflow-hidden bg-slate-100">
-                    <Image
-                      src={category.image}
-                      alt=""
-                      fill
-                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
-                      className="object-cover transition duration-300 group-hover:scale-105"
-                    />
-                    <span className="absolute inset-0 bg-linear-to-t from-slate-950/85 via-slate-950/15 to-transparent" />
-                    <span className="absolute inset-x-3 bottom-2.5 flex items-end justify-between gap-1.5 sm:inset-x-4 sm:bottom-3">
-                      <h3 className="text-sm font-semibold text-white sm:text-base">{category.name}</h3>
-                      <span className="shrink-0 rounded-full border border-white/25 bg-black/35 px-1.5 py-0.5 text-[10px] font-semibold text-white sm:px-2 sm:text-[11px]">
-                        {count} {count === 1 ? "tool" : "tools"}
-                      </span>
-                    </span>
-                  </div>
-                  <p className="line-clamp-3 p-3 text-[12px] leading-5 text-slate-500 sm:p-4 sm:text-[12.5px]">
-                    {category.description}
-                  </p>
-                </Link>
-              );
-            })}
-
-            <Link
-              href="/tools"
-              className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-dashed border-slate-300 bg-white/60 p-4 transition hover:border-brand-300 hover:bg-white sm:p-5"
-            >
-              <div>
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-linear-to-br from-cyan-500 to-violet-600 text-white sm:h-11 sm:w-11">
-                  <Layers className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <h3 className="mt-3 text-sm font-semibold text-slate-900 sm:mt-4 sm:text-base">See everything</h3>
-                <p className="mt-1 text-[12px] leading-5 text-slate-500 sm:text-[12.5px]">
-                  All {tools.length} tools in one searchable list, A to Z.
-                </p>
-              </div>
-              <span className="mt-4 inline-flex items-center gap-1 text-[12px] font-semibold text-brand-600 sm:mt-5">
-                Open the directory{" "}
-                <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" aria-hidden="true" />
-              </span>
-            </Link>
-          </div>
-        </div>
-      </section>
-
       {/* Daily challenges as the featured break. */}
       <section
         aria-labelledby="daily-heading"
-        className="relative overflow-hidden border-b border-slate-200/70 bg-slate-950"
+        className="relative overflow-hidden border-y border-slate-200/70 bg-slate-950"
       >
         <div className="pointer-events-none absolute -top-32 left-1/4 h-80 w-80 rounded-full bg-sky-500/20 blur-3xl" />
         <div className="pointer-events-none absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-violet-500/20 blur-3xl" />
@@ -388,10 +390,10 @@ export default async function HomePage() {
                 Create free account
               </Link>
               <Link
-                href="/tools"
+                href="/hubs"
                 className="rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
               >
-                Explore tools
+                Explore the hubs
               </Link>
             </div>
           </div>

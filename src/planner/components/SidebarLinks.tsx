@@ -21,6 +21,12 @@ export default function SidebarLinks() {
 
   const sections: SidebarSection[] = [
     {
+      title: 'Free Wedding Tools',
+      links: [
+        { href: '/wedding', icon: 'invitation', label: 'Wedding Hub', description: 'Cards, signs, budget tools' },
+      ]
+    },
+    {
       title: 'Phase 1: Planning & Legal',
       links: [
         { href: '/planner', icon: 'dashboard', label: 'Dashboard' },

@@ -2,7 +2,7 @@ import type { DecorativePattern, DesignSpec } from "../word-search/types";
 import type { LabShape } from "../wordlab/types";
 
 /** Card sizes are real print sizes in inches. */
-export type CardSizeId = "poker" | "tarot" | "quote" | "square" | "recipe";
+export type CardSizeId = "poker" | "tarot" | "quote" | "square" | "recipe" | "invite5x7" | "invite4x6" | "inviteSquare";
 
 export type CardSize = { id: CardSizeId; label: string; w: number; h: number };
 
@@ -12,6 +12,9 @@ export const CARD_SIZES: Record<CardSizeId, CardSize> = {
   quote: { id: "quote", label: 'Quote (3" × 5")', w: 3, h: 5 },
   square: { id: "square", label: 'Square (2.5" × 2.5")', w: 2.5, h: 2.5 },
   recipe: { id: "recipe", label: 'Recipe (6" × 4")', w: 6, h: 4 },
+  invite5x7: { id: "invite5x7", label: 'Wedding invitation (5" × 7")', w: 5, h: 7 },
+  invite4x6: { id: "invite4x6", label: 'Save-the-date postcard (4" × 6")', w: 4, h: 6 },
+  inviteSquare: { id: "inviteSquare", label: 'Square invitation (5" × 5")', w: 5, h: 5 },
 };
 
 /**
@@ -31,7 +34,12 @@ export type CardStyle =
   | "playing"
   | "playingBack"
   | "memory"
-  | "memoryBack";
+  | "memoryBack"
+  | "invite"
+  | "inviteBack"
+  | "tentName"
+  | "tentNumber"
+  | "sign";
 
 export type CardStat = { label: string; value: string };
 
@@ -51,6 +59,10 @@ export type CardFace = {
   meta?: string;
   /** Two answers for duel cards. */
   choices?: [string, string];
+  /** Date or occasion line on invitation cards; each line prints on its own row. */
+  headline?: string;
+  /** Extra detail lines printed under the headline on invitation cards. */
+  details?: string[];
   /** Headed columns used by recipe cards. */
   sections?: { title: string; lines: string[] }[];
   /** Procedural art drawn inside the card's art window or full face. */
@@ -93,6 +105,8 @@ export type CardSpec = {
   text: string;
   number: number;
   option: string;
+  /** Second choice input, such as the card type on the wedding invitations. */
+  choice: string;
   flag: boolean;
   seed: number;
 };
@@ -102,6 +116,7 @@ export type CardField =
   | { key: "text"; label: string; placeholder?: string; hint?: string; rows?: number }
   | { key: "number"; label: string; min?: number; max?: number; step?: number; hint?: string }
   | { key: "option"; label: string; options: { value: string; label: string }[]; hint?: string }
+  | { key: "choice"; label: string; options: { value: string; label: string }[]; hint?: string }
   | { key: "flag"; label: string; hint?: string };
 
 export type CardExample = { label: string; spec: Partial<CardSpec> };
@@ -115,6 +130,16 @@ export type CardToolConfig = {
   defaults?: Partial<CardSpec>;
   examples?: CardExample[];
   size: CardSizeId;
+  /** When set, the option field picks the card size instead of the fixed size above. */
+  sizeForOption?: Record<string, CardSizeId>;
+  /** Friendlier field labels for tools that are not a deck of game cards. */
+  titleLabel?: string;
+  subtitleLabel?: string;
+  deckLabel?: string;
+  /** First-run design values merged over the studio defaults. */
+  design?: Partial<DesignSpec>;
+  /** Hide deck-only controls (Reshuffle, Save for books, Book tab) for tools that print single cards, not decks. */
+  hideDeckExtras?: boolean;
   build: (spec: CardSpec) => CardBuild;
 };
 

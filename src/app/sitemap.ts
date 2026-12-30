@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { categories, tools } from "@/lib/tools";
+import { HUBS } from "@/lib/hubs";
 import { getAllLivePosts } from "@/lib/blog";
 import { authorSlug, collectTags } from "@/lib/blog-query";
 import { redirectForTool } from "@/lib/tool-redirects";
@@ -18,6 +19,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/`, lastModified: now, changeFrequency: "weekly", priority: 1 },
     { url: `${siteUrl}/tools`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: `${siteUrl}/habits`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${siteUrl}/wedding`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${siteUrl}/hubs`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+    ...HUBS.filter((hub) => !hub.custom).map((hub) => ({
+      url: `${siteUrl}/hubs/${hub.slug}`,
+      lastModified: now,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
     { url: `${siteUrl}/blog`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
     { url: `${siteUrl}/blog/network`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
     { url: `${siteUrl}/pricing`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },

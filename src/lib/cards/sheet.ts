@@ -9,6 +9,7 @@ export function defaultCardSpec(): CardSpec {
     text: "",
     number: 1,
     option: "",
+    choice: "",
     flag: false,
     seed: 17,
   };

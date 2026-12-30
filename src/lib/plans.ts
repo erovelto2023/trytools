@@ -44,6 +44,8 @@ export const TOOL_MIN_PLAN: Record<string, PlanId> = {
   "habit-tracker": "free",
   "hunger-check": "free",
   "habit-cost-calculator": "free",
+  "wedding-budget-calculator": "free",
+  "place-card-maker": "free",
   "habit-symptom-checker": "free",
   "habit-risk-snapshot": "free",
   "kids-eating-habits": "free",

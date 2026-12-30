@@ -82,6 +82,22 @@ export const CARD_TOOLS: CardCatalogEntry[] = [
     ["memory game", "matching pairs", "memory cards", "concentration game", "kids game", "printable cards"]
   ),
   entry(
+    "wedding-invitation-maker",
+    "Wedding Invitation & Save-the-Date Maker",
+    "Design print-ready wedding invitations and save-the-date cards in 5 × 7, 4 × 6 and square sizes.",
+    "Type the couple's names, the date and the details, and the card is laid out like a classic wedding invitation with a fine double border, a small ornament and centred type. Choose a wedding invitation or a save-the-date card, then pick 5 × 7, 4 × 6 or 5 × 5 square. Add a matching back with a monogram if you want one. Switch to the Design tab for the font, colours, border and paper size, then download a print-ready PDF with cut marks. Everything is drawn in your browser — nothing is uploaded and no sign-in is needed.",
+    "Mail",
+    [
+      "wedding invitation",
+      "invitation maker",
+      "save the date",
+      "wedding invitation template",
+      "printable invitation",
+      "save the date card",
+      "wedding stationery",
+    ]
+  ),
+  entry(
     "recipe-card-maker",
     "Recipe Card Maker",
     "Print landscape recipe cards with ingredients and numbered method columns.",

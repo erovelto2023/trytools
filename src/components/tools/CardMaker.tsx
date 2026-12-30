@@ -8,7 +8,7 @@ import PagePreview from "./wordsearch/PagePreview";
 import { BORDERS, FONTS, PAGE_PRESETS, PATTERNS, defaultDesign } from "@/lib/word-search/presets";
 import type { DecorativePattern, DesignSpec } from "@/lib/word-search/types";
 import { downloadPdf } from "@/lib/word-search/pdf";
-import { configForCard, CARD_TOOL_CONFIGS } from "@/lib/cards/tools";
+import { configForCard, CARD_TOOL_CONFIGS, cardSizeFor } from "@/lib/cards/tools";
 import { CARD_TOOLS } from "@/lib/cards/catalog";
 import { defaultCardSpec } from "@/lib/cards/sheet";
 import { buildDeckPages } from "@/lib/cards/layout";
@@ -43,13 +43,14 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
   );
 }
 
-function cardDesign(): DesignSpec {
+function cardDesign(extra?: Partial<DesignSpec>): DesignSpec {
   return {
     ...defaultDesign(),
     border: "rounded",
     titleColor: "#1d4ed8",
     gridColor: "#0f172a",
     pageNumbers: true,
+    ...extra,
   };
 }
 
@@ -69,7 +70,7 @@ export default function CardMaker({ card }: { card: string }) {
   );
 
   const [spec, setSpec] = useState<CardSpec>(defaults);
-  const [design, setDesign] = useState<DesignSpec>(cardDesign);
+  const [design, setDesign] = useState<DesignSpec>(() => cardDesign(config?.design));
   const [book, setBook] = useState<CardBookSpec>(() => ({ title: defaults.title, subtitle: "", author: "", pages: [] }));
   const [previewBookPageId, setPreviewBookPageId] = useState<string | null>(null);
   const [tab, setTab] = useState<"deck" | "design" | "book">("deck");
@@ -91,20 +92,24 @@ export default function CardMaker({ card }: { card: string }) {
     }
   }, [config, spec]);
 
+  const deckExtras = config?.hideDeckExtras !== true;
+  const tabIds = (deckExtras ? ["deck", "design", "book"] : ["deck", "design"]) as readonly ("deck" | "design" | "book")[];
+  const activeTab = tabIds.includes(tab) ? tab : "deck";
   const twoSided = Boolean(build?.deck.backs?.length);
   const withBacks = twoSided && includeBacks;
+  const cardSize = config ? cardSizeFor(config, spec) : "poker";
 
   const deck = useMemo(
     () =>
       buildDeckPages({
         faces: build?.deck.faces ?? [],
         backs: build?.deck.backs,
-        cardSize: config?.size ?? "poker",
+        cardSize,
         design,
         includeBacks: withBacks,
         cutMarks,
       }),
-    [build, config, design, withBacks, cutMarks]
+    [build, cardSize, design, withBacks, cutMarks]
   );
 
   // Book pages never carry the standalone sheet footer: the book renderer
@@ -114,18 +119,18 @@ export default function CardMaker({ card }: { card: string }) {
       buildDeckPages({
         faces: build?.deck.faces ?? [],
         backs: build?.deck.backs,
-        cardSize: config?.size ?? "poker",
+        cardSize,
         design,
         includeBacks: twoSided,
         cutMarks,
         sheetFooter: false,
       }),
-    [build, config, design, twoSided, cutMarks]
+    [build, cardSize, design, twoSided, cutMarks]
   );
 
   const bookPages = useMemo(() => cardBookToPdfPages(book, bookDeck), [book, bookDeck]);
   const bookIndex = previewBookPageId ? book.pages.findIndex((page) => page.id === previewBookPageId) : -1;
-  const bookPreviewIndex = bookIndex >= 0 ? bookIndex : tab === "book" && book.pages.length ? 0 : -1;
+  const bookPreviewIndex = bookIndex >= 0 ? bookIndex : activeTab === "book" && book.pages.length ? 0 : -1;
   const bookPreviewPage = bookPreviewIndex >= 0 ? bookPages[bookPreviewIndex] : null;
 
   const view = backView === "backs" && withBacks ? "backs" : "fronts";
@@ -139,7 +144,7 @@ export default function CardMaker({ card }: { card: string }) {
       if (raw) {
         const draft = JSON.parse(raw) as { spec?: CardSpec; design?: DesignSpec; book?: CardBookSpec };
         if (draft.spec) setSpec({ ...defaults, ...draft.spec, title: draft.spec.title || defaults.title });
-        if (draft.design) setDesign({ ...cardDesign(), ...draft.design });
+        if (draft.design) setDesign({ ...cardDesign(config?.design), ...draft.design });
         if (draft.book) setBook((current) => ({ ...current, ...draft.book, pages: Array.isArray(draft.book?.pages) ? draft.book.pages : [] }));
       }
     } catch {
@@ -385,6 +390,23 @@ export default function CardMaker({ card }: { card: string }) {
         </div>
       );
     }
+    if (field.key === "choice") {
+      return (
+        <div key={field.key}>
+          <Select
+            label={field.label}
+            value={spec.choice}
+            options={field.options}
+            onChange={(event) => patchSpec({ choice: event.target.value })}
+          />
+          {field.hint ? (
+            <div className="mt-1">
+              <Hint>{field.hint}</Hint>
+            </div>
+          ) : null}
+        </div>
+      );
+    }
     return (
       <div key={field.key}>
         <Toggle label={field.label} checked={spec.flag} onChange={(value) => patchSpec({ flag: value })} />
@@ -418,12 +440,16 @@ export default function CardMaker({ card }: { card: string }) {
               {busy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
               Download PDF
             </button>
-            <button type="button" onClick={() => patchSpec({ seed: Math.floor(Math.random() * 1_000_000) })} className="btn-secondary">
-              <RefreshCw className="h-4 w-4" /> Reshuffle
-            </button>
-            <button type="button" onClick={saveDeckForBooks} className="btn-secondary">
-              <BookOpen className="h-4 w-4" /> Save for books
-            </button>
+            {deckExtras ? (
+              <>
+                <button type="button" onClick={() => patchSpec({ seed: Math.floor(Math.random() * 1_000_000) })} className="btn-secondary">
+                  <RefreshCw className="h-4 w-4" /> Reshuffle
+                </button>
+                <button type="button" onClick={saveDeckForBooks} className="btn-secondary">
+                  <BookOpen className="h-4 w-4" /> Save for books
+                </button>
+              </>
+            ) : null}
           </div>
         </div>
 
@@ -459,7 +485,7 @@ export default function CardMaker({ card }: { card: string }) {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)]">
         <div className="space-y-4">
           <div className="flex flex-wrap gap-1 rounded-2xl border border-slate-200 bg-white p-1.5">
-            {(["deck", "design", "book"] as const).map((id) => (
+            {tabIds.map((id) => (
               <button
                 key={id}
                 type="button"
@@ -471,22 +497,22 @@ export default function CardMaker({ card }: { card: string }) {
                   tab === id ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"
                 }`}
               >
-                {id === "design" ? "Design" : id === "book" ? "Book" : "Deck"}
+                {id === "design" ? "Design" : id === "book" ? "Book" : (config.deckLabel ?? "Deck")}
               </button>
             ))}
           </div>
 
           <div className="card p-5">
-            {tab === "deck" ? (
+            {activeTab === "deck" ? (
               <div className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Input
-                    label={config.size === "recipe" ? "Recipe name" : "Deck title"}
+                    label={config.titleLabel ?? (config.size === "recipe" ? "Recipe name" : "Deck title")}
                     value={spec.title}
                     onChange={(event) => patchSpec({ title: event.target.value })}
                   />
                   <Input
-                    label="Subtitle"
+                    label={config.subtitleLabel ?? "Subtitle"}
                     value={spec.subtitle}
                     onChange={(event) => patchSpec({ subtitle: event.target.value })}
                     placeholder="Optional line under the title"
@@ -531,7 +557,7 @@ export default function CardMaker({ card }: { card: string }) {
 
                 {build?.note ? <Hint>{build.note}</Hint> : null}
               </div>
-            ) : tab === "design" ? (
+            ) : activeTab === "design" ? (
               <div className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Select
@@ -725,7 +751,7 @@ export default function CardMaker({ card }: { card: string }) {
         <div className="space-y-4">
           <div className="card p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              {tab === "book" ? (
+              {activeTab === "book" ? (
                 <>
                   <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Book preview</span>
                   <div className="flex items-center gap-1 text-[11px] text-slate-500">
@@ -803,7 +829,7 @@ export default function CardMaker({ card }: { card: string }) {
             </div>
 
             <div className="mx-auto max-w-[430px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-              {tab === "book" ? (
+              {activeTab === "book" ? (
                 bookPreviewPage ? (
                   <PagePreview
                     design={design}
@@ -827,11 +853,11 @@ export default function CardMaker({ card }: { card: string }) {
                 {design.landscape ? " · landscape" : ""}
               </span>
               <span>
-                {tab === "book"
+                {activeTab === "book"
                   ? "Card pages print inside the book"
                   : view === "backs"
                     ? "Mirrored for duplex"
-                    : `${deck.perPage} cards per sheet`}
+                    : `${deck.perPage} ${deck.perPage === 1 ? "card" : "cards"} per sheet`}
               </span>
             </div>
           </div>

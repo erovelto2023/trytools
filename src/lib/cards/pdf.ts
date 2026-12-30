@@ -216,3 +216,32 @@ export async function cardPdfBytes(job: { deck: CardDeckPages; design: DesignSpe
   const doc = await buildDocument({ pages, design: job.design, title: job.title ?? "Card deck" });
   return doc.output("arraybuffer") as ArrayBuffer;
 }
+
+/** Builds a PDF from free-standing ops pages, each page using its own size. */
+async function buildOpsDocument(job: { pages: CardOpsPage[]; design: DesignSpec; title: string }): Promise<Doc> {
+  const { jsPDF: JsPdf } = await import("jspdf");
+  const first = job.pages[0] ?? { pageW: 8.5, pageH: 11, ops: [] };
+  const orient = (page: CardOpsPage) => (page.pageW > page.pageH ? "landscape" : "portrait");
+  const doc = new JsPdf({
+    unit: "in",
+    format: [first.pageW, first.pageH],
+    orientation: orient(first),
+    compress: true,
+  });
+  doc.setProperties({ title: job.title || "Print", creator: "TryTools" });
+  job.pages.forEach((page, index) => {
+    if (index > 0) doc.addPage([page.pageW, page.pageH], orient(page));
+    drawCardOpsPage(doc, page, job.design);
+  });
+  return doc;
+}
+
+export async function cardOpsPdfBytes(job: { pages: CardOpsPage[]; design: DesignSpec; title?: string }): Promise<ArrayBuffer> {
+  const doc = await buildOpsDocument({ pages: job.pages, design: job.design, title: job.title ?? "Print" });
+  return doc.output("arraybuffer") as ArrayBuffer;
+}
+
+export async function downloadCardOpsPdf(job: { pages: CardOpsPage[]; design: DesignSpec; title: string; fileName: string }): Promise<void> {
+  const doc = await buildOpsDocument({ pages: job.pages, design: job.design, title: job.title });
+  doc.save(job.fileName.endsWith(".pdf") ? job.fileName : `${job.fileName}.pdf`);
+}

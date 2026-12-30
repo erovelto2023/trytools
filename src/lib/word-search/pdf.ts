@@ -11,7 +11,7 @@ import {
 } from "./generator";
 import { layoutFor, pageSizeFor, letterFor, type Rect } from "./layout";
 import { defaultDesign, paletteFor } from "./presets";
-import { configForCard } from "../cards/tools";
+import { configForCard, cardSizeFor } from "../cards/tools";
 import { buildDeckPages } from "../cards/layout";
 import type { CardDeckPages, CardDeckSnapshot } from "../cards/types";
 import { decorativeShapes, type Shape } from "./patterns";
@@ -890,7 +890,7 @@ export function bookToPdfPages(book: BookSpec, design?: DesignSpec): PdfPage[] {
       const deck = buildDeckPages({
         faces: build.deck.faces,
         backs: build.deck.backs,
-        cardSize: config.size,
+        cardSize: cardSizeFor(config, snapshot.spec),
         design: pageDesign,
         includeBacks: Boolean(build.deck.backs?.length),
         cutMarks: true,

@@ -61,7 +61,7 @@ import { bookToPdfPages, downloadPdf, puzzleFromSnapshot, type PdfPage } from "@
 import { imageFileToDataUrl } from "@/lib/word-search/media";
 import { layoutFor, pageSizeFor } from "@/lib/word-search/layout";
 import { loadSavedCardDecks, type SavedCardDeck } from "@/lib/cards/decks";
-import { configForCard } from "@/lib/cards/tools";
+import { configForCard, cardSizeFor } from "@/lib/cards/tools";
 import { buildDeckPages } from "@/lib/cards/layout";
 import { CARD_TOOLS } from "@/lib/cards/catalog";
 import type { CardDeckSnapshot } from "@/lib/cards/types";
@@ -792,7 +792,7 @@ export default function WordSearchMaker() {
       const cardDeck = buildDeckPages({
         faces: build.deck.faces,
         backs: build.deck.backs,
-        cardSize: config.size,
+        cardSize: cardSizeFor(config, deck.spec),
         design,
         includeBacks: Boolean(build.deck.backs?.length),
         cutMarks: true,

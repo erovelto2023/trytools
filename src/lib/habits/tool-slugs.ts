@@ -18,7 +18,3 @@ export const HABIT_TOOL_SLUGS = [
 ] as const;
 
 export type HabitToolSlug = (typeof HABIT_TOOL_SLUGS)[number];
-
-export function isHabitToolSlug(value: string): value is HabitToolSlug {
-  return (HABIT_TOOL_SLUGS as readonly string[]).includes(value);
-}
