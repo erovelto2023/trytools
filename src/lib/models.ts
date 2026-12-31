@@ -1646,6 +1646,34 @@ export const BadgeAward: Model<BadgeAwardDoc> =
   (models.BadgeAward as Model<BadgeAwardDoc>) ||
   model<BadgeAwardDoc>("BadgeAward", BadgeAwardSchema);
 
+export type ChallengeEntryDoc = {
+  userId: string;
+  challengeId: string;
+  /** Monday of the week, YYYY-MM-DD (UTC). */
+  week: string;
+  /** Days marked done in that week, YYYY-MM-DD (UTC). */
+  days: string[];
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const ChallengeEntrySchema = new Schema<ChallengeEntryDoc>(
+  {
+    userId: { type: String, required: true },
+    challengeId: { type: String, required: true, maxlength: 60 },
+    week: { type: String, required: true, maxlength: 10 },
+    days: { type: [String], default: [] },
+  },
+  { timestamps: true }
+);
+
+ChallengeEntrySchema.index({ userId: 1, challengeId: 1, week: 1 }, { unique: true });
+ChallengeEntrySchema.index({ week: 1 });
+
+export const ChallengeEntry: Model<ChallengeEntryDoc> =
+  (models.ChallengeEntry as Model<ChallengeEntryDoc>) ||
+  model<ChallengeEntryDoc>("ChallengeEntry", ChallengeEntrySchema);
+
 export type DailyResultDoc = {
   userId: string;
   /** The name to show on the board. */

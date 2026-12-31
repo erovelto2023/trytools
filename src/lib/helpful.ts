@@ -3,6 +3,16 @@ import { PostHelpful } from "./models";
 
 export type HelpfulCounts = { yes: number; no: number };
 
+/** Tool votes live in the same table as blog votes, so the key gets a prefix. */
+export const toolHelpfulKey = (slug: string) => `tool:${slug}`;
+
+/** How many people said the tool helped. */
+export async function getToolHelpfulCount(slug: string): Promise<number> {
+  return safeDb(async () => {
+    return PostHelpful.countDocuments({ slug: toolHelpfulKey(slug), helpful: true });
+  }, 0);
+}
+
 /** How many readers said the post helped, and how many said it did not. */
 export async function getHelpfulCounts(slug: string): Promise<HelpfulCounts> {
   return safeDb(async () => {

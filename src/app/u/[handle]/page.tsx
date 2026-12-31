@@ -8,6 +8,7 @@ import { plans } from "@/lib/plans";
 import { BADGES, CARD_GAME_KEYS } from "@/lib/badges";
 import { getPlayerSnapshot } from "@/lib/player-stats";
 import { formatTime } from "@/lib/solitaire/format";
+import { countFinishedChallenges } from "@/lib/community-db";
 
 export const dynamic = "force-dynamic";
 
@@ -81,7 +82,7 @@ export async function generateMetadata({
     .slice(0, 160);
 
   return {
-    title: `${profile.name} · TryTools`,
+    title: profile.name,
     description,
     robots: { index: true, follow: true },
     openGraph: {
@@ -103,6 +104,7 @@ export default async function PublicProfilePage({
 
   const snapshot = await getPlayerSnapshot({ id: profile.id, name: profile.name });
   const earned = new Set(snapshot.badgeIds);
+  const finishedChallenges = await countFinishedChallenges(profile.id);
   /* Chess has its own line, so this total counts the four card games only. */
   const cardWins = CARD_GAME_KEYS.reduce(
     (sum, key) => sum + (snapshot.games[key]?.won ?? 0),
@@ -251,6 +253,16 @@ export default async function PublicProfilePage({
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {finishedChallenges > 0 && (
+        <section className="card mt-4 p-5">
+          <h2 className="text-sm font-semibold text-slate-800">Weekly challenges</h2>
+          <p className="mt-1 text-[12.5px] text-slate-600">
+            Finished {finishedChallenges} weekly{" "}
+            {finishedChallenges === 1 ? "challenge" : "challenges"} on the community page.
+          </p>
         </section>
       )}
 

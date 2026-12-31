@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ArrowRight, Award, Bookmark, Gift, Heart, KeyRound, LayoutGrid, Sparkles } from "lucide-react";
+import { ArrowRight, Award, Bookmark, Gift, Heart, KeyRound, LayoutGrid, Sparkles, Target } from "lucide-react";
 import { getCurrentUserRecord } from "@/lib/auth";
 import { BADGES } from "@/lib/badges";
 import { getPlayerSnapshot } from "@/lib/player-stats";
@@ -18,6 +18,9 @@ import { plans } from "@/lib/plans";
 import { accessFor, getToolAccessMap } from "@/lib/tool-access";
 import { listUserKeys } from "@/lib/user-keys";
 import { getSavedPostSlugs } from "@/lib/blog-saved";
+import ProfileShareCard from "@/components/profile/ProfileShareCard";
+import { getWeekEntries } from "@/lib/community-db";
+import { utcDayKey, weekKeyFor } from "@/lib/community";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -45,6 +48,11 @@ export default async function DashboardPage() {
   const snapshot = await getPlayerSnapshot({ id: user.id, name: user.name });
   const earned = new Set(snapshot.badgeIds);
   const nextBadge = BADGES.find((badge) => !earned.has(badge.id)) ?? null;
+  const profileUrl = user.publicProfile && user.handle ? `${siteUrl}/u/${user.handle}` : "";
+  const shareText = `See my TryTools record: ${snapshot.currentStreak}-day streak, ${earned.size} of ${BADGES.length} badges, ${snapshot.toolsUsed} tools used.`;
+  const weekEntries = await getWeekEntries(user.id, weekKeyFor(utcDayKey()));
+  const joinedChallenges = Object.keys(weekEntries).length;
+  const markedDays = Object.values(weekEntries).reduce((sum, days) => sum + days.length, 0);
 
   const favorites = user.favorites
     .map((slug) => getTool(slug))
@@ -155,6 +163,13 @@ export default async function DashboardPage() {
           </div>
         </div>
 
+        <ProfileShareCard
+          isPublic={user.publicProfile}
+          url={profileUrl}
+          title={`${user.name} on TryTools`}
+          text={shareText}
+        />
+
         {nextBadge ? (
           <div className="card mt-3 flex flex-wrap items-center gap-3 p-4">
             <span aria-hidden="true" className="text-2xl">
@@ -176,6 +191,27 @@ export default async function DashboardPage() {
             You have earned every badge. A new one will arrive with the next feature.
           </p>
         )}
+      </section>
+
+      <section className="mt-9">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Target className="h-4 w-4 text-brand-500" />
+              <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase">
+                Weekly challenges
+              </h2>
+            </div>
+            <p className="mt-1 text-sm text-slate-500">
+              {joinedChallenges === 0
+                ? "Join a 7-day self-care streak, 3 calm days or a 5-day planner. Weeks run Monday to Sunday."
+                : `You are in ${joinedChallenges} of 3 challenges this week, with ${markedDays} ${markedDays === 1 ? "day" : "days"} marked.`}
+            </p>
+          </div>
+          <Link href="/community" className="btn-secondary h-9 px-3 text-xs">
+            Open community <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </section>
 
       <section className="mt-9">

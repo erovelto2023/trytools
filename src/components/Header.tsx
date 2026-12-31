@@ -14,6 +14,7 @@ import {
   Shield,
   ShoppingBag,
   Sparkles,
+  Target,
   UserRound,
   X,
 } from "lucide-react";
@@ -343,6 +344,9 @@ export default function Header({
               </Link>
               <Link href="/daily" onClick={() => setMobileOpen(false)} className="inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 <CalendarDays className="h-4 w-4 text-slate-400" /> Daily challenges
+              </Link>
+              <Link href="/community" onClick={() => setMobileOpen(false)} className="inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                <Target className="h-4 w-4 text-slate-400" /> Weekly challenges
               </Link>
               <Link href="/blog" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 Blog

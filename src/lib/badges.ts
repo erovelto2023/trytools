@@ -25,7 +25,8 @@ export type BadgeId =
   | "night-owl"
   | "photo"
   | "story"
-  | "supporter";
+  | "supporter"
+  | "week-done";
 
 export type BadgeGroup =
   | "Start"
@@ -35,7 +36,8 @@ export type BadgeGroup =
   | "Checkers"
   | "Battleship"
   | "Daily words"
-  | "Profile";
+  | "Profile"
+  | "Community";
 
 export type Badge = {
   id: BadgeId;
@@ -195,6 +197,13 @@ export const BADGES: Badge[] = [
     icon: "💎",
     group: "Profile",
   },
+  {
+    id: "week-done",
+    name: "Week done",
+    how: "Finish a weekly challenge on the community page.",
+    icon: "🎯",
+    group: "Community",
+  },
 ];
 
 /** The four card games that count for the all-rounder badge. */
@@ -241,6 +250,8 @@ export type BadgeFacts = {
   hasPhoto: boolean;
   hasBio: boolean;
   paid: boolean;
+  /** Weekly community challenges finished, all time. */
+  challengesFinished: number;
 };
 
 const rules: Record<BadgeId, (facts: BadgeFacts) => boolean> = {
@@ -265,6 +276,7 @@ const rules: Record<BadgeId, (facts: BadgeFacts) => boolean> = {
   photo: (facts) => facts.hasPhoto,
   story: (facts) => facts.hasBio,
   supporter: (facts) => facts.paid,
+  "week-done": (facts) => facts.challengesFinished >= 1,
 };
 
 /** Every badge the facts earn, in list order. */
@@ -288,4 +300,5 @@ export const BADGE_GROUPS: BadgeGroup[] = [
   "Chess",
   "Daily words",
   "Profile",
+  "Community",
 ];

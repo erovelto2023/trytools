@@ -18,6 +18,7 @@ const none = {
   hasPhoto: false,
   hasBio: false,
   paid: false,
+  challengesFinished: 0,
 };
 
 test("a new player has no badges", () => {
@@ -128,9 +129,14 @@ test("badges come back in list order", () => {
     hasPhoto: true,
     hasBio: true,
     paid: true,
+    challengesFinished: 1,
   });
   assert.deepEqual(
     ids,
     BADGES.map((badge) => badge.id)
   );
+});
+
+test("finishing a weekly challenge opens Week done", () => {
+  assert.deepEqual(earnedBadges({ ...none, challengesFinished: 1 }), ["week-done"]);
 });

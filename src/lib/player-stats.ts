@@ -24,6 +24,7 @@ import {
 import { boardName } from "./board-name";
 import { dailyDealNumber } from "./daily";
 import { effectivePlan } from "./plans";
+import { countFinishedChallenges } from "./community-db";
 import { addUtcDays, utcDateKey } from "./word-guess/date";
 
 export type { GameKey };
@@ -135,12 +136,13 @@ export async function grantBadges(
   session: Session,
   doc: InstanceType<typeof PlayerStats>
 ): Promise<BadgeId[]> {
-  const [user, wordPlayed, wordWins] = await Promise.all([
+  const [user, wordPlayed, wordWins, challengesFinished] = await Promise.all([
     User.findById(session.id)
       .select("plan planStatus planRenewsAt cancelAtPeriodEnd avatar bio")
       .lean(),
     DailyResult.countDocuments({ userId: session.id, game: "word-guess" }),
     DailyResult.countDocuments({ userId: session.id, game: "word-guess", won: true }),
+    countFinishedChallenges(session.id),
   ]);
 
   const games = (doc.games ?? {}) as Record<string, PlayerGameRecord>;
@@ -164,6 +166,7 @@ export async function grantBadges(
     hasPhoto: Boolean(user?.avatar),
     hasBio: (user?.bio ?? "").trim().length >= 40,
     paid: user ? effectivePlan(user) !== "free" : false,
+    challengesFinished,
   };
 
   const earned = earnedBadges(facts);

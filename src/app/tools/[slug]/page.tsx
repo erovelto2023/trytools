@@ -21,6 +21,9 @@ import { accessFor, getToolAccessMap, getToolExportMapCached, lowestPlanFor } fr
 import { blockedFor, exportRuleFor, saveLimitFor, saveLimitLabel } from "@/lib/tool-exports";
 import { categoryStyle } from "@/lib/category-style";
 import PlanGate from "@/components/tools/PlanGate";
+import ToolHelpful from "@/components/tools/ToolHelpful";
+import ToolTips from "@/components/tools/ToolTips";
+import { getToolHelpfulCount } from "@/lib/helpful";
 
 export const dynamic = "force-dynamic";
 
@@ -58,10 +61,11 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
   if (!tool) notFound();
 
   const related = relatedTools(tool);
-  const [affiliates, advertisements, guides] = await Promise.all([
+  const [affiliates, advertisements, guides, helpfulCount] = await Promise.all([
     getFloatingAffiliates("tool"),
     getFloatingAdvertisements(),
     getPostsForTool(tool.slug, 3),
+    getToolHelpfulCount(tool.slug),
   ]);
 
   const viewer = await getCurrentUserRecord();
@@ -295,6 +299,10 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
           </div>
         )}
 
+        {!adminBlocked && requiredPlan !== null && (
+          <ToolHelpful slug={tool.slug} initialCount={helpfulCount} />
+        )}
+
         <section className="mt-10 grid gap-4 lg:grid-cols-3">
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-2">
             <div className="flex items-center gap-2.5">
@@ -336,6 +344,10 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
             </Link>
           </div>
         </section>
+
+        {!adminBlocked && requiredPlan !== null && (
+          <ToolTips slug={tool.slug} signedIn={Boolean(viewer)} />
+        )}
 
         {toolHubs.length > 0 && (
           <section className="mt-8">

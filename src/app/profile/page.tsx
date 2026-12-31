@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { ArrowRight, Target } from "lucide-react";
 import { getCurrentUserRecord } from "@/lib/auth";
 import { getPlayerSnapshot } from "@/lib/player-stats";
 import { BADGES, CARD_GAME_KEYS } from "@/lib/badges";
@@ -10,6 +11,7 @@ import CharacterPicker from "@/components/profile/CharacterPicker";
 import PublicProfileCard from "@/components/profile/PublicProfileCard";
 import { plans } from "@/lib/plans";
 import { originFromHeaders } from "@/lib/site-url";
+import { countFinishedChallenges } from "@/lib/community-db";
 
 export const metadata: Metadata = { title: "Your profile" };
 export const dynamic = "force-dynamic";
@@ -26,6 +28,7 @@ export default async function ProfilePage() {
 
   const snapshot = await getPlayerSnapshot({ id: user.id, name: user.name });
   const earned = new Set(snapshot.badgeIds);
+  const finishedChallenges = await countFinishedChallenges(user.id);
 
   const chess = snapshot.games.chess;
   const chessPlayed = chess?.played ?? 0;
@@ -61,6 +64,8 @@ export default async function ProfilePage() {
     0
   );
 
+  const shareText = `See my TryTools record: ${snapshot.currentStreak}-day streak, ${earned.size} of ${BADGES.length} badges, ${snapshot.toolsUsed} tools used.`;
+
   const joined = user.createdAt ? new Date(user.createdAt) : null;
   const joinedLabel =
     joined && !Number.isNaN(joined.getTime())
@@ -95,6 +100,8 @@ export default async function ProfilePage() {
       <div className="mt-6">
         <PublicProfileCard
           handle={user.handle}
+          name={user.name}
+          shareText={shareText}
           publicProfile={user.publicProfile}
           anonymousBoards={user.anonymousBoards}
           siteUrl={siteUrl}
@@ -231,6 +238,29 @@ export default async function ProfilePage() {
             <dd className="mt-0.5 text-lg font-semibold text-slate-900">{cardWins}</dd>
           </div>
         </dl>
+      </section>
+
+      <section className="card mt-6 p-6 sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              <Target className="h-4 w-4 text-brand-500" aria-hidden="true" /> Weekly challenges
+            </h2>
+            <p className="mt-1 max-w-xl text-xs leading-5 text-slate-500">
+              Join a challenge on the community page and mark each day you do it. Finished weeks
+              stay on your record. Your days stay private.
+            </p>
+          </div>
+          <Link href="/community" className="btn-secondary h-9 px-3 text-xs">
+            Open community <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+        <p className="mt-4">
+          <span className="text-2xl font-semibold text-slate-900">{finishedChallenges}</span>{" "}
+          <span className="text-[12px] text-slate-500">
+            weekly {finishedChallenges === 1 ? "challenge finished" : "challenges finished"}
+          </span>
+        </p>
       </section>
 
       <section id="badges" className="card mt-6 scroll-mt-24 p-6 sm:p-8">

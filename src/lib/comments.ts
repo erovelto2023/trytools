@@ -2,6 +2,28 @@ import { isValidObjectId } from "mongoose";
 import { dbConnect, safeDb } from "./mongodb";
 import { Comment, type CommentStatus } from "./models";
 
+/** Tool tips share the comment table with blog comments, so the key gets a prefix. */
+export const toolTipKey = (slug: string) => `tool:${slug}`;
+
+/** Tips on a weekly community challenge, one thread per challenge and week. */
+export const communityTalkKey = (challengeId: string, week: string) =>
+  `community:${challengeId}:${week}`;
+
+/**
+ * A small limit for new comments and tips: 5 in 10 minutes for each member.
+ * Each route makes its own limiter, so the routes keep separate counts.
+ */
+export function commentLimiter() {
+  const windowMs = 10 * 60 * 1000;
+  const hits = new Map<string, number[]>();
+  return (userId: string, now = Date.now()): boolean => {
+    const recent = (hits.get(userId) ?? []).filter((at) => now - at < windowMs);
+    recent.push(now);
+    hits.set(userId, recent);
+    return recent.length > 5;
+  };
+}
+
 export type PublicComment = {
   id: string;
   name: string;

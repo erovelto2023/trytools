@@ -3,16 +3,21 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Globe, Loader2 } from "lucide-react";
+import { Check, Globe, Loader2 } from "lucide-react";
+import { ProfileShareLinks } from "./ProfileShareCard";
 
 /** The card that turns the account into a public page at /u/<handle>. */
 export default function PublicProfileCard({
   handle,
+  name,
+  shareText,
   publicProfile,
   anonymousBoards,
   siteUrl,
 }: {
   handle: string;
+  name: string;
+  shareText: string;
   publicProfile: boolean;
   anonymousBoards: boolean;
   siteUrl: string;
@@ -26,7 +31,6 @@ export default function PublicProfileCard({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [copied, setCopied] = useState(false);
 
   const profileUrl = saved ? `${siteUrl.replace(/\/$/, "")}/u/${saved}` : "";
 
@@ -103,19 +107,8 @@ export default function PublicProfileCard({
     }
   }
 
-  async function copyLink() {
-    if (!profileUrl) return;
-    try {
-      await navigator.clipboard.writeText(profileUrl);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setError("Copy failed. Select the address and copy it by hand.");
-    }
-  }
-
   return (
-    <section className="card p-6 sm:p-8">
+    <section id="public-profile" className="card scroll-mt-24 p-6 sm:p-8">
       <div className="flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">
           <Globe className="h-5 w-5" aria-hidden="true" />
@@ -178,17 +171,28 @@ export default function PublicProfileCard({
         </button>
 
         {published && saved && (
-          <>
-            <Link href={`/u/${saved}`} className="btn-secondary">
-              View your profile
-            </Link>
-            <button type="button" onClick={() => void copyLink()} className="btn-secondary">
-              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              {copied ? "Copied" : "Copy link"}
-            </button>
-          </>
+          <Link href={`/u/${saved}`} className="btn-secondary">
+            View your profile
+          </Link>
         )}
       </div>
+
+      {published && saved && (
+        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <p className="text-xs font-semibold text-slate-800">Share your record</p>
+          <p className="mt-1 text-[11px] leading-4 text-slate-500">
+            This link opens your public profile with your streak, badges, tools used and game
+            results. Your email, phone and billing details never show there.
+          </p>
+          <div className="mt-2.5">
+            <ProfileShareLinks
+              url={profileUrl}
+              title={`${name} on TryTools`}
+              text={shareText}
+            />
+          </div>
+        </div>
+      )}
 
       <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-3">
         <div className="flex items-start justify-between gap-3">
