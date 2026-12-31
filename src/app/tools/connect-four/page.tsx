@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Bot, MessageSquare, Users } from "lucide-react";
+import ToolHelpful from "@/components/tools/ToolHelpful";
+import { getToolHelpfulCount } from "@/lib/helpful";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Connect Four against a friend",
@@ -15,7 +19,8 @@ const RULES = [
   "You can chat beside the board, offer a draw, or ask for a rematch when the game ends.",
 ];
 
-export default function ConnectFourPage() {
+export default async function ConnectFourPage() {
+  const helpfulCount = await getToolHelpfulCount("connect-four");
   return (
     <div className="mx-auto max-w-4xl px-5 py-10 sm:px-6">
       <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">Games</p>
@@ -62,6 +67,8 @@ export default function ConnectFourPage() {
           computer needs no wait.
         </p>
       </section>
+
+      <ToolHelpful slug="connect-four" initialCount={helpfulCount} />
     </div>
   );
 }

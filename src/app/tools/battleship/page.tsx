@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MessageSquare, Users } from "lucide-react";
 import { VARIANTS } from "@/lib/battleship/engine";
+import ToolHelpful from "@/components/tools/ToolHelpful";
+import { getToolHelpfulCount } from "@/lib/helpful";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Battleship against a friend",
@@ -9,7 +13,8 @@ export const metadata: Metadata = {
     "Play battleship against another person. Ten seas, from classic ships and Star Battle to pirates, wizards, a cold war, vikings, ghosts, aliens and the kraken, with chat and a record on both accounts.",
 };
 
-export default function BattleshipPage() {
+export default async function BattleshipPage() {
+  const helpfulCount = await getToolHelpfulCount("battleship");
   return (
     <div className="mx-auto max-w-4xl px-5 py-10 sm:px-6">
       <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">Games</p>
@@ -83,6 +88,8 @@ export default function BattleshipPage() {
           gets the squares of a ship that is still afloat, and a watcher gets no fleet at all.
         </p>
       </section>
+
+      <ToolHelpful slug="battleship" initialCount={helpfulCount} />
     </div>
   );
 }

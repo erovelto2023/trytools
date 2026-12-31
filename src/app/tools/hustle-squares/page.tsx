@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Bot, MessageSquare, Users } from "lucide-react";
+import ToolHelpful from "@/components/tools/ToolHelpful";
+import { getToolHelpfulCount } from "@/lib/helpful";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Hustle Squares: a trivia game of three in a row",
@@ -15,7 +19,8 @@ const RULES = [
   "Three in a row wins. A full board is won by the side with more squares.",
 ];
 
-export default function HustleSquaresPage() {
+export default async function HustleSquaresPage() {
+  const helpfulCount = await getToolHelpfulCount("hustle-squares");
   return (
     <div className="mx-auto max-w-4xl px-5 py-10 sm:px-6">
       <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">Games</p>
@@ -62,6 +67,8 @@ export default function HustleSquaresPage() {
           The server holds the board, so both screens always match.
         </p>
       </section>
+
+      <ToolHelpful slug="hustle-squares" initialCount={helpfulCount} />
     </div>
   );
 }

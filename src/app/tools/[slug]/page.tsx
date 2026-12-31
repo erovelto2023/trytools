@@ -244,6 +244,10 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
       </div>
 
       <div className="mx-auto max-w-5xl px-5 py-8 sm:px-6">
+        {!adminBlocked && requiredPlan !== null && (
+          <ToolHelpful slug={tool.slug} initialCount={helpfulCount} />
+        )}
+
         {adminBlocked ? (
           <div className="card p-8 text-center">
             <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-amber-50 text-amber-600 ring-1 ring-amber-200 ring-inset">
@@ -297,10 +301,6 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
               It has been taken offline for now. Try one of the related tools below, or check back soon.
             </p>
           </div>
-        )}
-
-        {!adminBlocked && requiredPlan !== null && (
-          <ToolHelpful slug={tool.slug} initialCount={helpfulCount} />
         )}
 
         <section className="mt-10 grid gap-4 lg:grid-cols-3">

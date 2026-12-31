@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MessageSquare, Users } from "lucide-react";
+import ToolHelpful from "@/components/tools/ToolHelpful";
+import { getToolHelpfulCount } from "@/lib/helpful";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Checkers against a friend",
@@ -15,7 +19,8 @@ const RULES = [
   "You win when the other side has no pieces or no move. Forty quiet moves make a draw.",
 ];
 
-export default function CheckersPage() {
+export default async function CheckersPage() {
+  const helpfulCount = await getToolHelpfulCount("checkers");
   return (
     <div className="mx-auto max-w-4xl px-5 py-10 sm:px-6">
       <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">Games</p>
@@ -58,6 +63,8 @@ export default function CheckersPage() {
           draw, start a rematch in the same room, or watch a game without joining it.
         </p>
       </section>
+
+      <ToolHelpful slug="checkers" initialCount={helpfulCount} />
     </div>
   );
 }

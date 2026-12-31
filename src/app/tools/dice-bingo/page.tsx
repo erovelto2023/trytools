@@ -5,6 +5,8 @@ import { cleanName } from "@/lib/dicebingo/engine";
 import { loadDiceProgress } from "@/lib/dicebingo/progress";
 import { isPlayCode } from "@/lib/play";
 import DiceBingo from "@/components/tools/DiceBingo";
+import ToolHelpful from "@/components/tools/ToolHelpful";
+import { getToolHelpfulCount } from "@/lib/helpful";
 
 export const metadata: Metadata = {
   title: "Dice Bingo — Multiplayer dice and bingo game",
@@ -34,6 +36,14 @@ export default async function DiceBingoPage({
     : null;
   /* Signed-in players get their wins and chosen dice from the account. */
   const progress = user ? await loadDiceProgress(user.id) : null;
+  const helpfulCount = await getToolHelpfulCount("dice-bingo");
 
-  return <DiceBingo viewer={viewer} initialCode={initialCode} progress={progress} />;
+  return (
+    <>
+      <DiceBingo viewer={viewer} initialCode={initialCode} progress={progress} />
+      <div className="mx-auto w-full max-w-6xl px-4 pb-8 sm:px-6">
+        <ToolHelpful slug="dice-bingo" initialCount={helpfulCount} />
+      </div>
+    </>
+  );
 }
