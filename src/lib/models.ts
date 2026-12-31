@@ -1887,3 +1887,91 @@ const DiceBingoProgressSchema = new Schema<DiceBingoProgressDoc>(
 export const DiceBingoProgress: Model<DiceBingoProgressDoc> =
   (models.DiceBingoProgress as Model<DiceBingoProgressDoc>) ||
   model<DiceBingoProgressDoc>("DiceBingoProgress", DiceBingoProgressSchema);
+
+export type BizBoxOverrideDoc = {
+  /** Calendar day number, 1 to 365. */
+  day: number;
+  /** Admin-edited text per calendar ("niche" or "plr"), keyed by editable field name. */
+  calendars: Record<string, Record<string, string>>;
+  updatedBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const BizBoxOverrideSchema = new Schema<BizBoxOverrideDoc>(
+  {
+    day: { type: Number, required: true, unique: true, index: true },
+    calendars: { type: Schema.Types.Mixed, default: {} },
+    updatedBy: { type: String, default: "", maxlength: 200 },
+  },
+  { timestamps: true }
+);
+
+export const BizBoxOverride: Model<BizBoxOverrideDoc> =
+  (models.BizBoxOverride as Model<BizBoxOverrideDoc>) ||
+  model<BizBoxOverrideDoc>("BizBoxOverride", BizBoxOverrideSchema);
+
+export type BizBoxFileDoc = {
+  day: number;
+  /** Calendar that owns this file: "niche" or "plr". */
+  calendar: "niche" | "plr";
+  name: string;
+  mime: string;
+  size: number;
+  /** pdf, video, image, audio, doc, sheet or other. */
+  kind: string;
+  /** The group shown on the box page, such as "Workbook and worksheets". */
+  section: string;
+  description: string;
+  /** GridFS file id inside the private "bizboxFiles" bucket. */
+  gridId: string;
+  uploadedBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const BizBoxFileSchema = new Schema<BizBoxFileDoc>(
+  {
+    day: { type: Number, required: true, index: true },
+    calendar: { type: String, enum: ["niche", "plr"], default: "niche", index: true },
+    name: { type: String, required: true, maxlength: 200 },
+    mime: { type: String, default: "application/octet-stream", maxlength: 120 },
+    size: { type: Number, default: 0, min: 0 },
+    kind: { type: String, default: "other", maxlength: 20 },
+    section: { type: String, default: "Other", maxlength: 60 },
+    description: { type: String, default: "", maxlength: 400 },
+    gridId: { type: String, required: true, maxlength: 80 },
+    uploadedBy: { type: String, default: "", maxlength: 200 },
+  },
+  { timestamps: true }
+);
+
+BizBoxFileSchema.index({ calendar: 1, day: 1, createdAt: 1 });
+
+export const BizBoxFile: Model<BizBoxFileDoc> =
+  (models.BizBoxFile as Model<BizBoxFileDoc>) || model<BizBoxFileDoc>("BizBoxFile", BizBoxFileSchema);
+
+export type BizBoxSettingDoc = {
+  key: string;
+  /** Date key of day 1, YYYY-MM-DD. */
+  startDate: string;
+  minPlan: PlanId;
+  /** Calendar that fills the 365 days: "plr" (from the 1,000 niches) or "niche". */
+  calendar: "niche" | "plr";
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const BizBoxSettingSchema = new Schema<BizBoxSettingDoc>(
+  {
+    key: { type: String, required: true, unique: true, index: true },
+    startDate: { type: String, default: "2027-01-01", maxlength: 10 },
+    minPlan: { type: String, enum: PLAN_IDS, default: "pro" },
+    calendar: { type: String, enum: ["niche", "plr"], default: "plr" },
+  },
+  { timestamps: true }
+);
+
+export const BizBoxSetting: Model<BizBoxSettingDoc> =
+  (models.BizBoxSetting as Model<BizBoxSettingDoc>) ||
+  model<BizBoxSettingDoc>("BizBoxSetting", BizBoxSettingSchema);

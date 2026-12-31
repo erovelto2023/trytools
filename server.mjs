@@ -38,9 +38,37 @@ try {
 
 const PREFIX = "/campaignlane";
 
+/**
+ * Next.js removes Content-Length from App Router responses before it sends
+ * them. Video players, Safari and iPhone in particular, need that header to
+ * size a file and to seek inside it. The box file route sends the byte count in
+ * x-bizbox-length; put it back as Content-Length before the headers go out.
+ */
+function restoreBoxFileLength(res) {
+  const writeHead = res.writeHead;
+  res.writeHead = function (...args) {
+    if (!this.headersSent) {
+      const hint = this.getHeader("x-bizbox-length");
+      if (hint !== undefined) {
+        this.removeHeader("x-bizbox-length");
+        const range = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(String(this.getHeader("content-range") || ""));
+        const length = this.statusCode === 206 && range ? Number(range[2]) - Number(range[1]) + 1 : Number(hint);
+        if (Number.isFinite(length) && length >= 0 && !this.getHeader("content-length")) {
+          this.setHeader("Content-Length", String(length));
+        }
+      } else if (this.statusCode === 416 && !this.getHeader("content-length")) {
+        this.setHeader("Content-Length", "0");
+      }
+    }
+    return writeHead.apply(this, args);
+  };
+}
+
 const server = createServer((req, res) => {
   const url = req.url || "/";
   const isLane = url === PREFIX || url.startsWith(`${PREFIX}/`) || url.startsWith(`${PREFIX}?`);
+
+  if (url.startsWith("/api/bizbox/files/")) restoreBoxFileLength(res);
 
   if (!isLane) {
     handle(req, res);

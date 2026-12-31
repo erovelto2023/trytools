@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ArrowRight, Award, Bookmark, Gift, Heart, KeyRound, LayoutGrid, Sparkles, Target } from "lucide-react";
+import { ArrowRight, Award, Bookmark, Gift, Heart, KeyRound, LayoutGrid, Package, Sparkles, Target } from "lucide-react";
 import { getCurrentUserRecord } from "@/lib/auth";
 import { BADGES } from "@/lib/badges";
 import { getPlayerSnapshot } from "@/lib/player-stats";
@@ -210,6 +210,26 @@ export default async function DashboardPage() {
           </div>
           <Link href="/community" className="btn-secondary h-9 px-3 text-xs">
             Open community <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </section>
+
+      <section className="mt-9">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Package className="h-4 w-4 text-brand-500" />
+              <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase">
+                Business in a Box
+              </h2>
+            </div>
+            <p className="mt-1 text-sm text-slate-500">
+              A new niche business opens every day at 00:00 UTC: playbook, 30-day plan, templates
+              and files.
+            </p>
+          </div>
+          <Link href="/business-in-a-box" className="btn-secondary h-9 px-3 text-xs">
+            Open today&apos;s box <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </section>

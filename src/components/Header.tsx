@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Package,
   Search,
   Shield,
   ShoppingBag,
@@ -179,6 +180,9 @@ export default function Header({
             <Link href="/daily" className="btn-ghost">
               Daily challenges
             </Link>
+            <Link href="/business-in-a-box" className="btn-ghost hidden whitespace-nowrap lg:inline-flex">
+              Biz Box
+            </Link>
             <Link href="/blog" className="btn-ghost">
               Blog
             </Link>
@@ -347,6 +351,9 @@ export default function Header({
               </Link>
               <Link href="/community" onClick={() => setMobileOpen(false)} className="inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 <Target className="h-4 w-4 text-slate-400" /> Weekly challenges
+              </Link>
+              <Link href="/business-in-a-box" onClick={() => setMobileOpen(false)} className="inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                <Package className="h-4 w-4 text-slate-400" /> Business in a Box
               </Link>
               <Link href="/blog" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 Blog
