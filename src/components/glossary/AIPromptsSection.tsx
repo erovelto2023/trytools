@@ -8,9 +8,10 @@ interface AIPromptsSectionProps {
     imagePrompt?: string;
     productPrompt?: string;
     socialPrompt?: string;
+    prompts?: { title: string; prompt: string }[];
 }
 
-export default function AIPromptsSection({ term, imagePrompt, productPrompt, socialPrompt }: AIPromptsSectionProps) {
+export default function AIPromptsSection({ term, imagePrompt, productPrompt, socialPrompt, prompts: extraPrompts = [] }: AIPromptsSectionProps) {
     const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
 
     const prompts = [
@@ -40,6 +41,18 @@ export default function AIPromptsSection({ term, imagePrompt, productPrompt, soc
         }
     ];
 
+    const promptCards = [
+        ...prompts,
+        ...extraPrompts.map((item) => ({
+            title: item.title,
+            description: "Ready-to-use prompt for this keyword. Paste it into your favorite AI tool.",
+            content: item.prompt,
+            icon: <Sparkles size={18} className="text-violet-500" />,
+            bgColor: "bg-violet-50 dark:bg-violet-900/10",
+            borderColor: "border-violet-100 dark:border-violet-900/30"
+        }))
+    ];
+
     const copyToClipboard = (text: string, index: number) => {
         navigator.clipboard.writeText(text);
         setCopiedIndex(index);
@@ -59,7 +72,7 @@ export default function AIPromptsSection({ term, imagePrompt, productPrompt, soc
             </div>
 
             <div className="grid grid-cols-1 gap-6">
-                {prompts.map((prompt, idx) => (
+                {promptCards.map((prompt, idx) => (
                     <div 
                         key={idx} 
                         className={`p-6 rounded-2xl border ${prompt.borderColor} ${prompt.bgColor} transition-all relative group`}

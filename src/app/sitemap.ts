@@ -11,6 +11,9 @@ import { glossaryCategorySlug } from "@/lib/seo";
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://trytools.cloud").replace(/\/$/, "");
 
+/* Read the database on every request, so new posts, terms and deals appear without a rebuild. */
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const posts = await getAllLivePosts().catch(() => []);

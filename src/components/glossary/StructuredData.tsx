@@ -16,6 +16,7 @@ interface GlossaryTermStructuredDataProps {
     faqs?: { question: string; answer: string }[];
     questionVariations?: { question: string; intentType: string; targetAnswer: string }[];
     realWorldScenario?: { context?: string; stepByStep?: string[]; citableMetric?: string; outcome?: string };
+    trainingSteps?: { title: string; description: string }[];
   };
   baseUrl: string;
 }
@@ -133,6 +134,22 @@ export default function GlossaryTermStructuredData({ term, baseUrl }: GlossaryTe
         "@type": "HowToStep",
         "position": idx + 1,
         "text": step
+      }))
+    });
+  }
+
+  // HowTo Schema for the mini training steps
+  if ((!term.realWorldScenario?.stepByStep || term.realWorldScenario.stepByStep.length === 0) && term.trainingSteps && term.trainingSteps.length > 0) {
+    graphSchema["@graph"].push({
+      "@type": "HowTo",
+      "@id": `${pageUrl}#howto`,
+      "name": `How to use ${term.term}`,
+      "description": term.shortDefinition,
+      "step": term.trainingSteps.map((step, idx) => ({
+        "@type": "HowToStep",
+        "position": idx + 1,
+        "name": step.title,
+        "text": step.description
       }))
     });
   }

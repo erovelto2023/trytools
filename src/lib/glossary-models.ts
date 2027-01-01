@@ -28,6 +28,12 @@ export type GlossaryNamedLink = {
   description?: string;
 };
 
+export type GlossaryMoneyIdea = { title: string; description: string };
+export type GlossaryProductIdea = { title: string; format?: string; price?: string; description: string };
+export type GlossaryTrainingStep = { title: string; description: string };
+export type GlossaryVideoLink = { title: string; url: string; source?: string };
+export type GlossaryAiPrompt = { title: string; prompt: string };
+
 export type GlossaryTermStatus = "Draft" | "Reviewed" | "Published";
 export type GlossaryContentLevel = "Beginner" | "Intermediate" | "Advanced";
 
@@ -134,6 +140,17 @@ export type GlossaryTermDoc = {
   deepLinkClicks: number;
   aiCitationCount: number;
 
+  /* Topic hub fields: extra blocks for the keyword page. */
+  keywordPhrases: string[];
+  moneyIdeas: GlossaryMoneyIdea[];
+  productIdeas: GlossaryProductIdea[];
+  trainingSteps: GlossaryTrainingStep[];
+  videos: GlossaryVideoLink[];
+  aiPrompts: GlossaryAiPrompt[];
+  /** Picked by hand for this term. Shown before the automatic matches. */
+  toolSlugs: string[];
+  dealSlugs: string[];
+
   /* Legacy fields kept for imported data. */
   niche?: string;
   imageUrl?: string;
@@ -237,6 +254,15 @@ const GlossaryTermSchema = new Schema<GlossaryTermDoc>(
     views: { type: Number, default: 0 },
     deepLinkClicks: { type: Number, default: 0 },
     aiCitationCount: { type: Number, default: 0 },
+
+    keywordPhrases: { type: [String], default: [] },
+    moneyIdeas: { type: Schema.Types.Mixed, default: () => [] },
+    productIdeas: { type: Schema.Types.Mixed, default: () => [] },
+    trainingSteps: { type: Schema.Types.Mixed, default: () => [] },
+    videos: { type: Schema.Types.Mixed, default: () => [] },
+    aiPrompts: { type: Schema.Types.Mixed, default: () => [] },
+    toolSlugs: { type: [String], default: [] },
+    dealSlugs: { type: [String], default: [] },
 
     niche: { type: String, default: "" },
     imageUrl: { type: String, default: "" },

@@ -4,16 +4,24 @@ import { notFound } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   BookOpen,
   Check,
   CheckSquare,
   Clock,
+  DollarSign,
   ExternalLink,
   Globe,
+  GraduationCap,
   HelpCircle,
+  KeyRound,
   Lightbulb,
+  ListChecks,
+  Newspaper,
+  Package,
   PlayCircle,
   Quote,
+  ShoppingBag,
   Sparkles,
   Tag,
   TrendingUp,
@@ -24,6 +32,9 @@ import { getCurrentUser } from "@/lib/auth";
 import { renderMarkdown } from "@/lib/markdown";
 import { autoLinkContentHTML } from "@/lib/glossary-utils";
 import { getReadingTimeEstimate } from "@/lib/reading-time";
+import { getActiveDeals } from "@/lib/affiliates";
+import { getAllLivePosts } from "@/lib/blog";
+import { matchDealsForTerm, matchPostsForTerm, matchToolsForTerm } from "@/lib/glossary-related";
 import {
   getGlossaryTermBySlug,
   incrementGlossaryView,
@@ -235,6 +246,42 @@ export default async function GlossaryTermPage({ params }: Props) {
     verified.modernUsage ||
     verified.beginnerExplanation;
 
+  /* Blocks that work on the same keyword, matched from the site database. */
+  const [liveDeals, livePosts] = await Promise.all([getActiveDeals(), getAllLivePosts()]);
+  const relatedTools = matchToolsForTerm(verified, 6);
+  const relatedDeals = matchDealsForTerm(verified, liveDeals, 4);
+  const relatedPosts = matchPostsForTerm(verified, livePosts, 4);
+
+  const keywordList = [...new Set((verified.keywords || []).filter(Boolean))];
+  const phraseList = [...new Set((verified.keywordPhrases || []).filter(Boolean))];
+  const moneyIdeas = Array.isArray(verified.moneyIdeas) ? verified.moneyIdeas : [];
+  const productIdeas = Array.isArray(verified.productIdeas) ? verified.productIdeas : [];
+  const trainingSteps = Array.isArray(verified.trainingSteps) ? verified.trainingSteps : [];
+  const videoLinks = Array.isArray(verified.videos) ? verified.videos : [];
+  const extraPrompts = Array.isArray(verified.aiPrompts) ? verified.aiPrompts : [];
+
+  const showHowTo =
+    takeawayList.length > 0 ||
+    checklist.length > 0 ||
+    Boolean(
+      verified.bestFor || verified.useCases || verified.commonPractices || verified.whoUsesIt || verified.realExamples
+    );
+
+  const tocItems: { id: string; label: string }[] = [
+    { id: "article", label: `What is ${verified.term}?` },
+  ];
+  if (hasRichContent) tocItems.push({ id: "more", label: `More about ${verified.term}` });
+  if (keywordList.length > 0 || phraseList.length > 0) tocItems.push({ id: "keywords", label: "Keywords to use" });
+  if (showHowTo) tocItems.push({ id: "how-to", label: "How to use it" });
+  if (verified.howItMakesMoney || moneyIdeas.length > 0) tocItems.push({ id: "make-money", label: "How to make money" });
+  if (productIdeas.length > 0) tocItems.push({ id: "product-ideas", label: "Product ideas" });
+  if (trainingSteps.length > 0) tocItems.push({ id: "training", label: "Mini training" });
+  if (verified.videoUrl || videoLinks.length > 0) tocItems.push({ id: "videos", label: "Watch and learn" });
+  if (relatedTools.length > 0) tocItems.push({ id: "tools", label: "Tools on TryTools" });
+  if (relatedDeals.length > 0) tocItems.push({ id: "deals", label: "Deals for this topic" });
+  if (faqs.length > 0) tocItems.push({ id: "faq", label: "FAQ" });
+  if (relatedPosts.length > 0) tocItems.push({ id: "reading", label: "Related reading" });
+
   return (
     <>
       <GlossaryTermStructuredData term={verified} baseUrl={siteUrl} />
@@ -326,10 +373,27 @@ export default async function GlossaryTermPage({ params }: Props) {
               />
             </section>
 
-            {verified.videoUrl && (
-              <section className="card mt-5 p-6">
+            {tocItems.length > 1 && (
+              <nav aria-label="On this page" className="card mt-5 p-5">
+                <p className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                  <ListChecks className="h-4 w-4 text-brand-600" aria-hidden="true" /> On this page
+                </p>
+                <ul className="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">
+                  {tocItems.map((item) => (
+                    <li key={item.id}>
+                      <a href={`#${item.id}`} className="text-slate-600 hover:text-brand-700 hover:underline">
+                        {item.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
+
+            {(verified.videoUrl || videoLinks.length > 0) && (
+              <section id="videos" className="card mt-5 scroll-mt-24 p-6">
                 <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-                  <PlayCircle className="h-5 w-5 text-brand-600" aria-hidden="true" /> Video
+                  <PlayCircle className="h-5 w-5 text-brand-600" aria-hidden="true" /> Watch and learn
                 </h2>
                 {youtubeEmbedUrl ? (
                   <div className="mt-3 aspect-video w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
@@ -352,10 +416,27 @@ export default async function GlossaryTermPage({ params }: Props) {
                     Watch the video <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
                 )}
+                {videoLinks.length > 0 && (
+                  <ul className="mt-4 divide-y divide-slate-100">
+                    {videoLinks.map((video, index) => (
+                      <li key={index} className="py-2 text-sm">
+                        <a
+                          href={video.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium text-brand-700 hover:underline"
+                        >
+                          {video.title}
+                        </a>
+                        {video.source ? <span className="ml-2 text-xs text-slate-500">{video.source}</span> : null}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </section>
             )}
 
-            <article className="card mt-5 p-6 sm:p-8">
+            <article id="article" className="card mt-5 scroll-mt-24 p-6 sm:p-8">
               <h2 className="text-xl font-semibold tracking-tight text-slate-900">
                 {verified.articleTitle || `What is ${verified.term}?`}
               </h2>
@@ -370,7 +451,7 @@ export default async function GlossaryTermPage({ params }: Props) {
             </article>
 
             {hasRichContent && (
-              <section className="card mt-5 p-6 sm:p-8">
+              <section id="more" className="card mt-5 scroll-mt-24 p-6 sm:p-8">
                 <h2 className="text-xl font-semibold tracking-tight text-slate-900">
                   More about {verified.term}
                 </h2>
@@ -378,7 +459,6 @@ export default async function GlossaryTermPage({ params }: Props) {
                   {[
                     ["Why it matters", verified.whyItMatters],
                     ["How it works", verified.howItWorks],
-                    ["How it makes money", verified.howItMakesMoney],
                     ["In simple words", verified.beginnerExplanation],
                     ["Background", verified.origin],
                     ["Old meaning", verified.traditionalMeaning],
@@ -449,8 +529,8 @@ export default async function GlossaryTermPage({ params }: Props) {
               </section>
             )}
 
-            {(takeawayList.length > 0 || checklist.length > 0 || verified.bestFor || verified.useCases || verified.commonPractices || verified.whoUsesIt || verified.realExamples) && (
-              <section className="card mt-5 p-6 sm:p-8">
+            {showHowTo && (
+              <section id="how-to" className="card mt-5 scroll-mt-24 p-6 sm:p-8">
                 <h2 className="text-xl font-semibold tracking-tight text-slate-900">
                   How to use it
                 </h2>
@@ -513,8 +593,173 @@ export default async function GlossaryTermPage({ params }: Props) {
               </section>
             )}
 
+            {(keywordList.length > 0 || phraseList.length > 0 || verified.synonyms?.length) && (
+              <section id="keywords" className="card mt-5 scroll-mt-24 p-6 sm:p-8">
+                <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-900">
+                  <KeyRound className="h-5 w-5 text-brand-600" aria-hidden="true" /> Keywords to use
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  Put these words in your titles, tags, captions and page copy. This helps the right people find your work.
+                </p>
+                {keywordList.length > 0 && (
+                  <div className="mt-4">
+                    <h3 className="text-sm font-semibold text-slate-900">Main keywords</h3>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {keywordList.map((keyword) => (
+                        <span
+                          key={keyword}
+                          className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 ring-1 ring-brand-200 ring-inset"
+                        >
+                          {keyword}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {phraseList.length > 0 && (
+                  <div className="mt-4">
+                    <h3 className="text-sm font-semibold text-slate-900">Search phrases people use</h3>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {phraseList.map((phrase) => (
+                        <span key={phrase} className="chip">
+                          {phrase}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {verified.synonyms?.length ? (
+                  <p className="mt-4 text-sm text-slate-600">
+                    <strong className="text-slate-800">Also called:</strong> {verified.synonyms.join(", ")}
+                  </p>
+                ) : null}
+              </section>
+            )}
+
+            {(verified.howItMakesMoney || moneyIdeas.length > 0) && (
+              <section id="make-money" className="card mt-5 scroll-mt-24 p-6 sm:p-8">
+                <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-900">
+                  <DollarSign className="h-5 w-5 text-emerald-600" aria-hidden="true" /> How to make money with {verified.term}
+                </h2>
+                {verified.howItMakesMoney && (
+                  <div
+                    className="article mt-3"
+                    dangerouslySetInnerHTML={{ __html: formatGlossaryHtml(verified.howItMakesMoney, termMap) }}
+                  />
+                )}
+                {moneyIdeas.length > 0 && (
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {moneyIdeas.map((idea, index) => (
+                      <div key={index} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                        <h3 className="text-sm font-semibold text-slate-900">{idea.title}</h3>
+                        <p className="mt-1 text-sm leading-6 text-slate-600">{idea.description}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {productIdeas.length > 0 && (
+              <section id="product-ideas" className="card mt-5 scroll-mt-24 p-6 sm:p-8">
+                <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-900">
+                  <Package className="h-5 w-5 text-brand-600" aria-hidden="true" /> Product ideas to create
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  Turn {verified.term} into something you can sell. Start small, then add depth.
+                </p>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  {productIdeas.map((idea, index) => (
+                    <div key={index} className="rounded-2xl border border-slate-200 p-4">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-semibold text-slate-900">{idea.title}</h3>
+                        {idea.format ? <span className="chip">{idea.format}</span> : null}
+                        {idea.price ? <span className="chip text-emerald-700">{idea.price}</span> : null}
+                      </div>
+                      <p className="mt-2 text-sm leading-6 text-slate-600">{idea.description}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {trainingSteps.length > 0 && (
+              <section id="training" className="card mt-5 scroll-mt-24 p-6 sm:p-8">
+                <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-900">
+                  <GraduationCap className="h-5 w-5 text-brand-600" aria-hidden="true" /> Mini training
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  Follow these steps in order. Each one takes you closer to your first result.
+                </p>
+                <ol className="mt-4 space-y-4">
+                  {trainingSteps.map((step, index) => (
+                    <li key={index} className="flex gap-3">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
+                        {index + 1}
+                      </span>
+                      <div>
+                        <h3 className="text-sm font-semibold text-slate-900">{step.title}</h3>
+                        <p className="mt-1 text-sm leading-6 text-slate-600">{step.description}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+
+            {relatedTools.length > 0 && (
+              <section id="tools" className="card mt-5 scroll-mt-24 p-6 sm:p-8">
+                <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-900">
+                  <Wrench className="h-5 w-5 text-brand-600" aria-hidden="true" /> Tools on TryTools for {verified.term}
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-slate-600">Free tools you can use right now.</p>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {relatedTools.map((tool) => (
+                    <Link
+                      key={tool.slug}
+                      href={`/tools/${tool.slug}`}
+                      className="rounded-2xl border border-slate-200 p-4 transition hover:border-brand-300 hover:bg-brand-50/40"
+                    >
+                      <p className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">{tool.category}</p>
+                      <h3 className="mt-1 text-sm font-semibold text-slate-900">{tool.name}</h3>
+                      <p className="mt-1 line-clamp-2 text-sm leading-6 text-slate-600">{tool.description}</p>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {relatedDeals.length > 0 && (
+              <section id="deals" className="card mt-5 scroll-mt-24 p-6 sm:p-8">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-900">
+                    <ShoppingBag className="h-5 w-5 text-brand-600" aria-hidden="true" /> Deals and products for {verified.term}
+                  </h2>
+                  <Link href="/deals" className="text-xs font-semibold text-brand-700 hover:underline">
+                    See all deals
+                  </Link>
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {relatedDeals.map((deal) => (
+                    <div key={deal.id} className="rounded-2xl border border-slate-200 p-4">
+                      <h3 className="text-sm font-semibold text-slate-900">{deal.name}</h3>
+                      {deal.description ? (
+                        <p className="mt-1 line-clamp-3 text-sm leading-6 text-slate-600">{deal.description}</p>
+                      ) : null}
+                      <Link
+                        href={`/deals/${deal.slug}`}
+                        className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
+                      >
+                        View deal <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {(verified.misconceptions || verified.commonMistakes || verified.benefits || verified.warningsOrNotes) && (
-              <section className="card mt-5 p-6 sm:p-8">
+              <section id="mistakes" className="card mt-5 scroll-mt-24 p-6 sm:p-8">
                 <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-900">
                   <AlertTriangle className="h-5 w-5 text-amber-500" aria-hidden="true" /> Mistakes
                   and tips
@@ -545,7 +790,7 @@ export default async function GlossaryTermPage({ params }: Props) {
             )}
 
             {faqs.length > 0 && (
-              <section className="card mt-5 p-6 sm:p-8">
+              <section id="faq" className="card mt-5 scroll-mt-24 p-6 sm:p-8">
                 <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-900">
                   <Quote className="h-5 w-5 text-brand-600" aria-hidden="true" /> Frequently
                   asked questions
@@ -593,12 +838,15 @@ export default async function GlossaryTermPage({ params }: Props) {
             )}
 
             {hasAnyPrompt && (
-              <AIPromptsSection
-                term={verified.term}
-                imagePrompt={verified.imagePrompt}
-                productPrompt={verified.productPrompt}
-                socialPrompt={verified.socialPrompt}
-              />
+              <div id="prompts" className="scroll-mt-24">
+                <AIPromptsSection
+                  term={verified.term}
+                  imagePrompt={verified.imagePrompt}
+                  productPrompt={verified.productPrompt}
+                  socialPrompt={verified.socialPrompt}
+                  prompts={extraPrompts}
+                />
+              </div>
             )}
 
             {verified.tags?.length ? (
@@ -649,7 +897,7 @@ export default async function GlossaryTermPage({ params }: Props) {
               </section>
             )}
 
-            <div className="mt-5">
+            <div id="related" className="mt-5 scroll-mt-24">
               <ConceptGraph
                 currentTerm={verified.term}
                 currentSlug={verified.slug}
@@ -693,6 +941,28 @@ export default async function GlossaryTermPage({ params }: Props) {
                 }))}
               />
             </div>
+
+            {relatedPosts.length > 0 && (
+              <section id="reading" className="card mt-5 scroll-mt-24 p-6 sm:p-8">
+                <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-900">
+                  <Newspaper className="h-5 w-5 text-brand-600" aria-hidden="true" /> Read more about {verified.term}
+                </h2>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {relatedPosts.map((post) => (
+                    <Link
+                      key={post.slug}
+                      href={`/blog/${post.slug}`}
+                      className="rounded-2xl border border-slate-200 p-4 transition hover:border-brand-300 hover:bg-brand-50/40"
+                    >
+                      <h3 className="text-sm font-semibold text-slate-900">{post.title}</h3>
+                      {post.excerpt ? (
+                        <p className="mt-1 line-clamp-2 text-sm leading-6 text-slate-600">{post.excerpt}</p>
+                      ) : null}
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
           </main>
 
           <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
