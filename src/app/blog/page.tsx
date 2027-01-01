@@ -15,6 +15,8 @@ export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 9;
 
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://trytools.cloud").replace(/\/$/, "");
+
 type BlogParams = { page?: string; q?: string; tag?: string; access?: string };
 
 export async function generateMetadata({
@@ -30,6 +32,22 @@ export async function generateMetadata({
       "Practical guides on text formatting, image optimisation, developer workflows and getting more done with browser tools.",
     alternates: { canonical: "/blog" },
     robots: hidden ? { index: false, follow: true } : undefined,
+    openGraph: {
+      type: "website",
+      siteName: "TryTools",
+      url: `${siteUrl}/blog`,
+      title: "TryTools Blog — guides, tips and tool notes",
+      description:
+        "Practical guides on text formatting, image optimisation, developer workflows and getting more done with browser tools.",
+      images: ["/og.jpg"],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "TryTools Blog — guides, tips and tool notes",
+      description:
+        "Practical guides on text formatting, image optimisation, developer workflows and getting more done with browser tools.",
+      images: ["/og.jpg"],
+    },
   };
 }
 
@@ -80,6 +98,22 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
     return query ? `/blog?${query}` : "/blog";
   }
 
+  const listJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "TryTools Blog",
+    url: `${siteUrl}/blog`,
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: result.posts.map((post, index) => ({
+        "@type": "ListItem",
+        position: (page - 1) * PAGE_SIZE + index + 1,
+        name: post.title,
+        url: `${siteUrl}/blog/${post.slug}`,
+      })),
+    },
+  };
+
   const accessOptions: { value: PostAccessFilter; label: string }[] = [
     { value: "all", label: "All posts" },
     { value: "free", label: "Free to read" },
@@ -88,6 +122,10 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-12 sm:px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(listJsonLd).replace(/</g, "\\u003c") }}
+      />
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">The TryTools blog</p>

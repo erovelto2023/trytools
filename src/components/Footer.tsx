@@ -103,6 +103,16 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/glossary" className="text-sm text-slate-600 transition hover:text-brand-600">
+                  Glossary
+                </Link>
+              </li>
+              <li>
+                <Link href="/deals" className="text-sm text-slate-600 transition hover:text-brand-600">
+                  Deals
+                </Link>
+              </li>
+              <li>
                 <Link href="/tools" className="text-sm text-slate-600 transition hover:text-brand-600">
                   All tools
                 </Link>

@@ -4,6 +4,7 @@ import { dbConnect } from "@/lib/mongodb";
 import { Affiliate } from "@/lib/models";
 import { serializeAffiliate } from "@/lib/serialize";
 import { legacyAffiliatePages, sanitizeAffiliatePages } from "@/lib/affiliate-pages";
+import { uniqueAffiliateSlug } from "@/lib/affiliates";
 
 export async function GET() {
   if (!(await requireAdmin())) {
@@ -42,9 +43,11 @@ export async function POST(request: Request) {
     const pages = Array.isArray(body.pages)
       ? sanitizeAffiliatePages(body.pages)
       : legacyAffiliatePages(placement);
+    const slug = await uniqueAffiliateSlug(name);
     const doc = await Affiliate.create({
       name,
       url,
+      slug,
       description: String(body.description ?? "").slice(0, 300),
       imageUrl: String(body.imageUrl ?? ""),
       bannerImageUrl: String(body.bannerImageUrl ?? "").trim().slice(0, 600),

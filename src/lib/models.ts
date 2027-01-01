@@ -181,6 +181,8 @@ export type AffiliatePlacement = "floating" | "inline" | "both";
 export type AffiliateDoc = {
   name: string;
   url: string;
+  /** Public page slug for /deals. Empty on old records. */
+  slug?: string;
   description: string;
   imageUrl: string;
   /** Wide image for the banner strip above the footer. Empty means no banner. */
@@ -200,6 +202,7 @@ const AffiliateSchema = new Schema<AffiliateDoc>(
   {
     name: { type: String, required: true, trim: true, maxlength: 120 },
     url: { type: String, required: true, trim: true },
+    slug: { type: String, default: "", index: true, trim: true },
     description: { type: String, default: "", maxlength: 300 },
     imageUrl: { type: String, default: "" },
     bannerImageUrl: { type: String, default: "", maxlength: 600 },

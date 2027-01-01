@@ -7,6 +7,7 @@ import { redirectForTool } from "@/lib/tool-redirects";
 import { dbConnect } from "@/lib/mongodb";
 import { listCategoryViews, liveProductFilter } from "@/lib/marketplace/data";
 import { MarketplaceProduct } from "@/lib/marketplace/models";
+import { glossaryCategorySlug } from "@/lib/seo";
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://trytools.cloud").replace(/\/$/, "");
 
@@ -28,6 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     })),
     { url: `${siteUrl}/blog`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${siteUrl}/glossary`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     { url: `${siteUrl}/blog/network`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
     { url: `${siteUrl}/pricing`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
     { url: `${siteUrl}/advertise`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
@@ -134,6 +136,61 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     /* database unavailable: keep the static marketplace entries */
   }
 
+  /* Glossary: category hubs and terms with real content. Stub terms are noindex. */
+  const glossaryPages: MetadataRoute.Sitemap = [];
+  const glossaryCategoryPages: MetadataRoute.Sitemap = [];
+  try {
+    const { listPublishedTerms, isGlossaryTermIndexable } = await import("@/lib/glossary");
+    const terms = await listPublishedTerms();
+    const seenCategories = new Set<string>();
+    for (const term of terms) {
+      const categorySlug = glossaryCategorySlug(term.category);
+      if (categorySlug && !seenCategories.has(categorySlug)) {
+        seenCategories.add(categorySlug);
+        glossaryCategoryPages.push({
+          url: `${siteUrl}/glossary/category/${categorySlug}`,
+          lastModified: now,
+          changeFrequency: "weekly",
+          priority: 0.6,
+        });
+      }
+      if (!isGlossaryTermIndexable(term)) continue;
+      glossaryPages.push({
+        url: `${siteUrl}/glossary/${term.slug}`,
+        lastModified: term.updatedAt ? new Date(term.updatedAt) : now,
+        changeFrequency: "monthly",
+        priority: 0.7,
+      });
+    }
+  } catch {
+    /* database unavailable: skip glossary entries */
+  }
+
+  /* Deals: active partner offers with a real description. */
+  const dealPages: MetadataRoute.Sitemap = [];
+  try {
+    const { getActiveDeals, isDealIndexable } = await import("@/lib/affiliates");
+    const deals = (await getActiveDeals()).filter((deal) => isDealIndexable(deal) && deal.slug);
+    if (deals.length > 0) {
+      dealPages.push({
+        url: `${siteUrl}/deals`,
+        lastModified: now,
+        changeFrequency: "weekly",
+        priority: 0.7,
+      });
+    }
+    for (const deal of deals) {
+      dealPages.push({
+        url: `${siteUrl}/deals/${deal.slug}`,
+        lastModified: deal.updatedAt ? new Date(deal.updatedAt) : now,
+        changeFrequency: "weekly",
+        priority: 0.6,
+      });
+    }
+  } catch {
+    /* database unavailable: skip deal entries */
+  }
+
   return [
     ...staticPages,
     ...categoryPages,
@@ -142,5 +199,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...tagPages,
     ...authorPages,
     ...marketPages,
+    ...glossaryCategoryPages,
+    ...glossaryPages,
+    ...dealPages,
   ];
 }

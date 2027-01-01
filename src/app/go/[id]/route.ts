@@ -11,7 +11,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
     if (affiliate?.url) {
       await Affiliate.updateOne({ _id: id }, { $inc: { clicks: 1 } });
-      return NextResponse.redirect(affiliate.url, 302);
+      return NextResponse.redirect(affiliate.url, {
+        status: 302,
+        headers: { "X-Robots-Tag": "noindex, nofollow" },
+      });
     }
   } catch {
     // Fall through to the homepage if the link cannot be resolved.

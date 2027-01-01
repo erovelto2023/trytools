@@ -22,6 +22,7 @@ export type AdminAffiliate = {
   id: string;
   name: string;
   url: string;
+  slug: string;
   description: string;
   imageUrl: string;
   bannerImageUrl: string;
@@ -96,6 +97,7 @@ export function serializeAffiliate(doc: WithId & AffiliateDoc): AdminAffiliate {
     id: String(doc._id),
     name: doc.name,
     url: doc.url,
+    slug: doc.slug ?? "",
     description: doc.description ?? "",
     imageUrl: doc.imageUrl ?? "",
     bannerImageUrl: doc.bannerImageUrl ?? "",

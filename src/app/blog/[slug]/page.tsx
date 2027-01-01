@@ -41,7 +41,7 @@ import { getFloatingAffiliates } from "@/lib/affiliates";
 import { extractHeadings, readingTime, renderMarkdown } from "@/lib/markdown";
 import { getCurrentUserRecord } from "@/lib/auth";
 import { splitPostContent } from "@/lib/blog-preview";
-import { canReadPost, clampPostLayout, clampReaderPlan } from "@/lib/blog-query";
+import { authorSlug, canReadPost, clampPostLayout, clampReaderPlan } from "@/lib/blog-query";
 import { plans } from "@/lib/plans";
 import { getTool, popularTools, type Tool } from "@/lib/tools";
 import { getSavedPostSlugs } from "@/lib/blog-saved";
@@ -251,7 +251,14 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     image: [post.coverImage ? post.coverImage : `${siteUrl}/og.jpg`],
     datePublished: post.createdAt,
     dateModified: post.updatedAt,
-    author: { "@type": "Organization", name: post.author || "TryTools Team" },
+    author: (() => {
+      const slugPart = authorSlug(post.author || "");
+      return {
+        "@type": "Person",
+        name: post.author || "TryTools Team",
+        ...(slugPart ? { url: `${siteUrl}/blog/author/${slugPart}` } : {}),
+      };
+    })(),
     publisher: {
       "@type": "Organization",
       name: "TryTools",
@@ -293,6 +300,16 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         }
       : null;
 
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+      { "@type": "ListItem", position: 2, name: "Blog", item: `${siteUrl}/blog` },
+      { "@type": "ListItem", position: 3, name: post.title, item: postUrl },
+    ],
+  };
+
   const signedInWithoutPlan = Boolean(reader) && !allowed;
 
   return (
@@ -307,6 +324,10 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c") }}
         />
       )}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }}
+      />
       <ReadingProgress />
       <article>
         <PostHeader

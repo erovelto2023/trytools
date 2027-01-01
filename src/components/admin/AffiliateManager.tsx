@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
@@ -10,6 +10,7 @@ import {
   MousePointerClick,
   Pencil,
   Plus,
+  Search,
   Trash2,
   X,
 } from "lucide-react";
@@ -42,6 +43,8 @@ const emptyForm: FormState = {
   active: true,
 };
 
+const PAGE_SIZE = 12;
+
 export default function AffiliateManager({ initialAffiliates }: { initialAffiliates: AdminAffiliate[] }) {
   const router = useRouter();
   const [affiliates, setAffiliates] = useState(initialAffiliates);
@@ -50,6 +53,9 @@ export default function AffiliateManager({ initialAffiliates }: { initialAffilia
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "paused">("all");
+  const [page, setPage] = useState(1);
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -145,6 +151,35 @@ export default function AffiliateManager({ initialAffiliates }: { initialAffilia
     if (editingId === id) reset();
     router.refresh();
   }
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return affiliates.filter((affiliate) => {
+      const matchesQuery =
+        !q ||
+        affiliate.name.toLowerCase().includes(q) ||
+        affiliate.url.toLowerCase().includes(q) ||
+        affiliate.description.toLowerCase().includes(q) ||
+        affiliate.ctaText.toLowerCase().includes(q);
+      const matchesStatus =
+        statusFilter === "all" || (statusFilter === "active" ? affiliate.active : !affiliate.active);
+      return matchesQuery && matchesStatus;
+    });
+  }, [affiliates, query, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  const changeQuery = (value: string) => {
+    setQuery(value);
+    setPage(1);
+  };
+
+  const changeStatus = (value: "all" | "active" | "paused") => {
+    setStatusFilter(value);
+    setPage(1);
+  };
 
   return (
     <div className="mt-6 grid gap-6 lg:grid-cols-[360px_1fr]">
@@ -309,6 +344,51 @@ export default function AffiliateManager({ initialAffiliates }: { initialAffilia
       </form>
 
       <div>
+        {affiliates.length > 0 && (
+          <div className="mb-3 grid gap-3 sm:grid-cols-[1fr_150px] sm:items-end">
+            <div>
+              <label className="label" htmlFor="affiliate-admin-search">
+                Search
+              </label>
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  id="affiliate-admin-search"
+                  value={query}
+                  onChange={(event) => changeQuery(event.target.value)}
+                  placeholder="Name, link or description..."
+                  className="field !pl-10"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="label" htmlFor="affiliate-admin-status">
+                Status
+              </label>
+              <select
+                id="affiliate-admin-status"
+                value={statusFilter}
+                onChange={(event) => changeStatus(event.target.value as "all" | "active" | "paused")}
+                className="field"
+              >
+                <option value="all">All</option>
+                <option value="active">Active</option>
+                <option value="paused">Paused</option>
+              </select>
+            </div>
+          </div>
+        )}
+
+        {affiliates.length > 0 && (
+          <p className="mb-3 text-xs text-slate-500">
+            Showing <strong className="text-slate-800">{filtered.length}</strong> of {affiliates.length}{" "}
+            affiliates
+          </p>
+        )}
+
         {affiliates.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 px-6 py-16 text-center">
             <span className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-white text-brand-600 shadow-sm ring-1 ring-slate-200">
@@ -320,9 +400,15 @@ export default function AffiliateManager({ initialAffiliates }: { initialAffilia
               card appears on each one.
             </p>
           </div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 px-6 py-12 text-center">
+            <p className="text-sm font-semibold text-slate-900">No affiliates match your filters</p>
+            <p className="mt-1 text-xs text-slate-500">Change the search or status filter to see more.</p>
+          </div>
         ) : (
-          <ul className="space-y-3">
-            {affiliates.map((affiliate) => (
+          <>
+            <ul className="space-y-3">
+              {pageItems.map((affiliate) => (
               <li key={affiliate.id} className="card p-4">
                 <div className="flex flex-wrap items-start gap-3">
                   {affiliate.imageUrl ? (
@@ -442,8 +528,33 @@ export default function AffiliateManager({ initialAffiliates }: { initialAffilia
                   </div>
                 </div>
               </li>
-            ))}
-          </ul>
+              ))}
+            </ul>
+
+            {totalPages > 1 && (
+              <div className="mt-4 flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPage(Math.max(currentPage - 1, 1))}
+                  disabled={currentPage === 1}
+                  className="btn-secondary !py-2 text-[13px]"
+                >
+                  Previous
+                </button>
+                <span className="chip">
+                  {currentPage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPage(Math.min(currentPage + 1, totalPages))}
+                  disabled={currentPage === totalPages}
+                  className="btn-secondary !py-2 text-[13px]"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

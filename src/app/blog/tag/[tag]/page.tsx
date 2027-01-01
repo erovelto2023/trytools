@@ -11,6 +11,8 @@ export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 9;
 
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://trytools.cloud").replace(/\/$/, "");
+
 async function tagLabel(slug: string): Promise<string> {
   const posts = await getAllLivePosts();
   const match = posts.flatMap((post) => post.tags).find((tag) => normalizeTag(tag) === slug);
@@ -27,12 +29,17 @@ export async function generateMetadata({
   const { tag } = await params;
   const { page = "" } = await searchParams;
   const slug = normalizeTag(tag);
-  const label = await tagLabel(slug);
+  const posts = await getAllLivePosts();
+  const match = posts.flatMap((post) => post.tags).find((item) => normalizeTag(item) === slug);
+  const label = match ?? slug;
   return {
     title: `Posts tagged “${label}”`,
     description: `TryTools blog posts about ${label}. Guides, tips and tool notes.`,
     alternates: { canonical: `/blog/tag/${slug}` },
-    robots: Number.parseInt(page || "1", 10) > 1 ? { index: false, follow: true } : undefined,
+    robots:
+      !match || Number.parseInt(page || "1", 10) > 1
+        ? { index: false, follow: true }
+        : undefined,
   };
 }
 
@@ -55,9 +62,27 @@ export default async function BlogTagPage({
 
   const label = await tagLabel(slug);
   const tags = collectTags(allPosts).slice(0, 16);
+  const breadcrumbs = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+      { "@type": "ListItem", position: 2, name: "Blog", item: `${siteUrl}/blog` },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: `Posts tagged “${label}”`,
+        item: `${siteUrl}/blog/tag/${slug}`,
+      },
+    ],
+  };
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-12 sm:px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }}
+      />
       <Link
         href="/blog"
         className="inline-flex items-center gap-1.5 text-[12px] font-medium text-slate-500 hover:text-brand-600"

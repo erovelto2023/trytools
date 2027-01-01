@@ -4,6 +4,7 @@ import { dbConnect } from "@/lib/mongodb";
 import { Affiliate } from "@/lib/models";
 import { serializeAffiliate } from "@/lib/serialize";
 import { legacyAffiliatePages, sanitizeAffiliatePages } from "@/lib/affiliate-pages";
+import { uniqueAffiliateSlug } from "@/lib/affiliates";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!(await requireAdmin())) {
@@ -16,7 +17,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const body = await request.json();
     const update: Record<string, unknown> = {};
 
-    if (typeof body.name === "string") update.name = body.name.trim().slice(0, 120);
+    if (typeof body.name === "string") {
+      update.name = body.name.trim().slice(0, 120);
+      update.slug = await uniqueAffiliateSlug(String(update.name), id);
+    }
     if (typeof body.url === "string") {
       const url = body.url.trim();
       if (!/^https?:\/\/.+\..+/.test(url)) {
