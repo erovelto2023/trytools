@@ -1956,7 +1956,7 @@ export type BizBoxSettingDoc = {
   /** Date key of day 1, YYYY-MM-DD. */
   startDate: string;
   minPlan: PlanId;
-  /** Calendar that fills the 365 days: "plr" (from the 1,000 niches) or "niche". */
+  /** Calendar that fills the 365 days: "plr" (curated best niches) or "niche". */
   calendar: "niche" | "plr";
   createdAt: Date;
   updatedAt: Date;

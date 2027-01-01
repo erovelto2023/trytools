@@ -18,7 +18,7 @@ export type AdminDayRow = {
 };
 
 const CALENDAR_OPTIONS = [
-  { id: "plr", label: "PLR calendar — 365 from your 1,000 niches" },
+  { id: "plr", label: "PLR calendar — 365 best niches" },
   { id: "niche", label: "Niche Business of the Day — original 2027 calendar" },
 ];
 

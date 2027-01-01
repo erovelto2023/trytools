@@ -3,7 +3,7 @@
  * Builds the two 2027 calendars for Business in a Box from the CSV files in
  * data/bizbox/:
  *   - src/lib/bizbox/calendar.ts      Niche Business of the Day (original)
- *   - src/lib/bizbox/calendar-plr.ts  365 from your 1,000 niches (PLR)
+ *   - src/lib/bizbox/calendar-plr.ts  365 best niches (PLR)
  * Run: node scripts/build-bizbox-calendars.mjs
  */
 import fs from "node:fs";
@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MAIN_CSV = "data/bizbox/TryTools_365_Niche_Business_of_the_Day_2027.csv";
-const PLR_CSV = "data/bizbox/TryTools_365_from_Your_1000_Niches_PLR_2027.csv";
+const PLR_CSV = "data/bizbox/TryTools_365_Best_Niches_PLR_2027.csv";
 
 function parseCsv(text) {
   const rows = [];
@@ -198,7 +198,7 @@ const plrDays = plrRows.map((row, index) => {
     theme: monthThemes.get(month) ?? month,
     title,
     slug: `day-${day}-${slugify(title)}`,
-    whoPays: plrWhoPays(row[5]),
+    whoPays: cell(row, 18) || plrWhoPays(row[5]),
     tool: cell(row, 12),
     guide: cell(row, 8),
     video: cell(row, 9),
