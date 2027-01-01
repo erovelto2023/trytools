@@ -35,7 +35,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { plans } from "@/lib/plans";
 import { renderMarkdown, readingTime } from "@/lib/markdown";
 import { easternDayStart } from "@/lib/daily-date";
-import { hubLinksFor } from "@/lib/bizbox/content";
+import { boxToolLink, hubLinksFor } from "@/lib/bizbox/content";
 import { getBizBoxSettings, getMergedBizBoxBySlug } from "@/lib/bizbox/db";
 import {
   BIZBOX_LAST_DAY,
@@ -233,6 +233,7 @@ export default async function BusinessBoxPage({ params }: { params: Promise<{ sl
   const prevOpen = Boolean(prevBase && (admin || isUnlocked(prevBase.day, settings, now)));
   const nextOpen = Boolean(nextBase && (admin || isUnlocked(nextBase.day, settings, now)));
   const hubLinks = hubLinksFor(base.reuse);
+  const toolLink = boxToolLink(base);
   const hasPlaybook = box.playbook.trim().length > 0;
   const hasSteps = box.steps.trim().length > 0;
   const hasArticles = box.articles.trim().length > 0;
@@ -306,6 +307,35 @@ export default async function BusinessBoxPage({ params }: { params: Promise<{ sl
           </div>
         </div>
       </header>
+
+      {toolLink && (
+        <Link
+          href={toolLink.href}
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50 px-5 py-4 transition hover:border-brand-300"
+        >
+          <span className="flex items-start gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-brand-600 ring-1 ring-brand-200 ring-inset">
+              <Wrench className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span>
+              <span className="block text-[10px] font-semibold tracking-wider text-brand-700 uppercase">
+                Free tool for this box
+              </span>
+              <span className="mt-0.5 block text-[14px] font-semibold text-slate-900">
+                {toolLink.name}
+              </span>
+              <span className="mt-0.5 block text-[12px] leading-5 text-slate-600">
+                {toolLink.href.includes("example=")
+                  ? "Opens with the first example: side hustles for beginners."
+                  : "Pick a business, see the startup cost, get a 7-day plan and your first client message."}
+              </span>
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-[13px] font-semibold text-white">
+            Open the tool <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </span>
+        </Link>
+      )}
 
       {box.overview.trim() && (
         <section className="mt-6 rounded-2xl border border-slate-200 bg-slate-50/60 p-5">
@@ -537,11 +567,16 @@ export default async function BusinessBoxPage({ params }: { params: Promise<{ sl
                 </p>
                 <p className="mt-1 text-[14px] font-semibold text-slate-900">{box.tool}</p>
                 <p className="mt-1.5 text-[12px] leading-5 text-slate-500">
-                  Build a simple version with the TryTools in the hubs below. Start with a free
-                  calculator or generator and add the rest as clients ask for it.
+                  {toolLink
+                    ? "This tool is built and ready to use. Pick a business, see the startup cost and get a 7-day plan."
+                    : "Build a simple version with the TryTools in the hubs below. Start with a free calculator or generator and add the rest as clients ask for it."}
                 </p>
-                <Link href="/tools" className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand-600 hover:underline">
-                  Browse all tools <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <Link
+                  href={toolLink ? toolLink.href : "/tools"}
+                  className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand-600 hover:underline"
+                >
+                  {toolLink ? "Open the tool" : "Browse all tools"}{" "}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
               <div className="card p-5">

@@ -91,7 +91,8 @@
     "test:licensing-purchase": "node --experimental-strip-types --test tests/licensing-purchase.test.mjs",
     "test:licensing-refund": "node --experimental-strip-types --test tests/licensing-refund.test.mjs",
     "test:licensing-renewal": "node --experimental-strip-types --test tests/licensing-renewal.test.mjs",
-    "test:bizbox": "node --experimental-strip-types --test tests/bizbox-content.test.mjs"
+    "test:bizbox": "node --experimental-strip-types --test tests/bizbox-content.test.mjs",
+    "test:business-picker": "node --experimental-strip-types --test tests/business-picker.test.mjs"
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",

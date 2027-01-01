@@ -81,6 +81,7 @@ const registry: Record<string, ComponentType> = {
   "hourly-to-salary-calculator": lazyTool(() =>
     import("./MoneyTools").then((m) => ({ default: m.HourlyToSalaryCalculator }))
   ),
+  "business-picker-quiz": lazyTool(() => import("./BusinessPicker")),
   "budget-planner": lazyTool(() =>
     import("./MoneyTools").then((m) => ({ default: m.BudgetPlanner }))
   ),

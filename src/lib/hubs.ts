@@ -503,6 +503,7 @@ export const HUBS: Hub[] = [
       "business-name-generator",
       "slogan-generator",
       "business-plan-generator",
+      "business-picker-quiz",
       "entrepreneur-os",
       "profit-margin-calculator",
       "wholesale-pricing-calculator",

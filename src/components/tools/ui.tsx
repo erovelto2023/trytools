@@ -131,16 +131,21 @@ export function Input({
 
 export function Select({
   label,
+  hint,
   options,
   className = "",
   id,
+  "aria-describedby": describedBy,
   ...props
 }: React.SelectHTMLAttributes<HTMLSelectElement> & {
   label?: string;
+  hint?: string;
   options: { value: string; label: string }[];
 }) {
   const autoId = useId();
   const fieldId = id ?? autoId;
+  const hintId = hint ? `${fieldId}-hint` : undefined;
+  const describedByValue = [describedBy, hintId].filter(Boolean).join(" ") || undefined;
 
   return (
     <div>
@@ -149,13 +154,23 @@ export function Select({
           {label}
         </label>
       )}
-      <select {...props} id={fieldId} className={`field appearance-none pr-8 ${className}`}>
+      <select
+        {...props}
+        id={fieldId}
+        aria-describedby={describedByValue}
+        className={`field appearance-none pr-8 ${className}`}
+      >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
       </select>
+      {hint && (
+        <p id={hintId} className="mt-1.5 text-[11px] text-slate-400">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

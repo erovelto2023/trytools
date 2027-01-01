@@ -410,6 +410,7 @@ export function defaultContent(d: BizBoxBase): BizBoxContent {
   } = ctx;
   const blogTitles = makeBlogTitles(ctx);
   const videoIdeas = makeVideoIdeas(ctx);
+  const toolLink = boxToolLink(d);
 
   const overview = `**${title}** is a complete Business in a Box for ${who}. They pay like this: ${pricing}.
 
@@ -592,7 +593,7 @@ ${numbered(videoIdeas.slice(30))}
 ## Step 8 — App / tool idea (TryTools)
 
 - **Tool name:** ${tool}
-- **Type:** ${toolKind}
+${toolLink ? `- **Open the tool:** [${toolLink.name}](${toolLink.href})${toolLink.href.includes("example=") ? " (loads the first example: side hustles for beginners)" : ""}\n` : ""}- **Type:** ${toolKind}
 - **Inputs:** The buyer's goal, time per week, budget, skill level and deadline.
 - **Outputs:** A ranked plan, a startup cost estimate, a 7-day checklist and the first-client message.
 - **Share and print:** A share link and a print-friendly page. The buyer can send the plan to a friend or client.
@@ -1001,6 +1002,24 @@ const HUB_WORDS: { word: RegExp; slug: string; label: string }[] = [
   { word: /\beveryday\b/i, slug: "everyday", label: "Everyday hub" },
   { word: /\brituals?\b/i, slug: "rituals", label: "Rituals hub" },
 ];
+
+const LIVE_TOOLS: { pattern: RegExp; href: string }[] = [
+  {
+    pattern: /^business picker quiz \+ startup (cost )?calculator$/i,
+    href: "/tools/business-picker-quiz",
+  },
+];
+
+/** The live TryTools page for a box tool, when one has been built. */
+export function boxToolLink(
+  d: Pick<BizBoxBase, "tool" | "slug">
+): { name: string; href: string } | null {
+  const name = clean(d.tool);
+  const match = LIVE_TOOLS.find((item) => item.pattern.test(name));
+  if (!match) return null;
+  const example = /^day-1-side-hustles-for-beginners/.test(d.slug) ? "?example=side-hustles" : "";
+  return { name, href: `${match.href}${example}` };
+}
 
 /** TryTools hub links that match the "Reuse from trytools.cloud" line. */
 export function hubLinksFor(reuse: string): ToolLink[] {

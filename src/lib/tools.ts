@@ -2568,6 +2568,26 @@ const catalogTools: Tool[] = [
     status: "new",
   },
   {
+    slug: "business-picker-quiz",
+    name: "Business Picker Quiz + Startup Cost Calculator",
+    description:
+      "Answer 8 questions to get a ranked business pick, a startup cost estimate, a 7-day plan and a first-client message.",
+    about:
+      "Answer eight short questions about your skill, time, budget, the people you want to help and the kind of offer you like. The tool ranks 14 beginner-friendly business ideas, then shows a startup cost estimate you can edit line by line, the sales you need to cover it, a 7-day starter plan and a first-client message. Press Load first example to see a full worked pick for side hustles for beginners. Your answers stay in your browser. Copy the plan, share a link with your answers or print the page.",
+    category: "Calculators",
+    icon: "Calculator",
+    keywords: [
+      "business picker quiz",
+      "side hustle quiz",
+      "business idea quiz",
+      "startup cost calculator",
+      "startup cost estimate",
+      "business picker",
+      "side hustle ideas",
+    ],
+    status: "new",
+  },
+  {
     slug: "budget-planner",
     name: "Budget Planner",
     description: "Plan a monthly budget and see what is left to save.",
