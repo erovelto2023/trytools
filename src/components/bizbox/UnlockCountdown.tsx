@@ -26,5 +26,5 @@ export default function UnlockCountdown({ ms }: { ms: number }) {
     return () => window.clearInterval(timer);
   }, [ms]);
 
-  return <span title="New boxes unlock at 00:00 UTC">{format(left)}</span>;
+  return <span title="New boxes unlock at midnight Eastern time">{format(left)}</span>;
 }

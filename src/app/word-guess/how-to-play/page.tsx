@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "How to play",
   description:
-    "Rules for Daily Word Guess: six tries, five letters, green and yellow clues, UTC daily puzzles, custom lists and keyboard controls.",
+    "Rules for Daily Word Guess: six tries, five letters, green and yellow clues, Eastern daily puzzles, custom lists and keyboard controls.",
 };
 
 export default function HowToPlayPage() {
@@ -22,7 +22,7 @@ export default function HowToPlayPage() {
       <div className="article mt-8">
         <h2>The daily puzzle</h2>
         <ul>
-          <li>One five-letter answer is selected for each UTC calendar date.</li>
+          <li>One five-letter answer is selected for each Eastern calendar date.</li>
           <li>Every player gets the same answer on that date. Your local timezone does not change it.</li>
           <li>You have six tries. A guess that is not accepted does not use a try.</li>
           <li>
@@ -34,7 +34,7 @@ export default function HowToPlayPage() {
             result and stops a second daily play.
           </li>
           <li>
-            If your local date changes while a round is open, finish that UTC puzzle. Its date stays
+            If your local date changes while a round is open, finish that Eastern puzzle. Its date stays
             on screen.
           </li>
         </ul>

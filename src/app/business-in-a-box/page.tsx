@@ -35,7 +35,7 @@ import UnlockCountdown from "@/components/bizbox/UnlockCountdown";
 export const metadata: Metadata = {
   title: "Business in a Box — a new niche business every day",
   description:
-    "One complete niche business kit unlocks every day at 00:00 UTC: playbook, training lesson, 30-day plan, articles, templates and files. For members.",
+    "One complete niche business kit unlocks every day at midnight Eastern time: playbook, training lesson, 30-day plan, articles, templates and files. For members.",
   alternates: { canonical: "/business-in-a-box" },
 };
 
@@ -131,7 +131,7 @@ export default async function BusinessInABoxPage() {
         A complete niche business, unlocked every day.
       </h1>
       <p className="mt-3 max-w-2xl text-[15px] leading-7 text-slate-600">
-        A new Business in a Box opens at <strong>00:00 UTC</strong> each day. Every box gives you a
+        A new Business in a Box opens at <strong>midnight Eastern time</strong> each day. Every box gives you a
         full business to learn and run: the playbook, a training lesson, a 30-day plan, articles,
         templates, scripts and files. Read it, put your name on it and start.
       </p>
@@ -188,7 +188,7 @@ export default async function BusinessInABoxPage() {
                 {formatDayKey(unlockDateFor(featured.day, settings))}
               </h2>
               <p className="mt-2 max-w-lg text-[13px] leading-6 text-slate-600">
-                The first business in a box is ready. It opens at 00:00 UTC. Sign in with a member
+                The first business in a box is ready. It opens at midnight Eastern time. Sign in with a member
                 account so you can open it as soon as the clock turns.
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
@@ -230,7 +230,7 @@ export default async function BusinessInABoxPage() {
           {canOpen ? (
             <>
               <p className="mt-3 text-[14px] leading-6 text-slate-700">
-                You have full access to every open box. Come back after 00:00 UTC for the next one.
+                You have full access to every open box. Come back after midnight Eastern time for the next one.
               </p>
               <ul className="mt-3 space-y-1.5 text-[13px] text-slate-600">
                 <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" /> All open boxes and the full archive</li>
@@ -287,7 +287,7 @@ export default async function BusinessInABoxPage() {
           <div>
             <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase">The 2027 calendar</h2>
             <p className="mt-1 text-[12.5px] text-slate-500">
-              {latest} of 365 boxes are open. Future boxes stay sealed until their day at 00:00 UTC.
+              {latest} of 365 boxes are open. Future boxes stay sealed until midnight Eastern time on their day.
             </p>
           </div>
         </div>

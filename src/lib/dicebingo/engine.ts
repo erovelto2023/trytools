@@ -625,9 +625,9 @@ export const DAILY_OPPONENT = { name: "Nadia Vale", characterId: "nadia-vale" };
 /** Days in a row that earn the daily bonus win. */
 export const DAILY_RUN_FOR_BONUS = 3;
 
-import { utcDayKey } from "../daily-date";
+import { utcDayKey, utcDayStamp } from "../daily-date";
 
-/** The UTC date key of a time, as YYYY-MM-DD. Every player has the same key. */
+/** The Eastern date key of a time, as YYYY-MM-DD. Every player has the same key. */
 export function dailyKey(now: number = Date.now()): string {
   const time = Number.isFinite(now) ? now : Date.now();
   return utcDayKey(new Date(time));
@@ -642,9 +642,7 @@ export function dailyPrevKey(key: string): string {
 
 /** True when the text is a real date key such as 2026-12-22. */
 export function isDailyKey(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const time = Date.parse(`${value}T00:00:00Z`);
-  return Number.isFinite(time) && dailyKey(time) === value;
+  return typeof value === "string" && utcDayStamp(value) !== null;
 }
 
 /** A number seed from a date key. The same day gives the same seed to every player. */

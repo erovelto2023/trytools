@@ -262,10 +262,11 @@ test("modes: classic, endless, time, survival, daily and challenge configs are v
   assert.equal(C.WORLDS[9].boss.name, "The Maze Architect");
 });
 
-test("UTC daily key and deterministic daily maze", () => {
-  assert.equal(D.utcDayKey(new Date("2026-12-19T00:30:00Z")), "2026-12-19");
-  assert.equal(D.utcDayKey(new Date("2026-12-19T23:59:59Z")), "2026-12-19");
-  assert.equal(D.utcDayKey(new Date("2026-12-20T00:00:00Z")), "2026-12-20");
+test("Eastern daily key and deterministic daily maze", () => {
+  assert.equal(D.utcDayKey(new Date("2026-12-19T04:59:59Z")), "2026-12-18");
+  assert.equal(D.utcDayKey(new Date("2026-12-19T05:00:00Z")), "2026-12-19");
+  assert.equal(D.utcDayKey(new Date("2026-12-20T04:59:59Z")), "2026-12-19");
+  assert.equal(D.utcDayKey(new Date("2026-12-20T05:00:00Z")), "2026-12-20");
   const a = E.createRun({ mode: "daily", dailyDate: "2026-12-19" });
   const b = E.createRun({ mode: "daily", dailyDate: "2026-12-19" });
   const c = E.createRun({ mode: "daily", dailyDate: "2026-12-20" });

@@ -12,10 +12,10 @@ import {
   adPrice,
   formatAdDate,
   formatAdPrice,
-  formatDateInput,
   type AdDurationMonths,
   type AdPlacement,
 } from "@/lib/ad-constants";
+import { easternDayKey } from "@/lib/daily-date";
 
 type FormState = {
   name: string;
@@ -43,7 +43,7 @@ function initialForm(): FormState {
     imageUrl: "",
     ctaText: "Learn more",
     placement: "both",
-    startDate: formatDateInput(new Date()),
+    startDate: easternDayKey(),
     duration: "1",
     website: "",
   };
@@ -54,7 +54,7 @@ export default function AdvertiseForm() {
   const [form, setForm] = useState<FormState>(initialForm);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const today = formatDateInput(new Date());
+  const today = easternDayKey();
   const duration = Number(form.duration) as AdDurationMonths;
   const runEnd = adEndDate(form.startDate, duration);
   const price = adPrice(duration);

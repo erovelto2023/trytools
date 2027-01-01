@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adEndDate, isAdDuration, isAdPlacement, parseDateInput, startOfUtcDay } from "@/lib/ad-constants";
+import { adEndDate, isAdDuration, isAdPlacement, parseDateInput, startOfEasternDay } from "@/lib/ad-constants";
 import { isValidEmail } from "@/lib/auth";
 import { dbConnect } from "@/lib/mongodb";
 import { Advertisement } from "@/lib/models";
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
   if (!isAdDuration(duration)) {
     return NextResponse.json({ error: "Choose a valid advertising run length." }, { status: 400 });
   }
-  if (!start || start < startOfUtcDay()) {
+  if (!start || start < startOfEasternDay()) {
     return NextResponse.json({ error: "Choose a start date today or later." }, { status: 400 });
   }
 

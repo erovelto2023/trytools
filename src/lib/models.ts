@@ -628,7 +628,7 @@ export const Post: Model<PostDoc> =
 
 export type PostStatDoc = {
   slug: string;
-  /** UTC day, YYYY-MM-DD. */
+  /** Eastern day, YYYY-MM-DD. */
   day: string;
   /** Full reads: the reader could see the whole post. */
   reads: number;
@@ -1460,7 +1460,7 @@ export type PlayerGameRecord = {
 export type PlayerStreak = {
   current: number;
   best: number;
-  /** The last UTC date that counted, or "". */
+  /** The last Eastern date that counted, or "". */
   lastDay: string;
 };
 
@@ -1468,7 +1468,7 @@ export type PlayerStatsDoc = {
   userId: string;
   /** The display name from the last action, so a league can show it. */
   name: string;
-  /** UTC dates with at least one action, oldest first. */
+  /** Eastern dates with at least one action, oldest first. */
   days: string[];
   /** Tool addresses used on this account. */
   tools: string[];
@@ -1649,9 +1649,9 @@ export const BadgeAward: Model<BadgeAwardDoc> =
 export type ChallengeEntryDoc = {
   userId: string;
   challengeId: string;
-  /** Monday of the week, YYYY-MM-DD (UTC). */
+  /** Monday of the week, YYYY-MM-DD (Eastern). */
   week: string;
-  /** Days marked done in that week, YYYY-MM-DD (UTC). */
+  /** Days marked done in that week, YYYY-MM-DD (Eastern). */
   days: string[];
   createdAt: Date;
   updatedAt: Date;
@@ -1678,7 +1678,7 @@ export type DailyResultDoc = {
   userId: string;
   /** The name to show on the board. */
   name: string;
-  /** UTC date, YYYY-MM-DD. */
+  /** Eastern date, YYYY-MM-DD. */
   day: string;
   /** "word-guess" or a card game name. */
   game: string;
@@ -1715,7 +1715,7 @@ export type FluxballScoreDoc = {
   userId: string;
   name: string;
   mode: "daily" | "endless";
-  /** UTC day for Daily Challenge; "all" for the Endless board. */
+  /** Eastern day for Daily Challenge; "all" for the Endless board. */
   day: string;
   score: number;
   round: number;
@@ -1747,7 +1747,7 @@ export type SpaceDefenderScoreDoc = {
   userId: string;
   name: string;
   mode: "daily" | "endless";
-  /** UTC day for the Daily Challenge; "all" for the Endless board. */
+  /** Eastern day for the Daily Challenge; "all" for the Endless board. */
   day: string;
   score: number;
   wave: number;
@@ -1777,7 +1777,7 @@ export type MazeRunnerXScoreDoc = {
   userId: string;
   name: string;
   mode: "daily" | "endless";
-  /** UTC day for the Daily Maze; "all" for the Endless board. */
+  /** Eastern day for the Daily Maze; "all" for the Endless board. */
   day: string;
   score: number;
   /** Finish time in milliseconds. Ranks the Daily board (lowest first). */

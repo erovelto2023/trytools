@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  utcDayKey,
+  easternDayKey,
+  easternDayStart,
   addUtcDays,
   dayNumber,
-  msToNextUtcDay,
+  msToNextEasternDay,
   formatResetCountdown,
 } from "../src/lib/daily-date.ts";
 import {
@@ -44,13 +45,26 @@ const IDS = [
   "skyhopper",
 ];
 
-test("the UTC day changes at 00:00 UTC, not at local midnight", () => {
-  assert.equal(utcDayKey(new Date(Date.UTC(2026, 11, 18, 23, 59))), "2026-12-18");
-  assert.equal(utcDayKey(new Date(Date.UTC(2026, 11, 19, 0, 1))), "2026-12-19");
-  /* 23:59 in New York (UTC-5) is already the next UTC day. */
-  assert.equal(utcDayKey(new Date("2026-12-18T23:59:00-05:00")), "2026-12-19");
-  /* 00:01 in Sydney (UTC+10) is still the UTC day before. */
-  assert.equal(utcDayKey(new Date("2026-12-19T00:01:00+10:00")), "2026-12-18");
+test("the Eastern day changes at midnight Eastern time, not at UTC midnight", () => {
+  /* 23:59 EST on Dec 18 is 04:59 UTC on Dec 19. */
+  assert.equal(easternDayKey(new Date("2026-12-18T23:59:00-05:00")), "2026-12-18");
+  assert.equal(easternDayKey(new Date("2026-12-19T00:01:00-05:00")), "2026-12-19");
+  assert.equal(easternDayKey(new Date("2026-12-19T04:59:00Z")), "2026-12-18");
+  assert.equal(easternDayKey(new Date("2026-12-19T05:00:00Z")), "2026-12-19");
+  /* 00:01 in Sydney (UTC+10) is still the Eastern day before. */
+  assert.equal(easternDayKey(new Date("2026-12-19T00:01:00+10:00")), "2026-12-18");
+});
+
+test("Eastern midnight follows daylight saving time", () => {
+  /* July is EDT (UTC-4), so midnight is 04:00 UTC. */
+  assert.equal(easternDayKey(new Date("2027-07-01T03:59:00Z")), "2027-06-30");
+  assert.equal(easternDayKey(new Date("2027-07-01T04:00:00Z")), "2027-07-01");
+  assert.equal(easternDayStart("2027-07-01"), Date.parse("2027-07-01T04:00:00Z"));
+  assert.equal(easternDayStart("2027-01-01"), Date.parse("2027-01-01T05:00:00Z"));
+  /* DST starts on 2027-03-14: midnight is still EST (05:00 UTC). */
+  assert.equal(easternDayStart("2027-03-14"), Date.parse("2027-03-14T05:00:00Z"));
+  /* DST ends on 2027-11-07: midnight is EDT (04:00 UTC). */
+  assert.equal(easternDayStart("2027-11-07"), Date.parse("2027-11-07T04:00:00Z"));
 });
 
 test("UTC day helpers add days and count days across months and years", () => {
@@ -63,9 +77,12 @@ test("UTC day helpers add days and count days across months and years", () => {
   assert.deepEqual(recentDayKeys("2027-01-02", 3), ["2026-12-31", "2027-01-01", "2027-01-02"]);
 });
 
-test("the reset countdown shows the time left until 00:00 UTC", () => {
+test("the reset countdown shows the time left until midnight Eastern time", () => {
+  /* 14:40 EST is 19:40 UTC. Eastern midnight is 05:00 UTC, 9 h 20 m later. */
   const now = new Date(Date.UTC(2026, 11, 23, 19, 40, 0));
-  assert.equal(msToNextUtcDay(now), (4 * 60 + 20) * 60_000);
+  assert.equal(msToNextEasternDay(now), (9 * 60 + 20) * 60_000);
+  /* In July (EDT, UTC-4) Eastern midnight is 04:00 UTC. */
+  assert.equal(msToNextEasternDay(new Date("2027-07-01T00:00:00Z")), 4 * 60 * 60_000);
   assert.equal(formatResetCountdown((4 * 60 + 20) * 60_000), "4 h 20 m");
   assert.equal(formatResetCountdown(35 * 60_000), "35 m");
   assert.equal(formatResetCountdown(26 * 60 * 60_000), "1 d 2 h");
@@ -73,10 +90,10 @@ test("the reset countdown shows the time left until 00:00 UTC", () => {
   assert.equal(formatResetCountdown(0), "less than a minute");
 });
 
-test("marking results records the UTC day, wins and best scores", () => {
+test("marking results records the Eastern day, wins and best scores", () => {
   useFakeStorage();
-  const day1 = new Date("2026-12-22T23:30:00-05:00"); // 2026-12-23 UTC
-  const day2 = new Date("2026-12-24T01:00:00Z");
+  const day1 = new Date("2026-12-23T00:30:00-05:00"); // 2026-12-23 Eastern
+  const day2 = new Date("2026-12-24T12:00:00Z"); // 2026-12-24 Eastern
 
   markDailyResult("breakout", { score: 1200 }, day1);
   markDailyResult("breakout", { score: 900 }, day1); // lower score does not replace the best
@@ -140,7 +157,7 @@ test("daily streaks count days in a row that end today or yesterday", () => {
   assert.equal(bestDailyStreak(readDailyStore()), 5);
 });
 
-test("a full sweep needs all 10 daily challenges on the same UTC day", () => {
+test("a full sweep needs all 10 daily challenges on the same Eastern day", () => {
   useFakeStorage();
   const day = (d) => new Date(`${d}T12:00:00Z`);
   const store = emptyDailyStore();
@@ -155,7 +172,7 @@ test("a full sweep needs all 10 daily challenges on the same UTC day", () => {
   assert.equal(dailyProgress(readDailyStore(), "2026-12-23", IDS).allDone, true);
 });
 
-test("the daily challenges rotate by UTC day and carry a rule for each card", () => {
+test("the daily challenges rotate by Eastern day and carry a rule for each card", () => {
   const first = dailyChallenges("2026-12-23");
   const second = dailyChallenges("2026-12-24");
   assert.equal(first.length, 10);

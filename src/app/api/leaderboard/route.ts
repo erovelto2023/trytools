@@ -77,7 +77,7 @@ function noStore(body: unknown, init?: ResponseInit) {
 }
 
 /**
- * The board for one game on one UTC day. Names only: no email and no account
+ * The board for one game on one Eastern day. Names only: no email and no account
  * id leaves the server.
  */
 export async function GET(request: Request) {

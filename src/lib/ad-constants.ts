@@ -1,3 +1,5 @@
+import { easternDayKey, utcDayStamp } from "./daily-date";
+
 export const AD_DURATIONS = [1, 3, 6, 9, 12] as const;
 
 export type AdDurationMonths = (typeof AD_DURATIONS)[number];
@@ -71,8 +73,10 @@ export function formatAdPrice(value: number): string {
   }).format(value);
 }
 
-export function startOfUtcDay(value: Date = new Date()): Date {
-  return new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()));
+/** UTC midnight of today's Eastern calendar date. Ad dates are stored as date-only values. */
+export function startOfEasternDay(value: Date = new Date()): Date {
+  const stamp = utcDayStamp(easternDayKey(value));
+  return new Date(stamp ?? 0);
 }
 
 export function formatDateInput(value: Date | string): string {

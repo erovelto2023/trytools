@@ -1,9 +1,9 @@
 /**
  * Release rules for the daily Business in a Box offer.
- * One box unlocks each day at 00:00 UTC, starting on the configured start date.
+ * One box unlocks each day at midnight Eastern time, starting on the configured start date.
  * This file is pure, so pages, APIs and tests can share it.
  */
-import { addUtcDays, dayNumber, utcDayKey, utcDayStamp } from "../daily-date";
+import { addUtcDays, dayNumber, easternDayStart, utcDayKey, utcDayStamp } from "../daily-date";
 import { isPlanId, planRank, plans, type PlanId } from "../plans";
 import { BIZBOX_DAYS, type BizBoxBase } from "./calendar";
 import { BIZBOX_PLR_DAYS } from "./calendar-plr";
@@ -96,7 +96,7 @@ export function unlockDateFor(day: number, settings: BizBoxSettings): string {
   return addUtcDays(settings.startDate, day - 1) ?? settings.startDate;
 }
 
-/** True once 00:00 UTC of the unlock date has passed. */
+/** True once midnight Eastern time on the unlock date has passed. */
 export function isUnlocked(day: number, settings: BizBoxSettings, now: Date = new Date()): boolean {
   const today = utcDayKey(now);
   return today >= unlockDateFor(day, settings);
@@ -126,15 +126,14 @@ export type NextUnlock = {
   day: number;
   /** Date key of the unlock, YYYY-MM-DD. */
   dateKey: string;
-  /** Milliseconds until 00:00 UTC on that date. */
+  /** Milliseconds until midnight Eastern time on that date. */
   ms: number;
 };
 
 /** The next box that will unlock, or null when all 365 boxes are out. */
 export function nextUnlock(settings: BizBoxSettings, now: Date = new Date()): NextUnlock | null {
   const today = utcDayKey(now);
-  const startStamp = utcDayStamp(settings.startDate);
-  if (startStamp === null) return null;
+  if (utcDayStamp(settings.startDate) === null) return null;
 
   let unlockDay: number;
   if (today < settings.startDate) {
@@ -144,10 +143,12 @@ export function nextUnlock(settings: BizBoxSettings, now: Date = new Date()): Ne
   }
   if (unlockDay > BIZBOX_LAST_DAY) return null;
 
-  const at = startStamp + (unlockDay - 1) * BIZBOX_DAY_MS;
+  const dateKey = addUtcDays(settings.startDate, unlockDay - 1);
+  const at = dateKey === null ? null : easternDayStart(dateKey);
+  if (dateKey === null || at === null) return null;
   return {
     day: unlockDay,
-    dateKey: utcDayKey(new Date(at)),
+    dateKey,
     ms: Math.max(0, at - now.getTime()),
   };
 }
@@ -172,7 +173,7 @@ export function nextDay(day: number): number | null {
   return day < BIZBOX_LAST_DAY ? day + 1 : null;
 }
 
-/** "Mon, Jan 5" for a YYYY-MM-DD key, in UTC. */
+/** "Mon, Jan 5, 2027" for a YYYY-MM-DD key. */
 export function formatDayKey(dateKey: string): string {
   const stamp = utcDayStamp(dateKey);
   if (stamp === null) return dateKey;

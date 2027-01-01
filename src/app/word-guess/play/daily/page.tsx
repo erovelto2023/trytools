@@ -5,7 +5,7 @@ import DailyGame from "@/components/word-guess/DailyGame";
 export const metadata: Metadata = {
   title: "Today's daily puzzle",
   description:
-    "Guess the shared five-letter word in six tries. The answer is the same for everyone on a UTC date.",
+    "Guess the shared five-letter word in six tries. The answer is the same for everyone on an Eastern date.",
 };
 
 export default function DailyPage() {
@@ -16,7 +16,7 @@ export default function DailyPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <p className="text-[10.5px] font-semibold tracking-wider text-brand-600 uppercase">Shared</p>
           <p className="mt-1 text-[12.5px] leading-5 text-slate-600">
-            One answer for every player. The date is UTC, not your local clock.
+            One answer for every player. The day changes at midnight Eastern time, not at your local clock.
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">

@@ -7,7 +7,7 @@ export const ANSWER_SCHEDULE_VERSION = 1;
 export const SCHEDULE_EPOCH = "2026-01-01";
 
 /**
- * The answer for one UTC date. The same date always gives the same word, and
+ * The answer for one Eastern date. The same date always gives the same word, and
  * the list repeats without a gap. This module is imported only by the API
  * route, so the answer list never reaches the browser bundle.
  */

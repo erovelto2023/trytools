@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { Bell, BellRing } from "lucide-react";
-import { msToNextUtcDay } from "@/lib/daily-date";
+import { msToNextEasternDay } from "@/lib/daily-date";
 
 const REMINDER_KEY = "tt-daily-reminder-v1";
 
 /**
  * A one-click reminder for the next daily reset. It uses a browser notification
- * at 00:00 UTC while this site stays open in this browser.
+ * at midnight Eastern time while this site stays open in this browser.
  */
 export default function DailyReminder({ tone = "dark" }: { tone?: "dark" | "light" }) {
   const [ready, setReady] = useState(false);
@@ -32,13 +32,13 @@ export default function DailyReminder({ tone = "dark" }: { tone?: "dark" | "ligh
     const timer = window.setTimeout(() => {
       try {
         new Notification("New daily challenges are ready", {
-          body: "All 10 challenges for the new UTC day are open.",
+          body: "All 10 challenges for the new Eastern day are open.",
           tag: "tt-daily-reset",
         });
       } catch {
         /* The browser may block the notification. */
       }
-    }, msToNextUtcDay() + 1000);
+    }, msToNextEasternDay() + 1000);
     return () => window.clearTimeout(timer);
   }, [enabled]);
 
@@ -52,7 +52,7 @@ export default function DailyReminder({ tone = "dark" }: { tone?: "dark" | "ligh
       if (result === "granted") {
         window.localStorage.setItem(REMINDER_KEY, "1");
         setEnabled(true);
-        setNote("Reminder set for 00:00 UTC while this site stays open.");
+        setNote("Reminder set for midnight Eastern time while this site stays open.");
       } else {
         setNote("Reminders are blocked. Allow notifications in your browser settings.");
       }
@@ -84,7 +84,7 @@ export default function DailyReminder({ tone = "dark" }: { tone?: "dark" | "ligh
         type="button"
         onClick={enabled ? turnOff : turnOn}
         aria-pressed={enabled}
-        title="Shows a browser notification at 00:00 UTC while this site stays open in this browser."
+        title="Shows a browser notification at midnight Eastern time while this site stays open in this browser."
         className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition ${base}`}
       >
         {enabled ? (

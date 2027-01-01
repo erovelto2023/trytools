@@ -283,7 +283,7 @@ export default async function HomePage() {
               </h2>
               <p className="mt-4 max-w-xl text-[15px] leading-7 text-slate-300">
                 Everyone starts with the same word, cards, maze or board. A new challenge opens in
-                each game at 00:00 UTC. Pick one and play today&apos;s round, then come back
+                each game at midnight Eastern time. Pick one and play today&apos;s round, then come back
                 tomorrow for the next.
               </p>
             </div>

@@ -4,7 +4,7 @@ import { getChallenge, utcDayKey, weekKeyFor } from "@/lib/community";
 import { markChallengeDay } from "@/lib/community-db";
 import { touchPlayer } from "@/lib/player-stats";
 
-/** Marks today (UTC) done for a weekly challenge. A second mark on the same day changes nothing. */
+/** Marks today (Eastern time) done for a weekly challenge. A second mark on the same day changes nothing. */
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) {

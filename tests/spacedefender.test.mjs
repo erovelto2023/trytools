@@ -150,9 +150,11 @@ test("combo multiplier and accuracy bonus thresholds", () => {
   assert.equal(accuracyBonusFor(0.95).bonus, 10000);
 });
 
-test("daily date key uses UTC so it matches the online board day", () => {
-  assert.equal(utcDayKey(new Date("2026-12-18T23:30:00-05:00")), "2026-12-19");
-  assert.equal(utcDayKey(new Date("2026-12-19T00:30:00+05:00")), "2026-12-18");
+test("daily date key uses Eastern time so it matches the online board day", () => {
+  assert.equal(utcDayKey(new Date("2026-12-18T23:30:00-05:00")), "2026-12-18");
+  assert.equal(utcDayKey(new Date("2026-12-19T00:30:00-05:00")), "2026-12-19");
+  assert.equal(utcDayKey(new Date("2026-12-19T04:59:00Z")), "2026-12-18");
+  assert.equal(utcDayKey(new Date("2026-12-19T05:00:00Z")), "2026-12-19");
 });
 
 test("daily challenge seed is the same for one date and changes by date", () => {

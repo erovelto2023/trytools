@@ -1,5 +1,5 @@
 /**
- * The shared daily game. Every player gets the same card deal for a UTC date,
+ * The shared daily game. Every player gets the same card deal for a Eastern date,
  * so the deal can be compared and put on a board. The word game already picks
  * one answer per date; this file gives the card game the same rule.
  */

@@ -49,7 +49,7 @@ export default function WordGuessPrivacyPage() {
         <ul>
           <li>Your custom lists and their titles and descriptions.</li>
           <li>Today&apos;s or yesterday&apos;s unfinished daily round, so a refresh does not lose it.</li>
-          <li>Your finished daily result for the current UTC date.</li>
+          <li>Your finished daily result for the current Eastern date.</li>
         </ul>
         <p>
           There are no accounts, no advertising profiles from this game, no fingerprinting and no

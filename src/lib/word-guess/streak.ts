@@ -3,7 +3,7 @@
 import { addUtcDays, utcDateKey } from "./date";
 
 /**
- * The UTC dates of finished daily rounds, oldest first. It stays in this
+ * The Eastern dates of finished daily rounds, oldest first. It stays in this
  * browser only, like the rest of the game state.
  */
 const STREAK_KEY = "tt-word-guess-streak-v1";

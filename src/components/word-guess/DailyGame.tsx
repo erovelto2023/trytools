@@ -9,7 +9,7 @@ import { formatUtcDate, isRecentUtcDate, utcDateKey } from "@/lib/word-guess/dat
 import { normalizeWord, removeLetter, toggleLetter } from "@/lib/word-guess/engine";
 import { clearDailyState, readDailyState, writeDailyState } from "@/lib/word-guess/storage";
 import { recordDailyFinished } from "@/lib/word-guess/streak";
-import { formatResetCountdown, msToNextUtcDay, utcDayKey } from "@/lib/daily-date";
+import { formatResetCountdown, msToNextEasternDay, utcDayKey } from "@/lib/daily-date";
 import { markDailyResult } from "@/lib/daily-status";
 import type { DailyResponse, GameStatus, GuessRow } from "@/lib/word-guess/types";
 
@@ -58,8 +58,8 @@ export default function DailyGame() {
         restored.status === "playing"
           ? "Your round was restored."
           : restored.status === "won"
-            ? `You guessed it in ${restored.rows.length} ${restored.rows.length === 1 ? "try" : "tries"}. Next word in ${formatResetCountdown(msToNextUtcDay())}.`
-            : `No more tries. The answer is shown below. Next word in ${formatResetCountdown(msToNextUtcDay())}.`
+            ? `You guessed it in ${restored.rows.length} ${restored.rows.length === 1 ? "try" : "tries"}. Next word in ${formatResetCountdown(msToNextEasternDay())}.`
+            : `No more tries. The answer is shown below. Next word in ${formatResetCountdown(msToNextEasternDay())}.`
       );
     } else {
       if (saved) clearDailyState();
@@ -139,9 +139,9 @@ export default function DailyGame() {
       setCurrent("");
       setMessage(
         result.status === "won"
-          ? `You got it in ${result.rows.length} ${result.rows.length === 1 ? "try" : "tries"}. Next word in ${formatResetCountdown(msToNextUtcDay())}.`
+          ? `You got it in ${result.rows.length} ${result.rows.length === 1 ? "try" : "tries"}. Next word in ${formatResetCountdown(msToNextEasternDay())}.`
           : result.status === "lost"
-            ? `No more tries. The answer is ${result.answer}. Next word in ${formatResetCountdown(msToNextUtcDay())}.`
+            ? `No more tries. The answer is ${result.answer}. Next word in ${formatResetCountdown(msToNextEasternDay())}.`
             : `Not quite — ${correct} correct, ${present} present.`
       );
       persist(next);
@@ -197,7 +197,7 @@ export default function DailyGame() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-slate-500">
         <span className="inline-flex items-center gap-1.5">
           <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-          One shared answer per UTC date
+          One shared answer per Eastern date
         </span>
         <Link href="/word-guess/how-to-play" className="font-medium text-brand-600 hover:underline">
           How daily puzzles work
@@ -206,7 +206,7 @@ export default function DailyGame() {
 
       {stale && round.status === "playing" && (
         <p className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-800">
-          This round started on {formatUtcDate(round.date)} (UTC). Finish it even if your local date
+          This round started on {formatUtcDate(round.date)} (Eastern). Finish it even if your local date
           has changed.
         </p>
       )}

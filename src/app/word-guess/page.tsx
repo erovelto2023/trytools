@@ -28,7 +28,7 @@ export default function WordGuessHome() {
             </h1>
             <p className="mt-4 max-w-lg text-[14.5px] leading-7 text-slate-600">
               Guess the hidden five-letter word. The daily answer is the same for every player on a
-              UTC date. Or make a private list from your own words and play as often as you like.
+              Eastern date. Or make a private list from your own words and play as often as you like.
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               <Link href="/word-guess/play/daily" className="btn-primary">
@@ -90,7 +90,7 @@ export default function WordGuessHome() {
         {[
           {
             title: "Play the daily",
-            body: "One curated word, six tries, the same for everyone on the UTC date. Finish it once per browser.",
+            body: "One curated word, six tries, the same for everyone on the Eastern date. Finish it once per browser.",
             href: "/word-guess/play/daily",
             cta: "Open daily puzzle",
           },

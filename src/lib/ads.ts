@@ -1,10 +1,12 @@
 import { safeDb } from "./mongodb";
 import { AdSettings, Advertisement, type AdSettingsDoc, type AdvertisementDoc } from "./models";
 import {
-  startOfUtcDay,
+  formatDateInput,
+  startOfEasternDay,
   type AdDurationMonths,
   type AdPlacement,
 } from "./ad-constants";
+import { easternDayKey } from "./daily-date";
 
 export const AD_SETTINGS_KEY = "advertising";
 
@@ -34,9 +36,9 @@ export type AdStatus = "live" | "scheduled" | "expired" | "paused";
 
 export function adStatus(ad: Pick<AdvertisementDoc, "active" | "startDate" | "endDate">): AdStatus {
   if (!ad.active) return "paused";
-  const today = startOfUtcDay();
-  const start = startOfUtcDay(new Date(ad.startDate));
-  const end = startOfUtcDay(new Date(ad.endDate));
+  const today = easternDayKey();
+  const start = formatDateInput(new Date(ad.startDate));
+  const end = formatDateInput(new Date(ad.endDate));
   if (today < start) return "scheduled";
   if (today > end) return "expired";
   return "live";
@@ -93,7 +95,7 @@ function toPublicAdvertisement(doc: AdvertisementDoc & { _id: unknown }): Public
 
 /** Ads that are paid, in date range, and use this placement or both placements. */
 function liveFilter(placement: "floating" | "inline") {
-  const today = startOfUtcDay();
+  const today = startOfEasternDay();
   // Written out as literal values so the database filter keeps the exact
   // placement type, not a plain string array.
   const placements: ("floating" | "inline" | "both")[] =

@@ -1187,7 +1187,7 @@ export default function MazeRunnerX() {
           )}
           {ui.mode === "daily" && ui.dailyDate && (
             <span className="rounded-full border border-fuchsia-300 bg-fuchsia-50 px-2.5 py-1 font-semibold text-fuchsia-700">
-              Daily seed · {ui.dailyDate} (UTC) · <ResetCountdown label="Next in" />
+              Daily seed · {ui.dailyDate} (Eastern) · <ResetCountdown label="Next in" />
             </span>
           )}
           {ui.mode === "challenge" && (
@@ -1346,7 +1346,7 @@ export default function MazeRunnerX() {
                       {ui.mode === "campaign"
                         ? `World ${ui.worldIndex + 1}: ${ui.worldName}, maze ${ui.worldLevel} of 25.`
                         : ui.mode === "daily" && ui.dailyDate
-                          ? `Seed for ${ui.dailyDate} (UTC). Same maze for every pilot today.`
+                          ? `Seed for ${ui.dailyDate} (Eastern). Same maze for every pilot today.`
                           : ui.mode === "challenge"
                             ? `Challenge: ${challenge.name}.`
                             : `${ui.worldName}.`}{" "}
@@ -1835,7 +1835,7 @@ export default function MazeRunnerX() {
                 </div>
                 <p className="mt-1.5 text-[11px] text-slate-500">
                   {boardMode === "daily"
-                    ? `Daily Maze for ${today} (UTC). Every pilot gets the same seed. Fastest escape wins.`
+                    ? `Daily Maze for ${today} (Eastern). Every pilot gets the same seed. Fastest escape wins.`
                     : "Endless Maze. All-time best score for each pilot, with mazes escaped as the tie-break."}
                   {board.players > 0 ? ` ${board.players} ${board.players === 1 ? "pilot" : "pilots"} posted.` : ""}
                 </p>

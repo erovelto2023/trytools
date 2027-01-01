@@ -17,7 +17,7 @@ import ChallengeTalk from "@/components/community/ChallengeTalk";
 export const metadata: Metadata = {
   title: "Community",
   description:
-    "Join a weekly challenge, use a tool each day and share tips with other people. Weeks run Monday to Sunday (UTC).",
+    "Join a weekly challenge, use a tool each day and share tips with other people. Weeks run Monday to Sunday (Eastern time).",
 };
 
 export const dynamic = "force-dynamic";
@@ -41,7 +41,7 @@ export default async function CommunityPage() {
       </h1>
       <p className="mt-1.5 max-w-2xl text-sm text-slate-500">
         A small goal for the week. Join one, use the tool, and mark each day you do it. Weeks run
-        Monday to Sunday (UTC). Your days stay private. People who reach the goal show on the list
+        Monday to Sunday (Eastern time). Your days stay private. People who reach the goal show on the list
         for each challenge. Finish a challenge to earn the Week done badge.
       </p>
       <p className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-slate-400">

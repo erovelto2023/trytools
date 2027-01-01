@@ -14,7 +14,7 @@ export type DailyChallenge = {
 };
 
 /**
- * Every game with a daily challenge. The order turns by one card each UTC day,
+ * Every game with a daily challenge. The order turns by one card each Eastern day,
  * so every game lands at the front of the carousel over time.
  * The FreeCell link carries today's shared deal number, and every other link
  * opens its game with ?mode=daily so today's challenge starts at once.

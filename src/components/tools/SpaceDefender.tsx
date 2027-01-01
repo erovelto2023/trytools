@@ -1867,7 +1867,7 @@ export default function SpaceDefender() {
                 </div>
                 <p className="mt-1.5 text-[11px] text-slate-500">
                   {boardMode === "daily"
-                    ? `Daily Challenge for ${today} (UTC). Every pilot gets the same seed.`
+                    ? `Daily Challenge for ${today} (Eastern). Every pilot gets the same seed.`
                     : "Endless Invasion. All-time best score for each pilot."}
                   {board.players > 0 ? ` ${board.players} ${board.players === 1 ? "pilot" : "pilots"} posted.` : ""}
                 </p>

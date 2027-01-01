@@ -9,7 +9,7 @@ import {
 } from "@/lib/daily-status";
 import { useDailyStatus } from "./useDailyStatus";
 
-/** The last 14 UTC days of daily challenge results, plus streaks and sweeps. */
+/** The last 14 Eastern days of daily challenge results, plus streaks and sweeps. */
 export default function DailyHistory({ ids }: { ids: string[] }) {
   const { store } = useDailyStatus();
 
@@ -29,7 +29,7 @@ export default function DailyHistory({ ids }: { ids: string[] }) {
   return (
     <div className="card p-5">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-slate-600">
-        <span className="font-semibold text-slate-800">Last 14 UTC days</span>
+        <span className="font-semibold text-slate-800">Last 14 Eastern days</span>
         <span>{streak === 0 ? "No daily streak yet" : `${streak}-day current streak`}</span>
         <span>Best streak: {best} {best === 1 ? "day" : "days"}</span>
         <span>
@@ -37,7 +37,7 @@ export default function DailyHistory({ ids }: { ids: string[] }) {
         </span>
       </div>
 
-      <ol className="mt-4 grid grid-cols-7 gap-1.5 sm:grid-cols-14" aria-label="Daily history for the last 14 UTC days">
+      <ol className="mt-4 grid grid-cols-7 gap-1.5 sm:grid-cols-14" aria-label="Daily history for the last 14 Eastern days">
         {days.map((day) => {
           const record = store.days[day];
           const done = record ? ids.filter((id) => record.done.includes(id)).length : 0;
@@ -51,7 +51,7 @@ export default function DailyHistory({ ids }: { ids: string[] }) {
           return (
             <li
               key={day}
-              title={`${day} (UTC): ${done} of ${total} done${sweep ? " · Full sweep" : ""}`}
+              title={`${day} (Eastern): ${done} of ${total} done${sweep ? " · Full sweep" : ""}`}
               className={`flex aspect-square items-center justify-center rounded-lg text-[11px] font-semibold ring-1 ${tone} ${
                 day === today ? "outline-2 outline-offset-2 outline-brand-400" : ""
               }`}
@@ -62,7 +62,7 @@ export default function DailyHistory({ ids }: { ids: string[] }) {
         })}
       </ol>
       <p className="mt-3 text-[11.5px] text-slate-400">
-        A number in a box is how many daily challenges you finished that UTC day. Dark green boxes
+        A number in a box is how many daily challenges you finished that Eastern day. Dark green boxes
         are full sweeps of all {total}. Only this browser keeps this history.
       </p>
     </div>

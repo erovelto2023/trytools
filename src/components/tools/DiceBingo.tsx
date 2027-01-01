@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
-import { formatResetCountdown, msToNextUtcDay } from "@/lib/daily-date";
+import { formatResetCountdown, msToNextEasternDay } from "@/lib/daily-date";
 import { markDailyResult } from "@/lib/daily-status";
 import {
   ArrowLeft,
@@ -184,7 +184,7 @@ function readGuest(): GuestSave | null {
 
 /** Toast text for a finished daily challenge. */
 function dailyNotice(won: boolean, run: number, bonus: number): { title: string; lines: string[] } {
-  const next = `Next daily challenge in ${formatResetCountdown(msToNextUtcDay())} (00:00 UTC).`;
+  const next = `Next daily challenge in ${formatResetCountdown(msToNextEasternDay())} (midnight Eastern time).`;
   if (!won) return { title: "Daily challenge done", lines: ["Come back tomorrow for a new game.", next] };
   const lines = [`${run}-day run`];
   if (bonus > 0) lines.push(`+${bonus} bonus ${bonus === 1 ? "win" : "wins"}`);
@@ -1665,7 +1665,7 @@ export default function DiceBingo({
   const autoJoinRef = useRef(false);
   const progressRef = useRef(progress);
 
-  /* The UTC date of the daily challenge. It changes at 00:00 UTC. */
+  /* The Eastern date of the daily challenge. It changes at midnight Eastern time. */
   useEffect(() => {
     const refresh = () => setDailyToday(dailyKey());
     refresh();
@@ -2898,7 +2898,7 @@ export default function DiceBingo({
               ? `Daily run: ${dailyOutcome.run} ${dailyOutcome.run === 1 ? "day" : "days"}${
                   dailyOutcome.bonus > 0 ? ` · +${dailyOutcome.bonus} bonus win!` : ""
                 }`
-              : `Today's try is used. Next game in ${formatResetCountdown(msToNextUtcDay())}.`
+              : `Today's try is used. Next game in ${formatResetCountdown(msToNextEasternDay())}.`
             : ""
         }
         wins={wins}
@@ -3362,7 +3362,7 @@ export default function DiceBingo({
                 <span className="font-bold text-white">Daily challenge:</span> one game each day
                 against Nadia Vale. Every player gets the same cards that day, and roll number
                 1, 2, 3 and so on always gives the same dice to everyone. Re-rolls and passes do
-                not change your later dice. The challenge resets at 00:00 UTC. You get one try
+                not change your later dice. The challenge resets at midnight Eastern time. You get one try
                 per day. Win 3 days in a row for +1 bonus win; a loss starts the run again.
               </li>
               <li>
@@ -3752,7 +3752,7 @@ export default function DiceBingo({
                         ? run % DAILY_RUN_FOR_BONUS === 0
                           ? `+1 bonus win earned. ${toBonus} more days for the next bonus.`
                           : `${toBonus} more ${toBonus === 1 ? "day" : "days"} in a row for +1 bonus win.`
-                        : "A new challenge opens at 00:00 UTC."}
+                        : "A new challenge opens at midnight Eastern time."}
                     </p>
                   )}
                 </div>

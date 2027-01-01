@@ -34,7 +34,7 @@ import UnlockCountdown from "@/components/bizbox/UnlockCountdown";
 import { getCurrentUser } from "@/lib/auth";
 import { plans } from "@/lib/plans";
 import { renderMarkdown, readingTime } from "@/lib/markdown";
-import { utcDayStamp } from "@/lib/daily-date";
+import { easternDayStart } from "@/lib/daily-date";
 import { hubLinksFor } from "@/lib/bizbox/content";
 import { getBizBoxSettings, getMergedBizBoxBySlug } from "@/lib/bizbox/db";
 import {
@@ -180,7 +180,7 @@ export default async function BusinessBoxPage({ params }: { params: Promise<{ sl
 
   // A sealed box shows nothing but its day number and the unlock time.
   if (!unlocked && !admin) {
-    const stamp = utcDayStamp(unlockKey);
+    const stamp = easternDayStart(unlockKey);
     const ms = Math.max(0, (stamp ?? now.getTime()) - now.getTime());
     return (
       <div className="mx-auto max-w-3xl px-5 py-12 sm:px-6">
@@ -201,7 +201,7 @@ export default async function BusinessBoxPage({ params }: { params: Promise<{ sl
             This box opens {formatDayKey(unlockKey)}
           </h1>
           <p className="mx-auto mt-2 max-w-md text-[13.5px] leading-6 text-slate-500">
-            A new Business in a Box opens every day at 00:00 UTC. Come back then to open it.
+            A new Business in a Box opens every day at midnight Eastern time. Come back then to open it.
           </p>
           <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-[13px] text-slate-600">
             <CalendarClock className="h-4 w-4 text-slate-400" aria-hidden="true" /> Opens in{" "}

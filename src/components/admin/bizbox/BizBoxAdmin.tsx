@@ -121,7 +121,7 @@ export default function BizBoxAdmin({ days, settings, openCount }: Props) {
           <h2 className="text-base font-semibold tracking-tight text-slate-900">Release settings</h2>
         </div>
         <p className="mt-1 text-[12px] leading-5 text-slate-500">
-          Day 1 opens on the start date at 00:00 UTC. Each next day opens 24 hours later. The plan
+          Day 1 opens on the start date at midnight Eastern time. Each next day opens at midnight Eastern time. The plan
           sets who can open a released box. Visitors who are not allowed see only the basic info.
         </p>
         <label className="mt-4 block max-w-xl">

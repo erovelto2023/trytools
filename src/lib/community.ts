@@ -1,6 +1,6 @@
 /**
- * Weekly community challenges. Weeks run Monday to Sunday (UTC), like the
- * daily boards. Every helper here is pure, so a test or a page can call it.
+ * Weekly community challenges. Weeks run Monday to Sunday (Eastern time),
+ * like the daily boards. Every helper here is pure, so a test or a page can call it.
  */
 
 import { utcDayKey } from "./daily-date";
@@ -56,7 +56,7 @@ export function getChallenge(id: string): WeeklyChallenge | undefined {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Monday of the week that holds the day key, also as YYYY-MM-DD (UTC). */
+/** Monday of the week that holds the day key, also as YYYY-MM-DD. */
 export function weekKeyFor(dayKey: string): string {
   const date = new Date(`${dayKey}T00:00:00.000Z`);
   const offset = (date.getUTCDay() + 6) % 7;
@@ -64,7 +64,7 @@ export function weekKeyFor(dayKey: string): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** The seven UTC day keys from Monday to Sunday. */
+/** The seven Eastern day keys from Monday to Sunday. */
 export function weekDayKeys(weekKey: string): string[] {
   const start = new Date(`${weekKey}T00:00:00.000Z`).getTime();
   return Array.from({ length: 7 }, (_, index) =>

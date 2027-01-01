@@ -71,10 +71,15 @@ test("keyboard states keep the best mark for each letter", () => {
   assert.equal(states.E, "correct");
 });
 
-test("UTC date keys ignore the local timezone", () => {
+test("Eastern date keys ignore the local timezone", () => {
   assert.equal(utcDateKey(new Date("2026-12-13T01:00:00+05:00")), "2026-12-12");
   assert.equal(utcDateKey(new Date("2026-12-12T23:30:00Z")), "2026-12-12");
-  assert.equal(utcDateKey(new Date("2026-12-13T00:30:00Z")), "2026-12-13");
+  /* 00:30 UTC is still 19:30 EST on the day before. */
+  assert.equal(utcDateKey(new Date("2026-12-13T00:30:00Z")), "2026-12-12");
+  assert.equal(utcDateKey(new Date("2026-12-13T05:00:00Z")), "2026-12-13");
+  /* In July (EDT, UTC-4) the new day starts at 04:00 UTC. */
+  assert.equal(utcDateKey(new Date("2027-07-01T03:59:00Z")), "2027-06-30");
+  assert.equal(utcDateKey(new Date("2027-07-01T04:00:00Z")), "2027-07-01");
 });
 
 test("date helpers reject impossible dates", () => {

@@ -3,7 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getChallenge, utcDayKey, weekKeyFor } from "@/lib/community";
 import { joinChallenge } from "@/lib/community-db";
 
-/** Joins a weekly challenge for the current week (Monday to Sunday, UTC). */
+/** Joins a weekly challenge for the current week (Monday to Sunday, Eastern time). */
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) {

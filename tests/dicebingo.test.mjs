@@ -1416,9 +1416,12 @@ test("Tournament: round wins earn points, most points takes the trophy, and a ne
   assert.equal(tournamentOver(next.state), false);
 });
 
-test("daily keys follow UTC days and reject bad dates", () => {
-  assert.equal(dailyKey(Date.UTC(2026, 11, 22, 23, 59, 0)), "2026-12-22");
-  assert.equal(dailyKey(Date.UTC(2026, 11, 23, 0, 0, 0)), "2026-12-23");
+test("daily keys follow Eastern days and reject bad dates", () => {
+  assert.equal(dailyKey(Date.UTC(2026, 11, 23, 4, 59, 0)), "2026-12-22");
+  assert.equal(dailyKey(Date.UTC(2026, 11, 23, 5, 0, 0)), "2026-12-23");
+  /* In July (EDT, UTC-4) the new day starts at 04:00 UTC. */
+  assert.equal(dailyKey(Date.UTC(2027, 6, 1, 3, 59, 0)), "2027-06-30");
+  assert.equal(dailyKey(Date.UTC(2027, 6, 1, 4, 0, 0)), "2027-07-01");
   assert.equal(dailyPrevKey("2027-01-01"), "2026-12-31");
   assert.equal(dailyPrevKey("2026-03-01"), "2026-02-28");
   assert.equal(isDailyKey("2026-12-22"), true);

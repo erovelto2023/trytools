@@ -224,7 +224,7 @@ export default async function DashboardPage() {
               </h2>
             </div>
             <p className="mt-1 text-sm text-slate-500">
-              A new niche business opens every day at 00:00 UTC: playbook, 30-day plan, templates
+              A new niche business opens every day at midnight Eastern time: playbook, 30-day plan, templates
               and files.
             </p>
           </div>

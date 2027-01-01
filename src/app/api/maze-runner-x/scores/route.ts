@@ -47,7 +47,7 @@ async function displayNames(rows: { userId: string; name: string }[]): Promise<M
 }
 
 /**
- * Top 20 scores for the Daily board (today in UTC by default) or the all-time Endless board.
+ * Top 20 scores for the Daily board (today in Eastern time by default) or the all-time Endless board.
  * Daily ranks by finish time (lowest first), then score. Endless ranks by score, then mazes cleared.
  */
 export async function GET(request: Request) {

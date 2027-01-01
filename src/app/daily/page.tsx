@@ -14,7 +14,7 @@ import { getFloatingAffiliates } from "@/lib/affiliates";
 export const metadata: Metadata = {
   title: "Daily challenge",
   description:
-    "Ten daily challenges: one shared word, card deal, maze or board for every player each UTC day. Play, compare your result and keep your streak.",
+    "Ten daily challenges: one shared word, card deal, maze or board for every player each Eastern day. Play, compare your result and keep your streak.",
 };
 
 export const dynamic = "force-dynamic";
@@ -33,13 +33,13 @@ export default async function DailyPage() {
         Today&apos;s challenge
       </h1>
       <p className="mt-1.5 max-w-2xl text-sm text-slate-500">
-        Ten daily challenges for everyone, on the same UTC date. A new challenge opens in each game
-        at 00:00 UTC. Finish one, compare your result with the board, or finish all ten for a full
+        Ten daily challenges for everyone, on the same Eastern date. A new challenge opens in each
+        game at midnight Eastern time. Finish one, compare your result with the board, or finish all ten for a full
         sweep.
       </p>
       <p className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-slate-400">
         <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
-        {formatUtcDate(day)} (UTC)
+        {formatUtcDate(day)} (Eastern)
       </p>
 
       {!session && (
@@ -60,7 +60,7 @@ export default async function DailyPage() {
       </div>
       <p className="mt-1 max-w-2xl text-[12px] text-slate-400">
         Each card shows the rule for that daily, today&apos;s state in this browser and a direct
-        link. A win or a best score is saved for the UTC day.
+        link. A win or a best score is saved for the Eastern day.
       </p>
       <div className="mt-4">
         <DailyHub day={day} items={dailies} />
@@ -74,7 +74,7 @@ export default async function DailyPage() {
       </div>
       <p className="mt-1 max-w-2xl text-[12px] text-slate-400">
         Boards show a short name, such as Alex B., not your full name. Choose Anonymous on your
-        profile to hide your name. The results reset at midnight UTC.
+        profile to hide your name. The results reset at midnight Eastern time.
       </p>
       <div className="mt-4">
         <DailyBoards day={day} />

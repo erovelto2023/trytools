@@ -1,6 +1,6 @@
 /**
  * The player's daily challenge status, saved in this browser.
- * It records which of the daily challenges are finished for each UTC day,
+ * It records which of the daily challenges are finished for each Eastern day,
  * so the carousel, the daily hub and the history can show streaks and sweeps.
  * The store is small and works for guests and signed-in players.
  */
@@ -88,7 +88,7 @@ function saveDailyStore(store: DailyStore): void {
 }
 
 /**
- * Save a daily challenge result for the UTC day of `now`.
+ * Save a daily challenge result for the Eastern day of `now`.
  * `won` is only changed when it is given. `score` keeps the best value of the day.
  */
 export function markDailyResult(
@@ -120,7 +120,7 @@ export function markDailyResult(
   return store;
 }
 
-/** The saved record for one UTC day, or null. */
+/** The saved record for one Eastern day, or null. */
 export function dayRecord(store: DailyStore, day: string): DailyDay | null {
   return store.days[day] ?? null;
 }
@@ -176,7 +176,7 @@ export function fullSweepDays(store: DailyStore, ids: string[]): number {
     .length;
 }
 
-/** UTC day keys from oldest to newest, ending on `day`. */
+/** Eastern day keys from oldest to newest, ending on `day`. */
 export function recentDayKeys(day: string, count: number): string[] {
   const keys: string[] = [];
   for (let offset = count - 1; offset >= 0; offset -= 1) {
