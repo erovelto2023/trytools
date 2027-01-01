@@ -224,8 +224,8 @@ export default async function DashboardPage() {
               </h2>
             </div>
             <p className="mt-1 text-sm text-slate-500">
-              A new niche business opens every day at midnight Eastern time: playbook, 30-day plan, templates
-              and files.
+              A new niche business opens every day at midnight Eastern time: a 17-step guide, 100
+              blog titles, 100 video ideas, AI prompts, a 30-day plan and files.
             </p>
           </div>
           <Link href="/business-in-a-box" className="btn-secondary h-9 px-3 text-xs">

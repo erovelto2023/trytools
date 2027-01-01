@@ -35,7 +35,7 @@ import UnlockCountdown from "@/components/bizbox/UnlockCountdown";
 export const metadata: Metadata = {
   title: "Business in a Box — a new niche business every day",
   description:
-    "One complete niche business kit unlocks every day at midnight Eastern time: playbook, training lesson, 30-day plan, articles, templates and files. For members.",
+    "One complete niche business kit unlocks every day at midnight Eastern time: a 17-step guide, 100 blog titles, 100 video ideas, AI prompts, a 30-day plan and files. For members.",
   alternates: { canonical: "/business-in-a-box" },
 };
 
@@ -44,33 +44,33 @@ export const dynamic = "force-dynamic";
 const INSIDE = [
   {
     icon: BookOpen,
-    title: "Playbook (book)",
-    text: "10 chapters: the buyer, the offer, pricing, first 10 clients, delivery, marketing and scaling.",
+    title: "Step-by-step guide (Steps 1–13)",
+    text: "Concept, audience, problem, keywords, 100 blog titles, 100 video ideas, free giveaway, tool idea, product ladder, core offer, startup plan, first 10 clients and delivery system.",
   },
   {
     icon: Video,
     title: "Training video lesson",
-    text: "A 15-minute lesson plan with timestamps. Watch the uploaded video or record your own version.",
+    text: "A 15-minute lesson plan with a 6-module map. Watch the uploaded video or record your own version.",
   },
   {
     icon: Layers,
-    title: "30-day step-by-step plan",
+    title: "30-day launch plan (Step 14)",
     text: "One clear task for every day, from your first offer to your first reviews and referrals.",
   },
   {
+    icon: Sparkles,
+    title: "AI prompts, scripts and swipes (Step 17)",
+    text: "13 copy-paste prompts, DM and email scripts, an offer post, a proposal outline, invoice lines and 15 post ideas.",
+  },
+  {
     icon: FileText,
-    title: "Articles, scripts and swipes",
-    text: "Four short articles, DM and email scripts, an offer post, a proposal outline and 15 post ideas.",
+    title: "PLR kit and 90-day growth (Steps 15–16)",
+    text: "Ebook outline, workbook pages, 4 short articles, FAQ, rebranding rights and the 90-day growth plan.",
   },
   {
     icon: Package,
     title: "Files and documentation",
     text: "PDFs, workbooks, spreadsheets, videos and docs added by the TryTools team, ready to download.",
-  },
-  {
-    icon: Sparkles,
-    title: "PLR-style rights",
-    text: "Put your name on it, change the price and the look, and use it as your own product or service.",
   },
 ];
 
@@ -132,8 +132,9 @@ export default async function BusinessInABoxPage() {
       </h1>
       <p className="mt-3 max-w-2xl text-[15px] leading-7 text-slate-600">
         A new Business in a Box opens at <strong>midnight Eastern time</strong> each day. Every box gives you a
-        full business to learn and run: the playbook, a training lesson, a 30-day plan, articles,
-        templates, scripts and files. Read it, put your name on it and start.
+        full business to learn and run. Every box uses the same 17-step guide: concept, buyer,
+        keywords, 100 blog titles, 100 video ideas, AI prompts, a 30-day launch plan, a PLR kit and files.
+        Read it, put your name on it and start.
       </p>
 
       <div className="mt-7 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
@@ -234,7 +235,7 @@ export default async function BusinessInABoxPage() {
               </p>
               <ul className="mt-3 space-y-1.5 text-[13px] text-slate-600">
                 <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" /> All open boxes and the full archive</li>
-                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" /> Every playbook, article and template</li>
+                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" /> Every guide, prompt, article and template</li>
                 <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" /> All files: PDFs, workbooks and videos</li>
               </ul>
             </>

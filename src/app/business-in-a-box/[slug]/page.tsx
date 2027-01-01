@@ -72,7 +72,7 @@ export async function generateMetadata({
   }
   return {
     title: `${base.title} — Business in a Box`,
-    description: `${base.title}: a complete business kit for ${base.whoPays}. ${base.pricing}.`,
+    description: `${base.title}: a complete business kit for ${base.whoPays}. 17-step guide, 100 blog titles, 100 video ideas, AI prompts and scripts. ${base.pricing}.`,
     alternates: { canonical: `/business-in-a-box/${base.slug}` },
   };
 }
@@ -132,11 +132,11 @@ function FilesList({ files }: { files: BizBoxFileView[] }) {
 
 function InsideList({ box }: { box: MergedBizBox }) {
   const items = [
-    { icon: BookOpen, label: "Playbook (book)", detail: "10 chapters — the buyer, offer, pricing, first 10 clients, delivery and scaling", on: box.playbook.trim().length > 0 },
-    { icon: Video, label: "Training video lesson", detail: box.videoUrl.trim() ? "Video lesson with a recording script" : "15-minute lesson plan with timestamps", on: true },
-    { icon: ListChecks, label: "30-day step-by-step guide", detail: "One clear task for every day", on: box.steps.trim().length > 0 },
-    { icon: Newspaper, label: "4 short articles", detail: "Buyer, pricing, first clients and mistakes", on: box.articles.trim().length > 0 },
-    { icon: Sparkles, label: "Templates, scripts and swipes", detail: "DM and email scripts, offer post, proposal, FAQ, 15 post ideas", on: box.scripts.trim().length > 0 },
+    { icon: BookOpen, label: "Step-by-step guide (Steps 1–13)", detail: "Concept, audience, keywords, 100 blog titles, 100 video ideas, giveaway, tool, product ladder and first 10 clients", on: box.playbook.trim().length > 0 },
+    { icon: Video, label: "Training video lesson", detail: box.videoUrl.trim() ? "Video lesson with a recording script" : "15-minute lesson plan and 6-module map", on: true },
+    { icon: ListChecks, label: "30-day launch plan (Step 14)", detail: "One clear task every day for Week 1 to Week 4", on: box.steps.trim().length > 0 },
+    { icon: Newspaper, label: "PLR kit and 90-day growth (Steps 15–16)", detail: "Ebook outline, workbook, 4 articles, FAQ and the 90-day plan", on: box.articles.trim().length > 0 },
+    { icon: Sparkles, label: "AI prompts, scripts and swipes (Step 17)", detail: "13 copy-paste prompts, DM and email scripts, proposal and 15 post ideas", on: box.scripts.trim().length > 0 },
     { icon: Library, label: "Files and documentation", detail: box.files.length > 0 ? `${box.files.length} ${box.files.length === 1 ? "file" : "files"} ready to download` : "PDFs, workbooks, videos and docs", on: box.files.length > 0 },
   ];
   return (
@@ -241,10 +241,10 @@ export default async function BusinessBoxPage({ params }: { params: Promise<{ sl
 
   const sectionLinks = [
     { id: "video", label: "Training video", on: true },
-    { id: "playbook", label: "Playbook", on: hasPlaybook },
+    { id: "playbook", label: "Step-by-step guide", on: hasPlaybook },
     { id: "steps", label: "30-day plan", on: hasSteps },
-    { id: "articles", label: "Articles", on: hasArticles },
-    { id: "templates", label: "Templates", on: hasScripts },
+    { id: "articles", label: "PLR kit & growth", on: hasArticles },
+    { id: "templates", label: "Prompts & scripts", on: hasScripts },
     { id: "resources", label: "Files", on: box.files.length > 0 },
     { id: "tools", label: "Tool stack", on: true },
   ].filter((item) => item.on);
@@ -340,8 +340,8 @@ export default async function BusinessBoxPage({ params }: { params: Promise<{ sl
                     This box is for {requiredPlanLabel(settings)}
                   </h2>
                   <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-6 text-slate-300">
-                    Your plan is {plans[viewer.plan].name}. Upgrade to open the full playbook, the
-                    30-day plan, the articles, the templates and every file.
+                    Your plan is {plans[viewer.plan].name}. Upgrade to open the full step-by-step
+                    guide, the 30-day plan, the prompts, the scripts and every file.
                   </p>
                   <div className="mt-4 flex flex-wrap justify-center gap-2">
                     <Link href="/pricing" className="btn-primary">
@@ -442,10 +442,10 @@ export default async function BusinessBoxPage({ params }: { params: Promise<{ sl
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
                   <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-900">
-                    <BookOpen className="h-4.5 w-4.5 text-brand-500" aria-hidden="true" /> The playbook
+                    <BookOpen className="h-4.5 w-4.5 text-brand-500" aria-hidden="true" /> Step-by-step guide
                   </h2>
                   <p className="mt-1 text-[13px] text-slate-500">
-                    The full book for this business. {readingTime(box.playbook)}.
+                    The standard 17-step guide for this business. Steps 1–13. {readingTime(box.playbook)}.
                   </p>
                 </div>
               </div>
@@ -458,7 +458,7 @@ export default async function BusinessBoxPage({ params }: { params: Promise<{ sl
           {hasSteps && (
             <section id="steps" className="mt-10 scroll-mt-24">
               <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-900">
-                <ListChecks className="h-4.5 w-4.5 text-brand-500" aria-hidden="true" /> 30-day step-by-step guide
+                <ListChecks className="h-4.5 w-4.5 text-brand-500" aria-hidden="true" /> 30-day launch plan (Step 14)
               </h2>
               <p className="mt-1 text-[13px] text-slate-500">
                 One task a day. Tick each day off and you will have a running business in a month.
@@ -472,10 +472,10 @@ export default async function BusinessBoxPage({ params }: { params: Promise<{ sl
           {hasArticles && (
             <section id="articles" className="mt-10 scroll-mt-24">
               <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-900">
-                <Newspaper className="h-4.5 w-4.5 text-brand-500" aria-hidden="true" /> Articles
+                <Newspaper className="h-4.5 w-4.5 text-brand-500" aria-hidden="true" /> PLR kit and 90-day growth (Steps 15–16)
               </h2>
               <p className="mt-1 text-[13px] text-slate-500">
-                Four short reads for your blog, email or social posts.
+                What you can rebrand and resell, 4 ready articles, the FAQ and the 90-day plan.
               </p>
               <div className="card mt-3 p-6 sm:p-8">
                 <div className="article" dangerouslySetInnerHTML={{ __html: renderMarkdown(box.articles) }} />
@@ -486,7 +486,7 @@ export default async function BusinessBoxPage({ params }: { params: Promise<{ sl
           {hasScripts && (
             <section id="templates" className="mt-10 scroll-mt-24">
               <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-900">
-                <Sparkles className="h-4.5 w-4.5 text-brand-500" aria-hidden="true" /> Templates, scripts and swipes
+                <Sparkles className="h-4.5 w-4.5 text-brand-500" aria-hidden="true" /> AI prompts, scripts and swipes (Step 17)
               </h2>
               <p className="mt-1 text-[13px] text-slate-500">
                 Ready to copy, edit and send. The kit for this box: {box.kit}.
