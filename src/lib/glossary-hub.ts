@@ -19,6 +19,8 @@ export const CATEGORY_INTROS: Record<string, string> = {
     "Core ideas every marketer and creator needs, explained in plain words with examples.",
   "tools-and-software":
     "The software that runs an online business, and what each tool is good for.",
+  "health-and-wellness":
+    "Everyday health topics in plain words. Learn how eating habits form, how they affect the body and how to change them with small steps.",
 };
 
 export type LearningPath = {
@@ -71,6 +73,17 @@ export const LEARNING_PATHS: LearningPath[] = [
       { slug: "cac-customer-acquisition-cost", note: "See what one new customer costs." },
       { slug: "ltv-lifetime-value", note: "See what one customer brings over time." },
       { slug: "conversion-rate-optimization-cro", note: "Turn more visitors into buyers." },
+    ],
+  },
+  {
+    title: "Break bad eating habits",
+    summary: "Understand common eating habits, pick one to change and follow a simple 21-day plan.",
+    steps: [
+      { slug: "bad-eating-habits", note: "Start with a clear definition and common examples." },
+      { slug: "list-of-bad-eating-habits", note: "Find the habits you recognise and one fix for each." },
+      { slug: "bad-eating-habits-effects-on-health", note: "See how habits affect the body over time." },
+      { slug: "how-to-break-bad-eating-habits", note: "Use six steps and a 21-day plan to change one habit." },
+      { slug: "bad-eating-habits-quiz", note: "Take the quiz and pick the first habit to work on." },
     ],
   },
 ];

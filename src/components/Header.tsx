@@ -186,6 +186,9 @@ export default function Header({
             <Link href="/blog" className="btn-ghost">
               Blog
             </Link>
+            <Link href="/glossary" className="btn-ghost">
+              Glossary
+            </Link>
             <Link href="/pricing" className="btn-ghost">
               Pricing
             </Link>
@@ -357,6 +360,9 @@ export default function Header({
               </Link>
               <Link href="/blog" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 Blog
+              </Link>
+              <Link href="/glossary" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                Glossary
               </Link>
               <Link href="/pricing" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 Pricing
