@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Activity } from "lucide-react";
 import GlossaryManager from "@/components/admin/GlossaryManager";
 import { getGlossarySearchGaps, listAllGlossaryTerms } from "@/lib/glossary";
+import { getActiveDeals } from "@/lib/affiliates";
+import { tools } from "@/lib/tools";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +17,13 @@ export default async function AdminGlossaryPage() {
   }
 
   const categories = [...new Set(terms.map((term) => term.category || "General"))].sort();
+  const toolOptions = tools.map((tool) => ({ slug: tool.slug, name: tool.name }));
+  let dealOptions: { slug: string; name: string }[] = [];
+  try {
+    dealOptions = (await getActiveDeals()).map((deal) => ({ slug: deal.slug, name: deal.name }));
+  } catch (error) {
+    console.error("[admin/glossary] could not load deals", error);
+  }
 
   return (
     <div>
@@ -37,7 +46,13 @@ export default async function AdminGlossaryPage() {
       </div>
 
       <div className="mt-5">
-        <GlossaryManager initialTerms={terms} initialGaps={gaps} categories={categories} />
+        <GlossaryManager
+          initialTerms={terms}
+          initialGaps={gaps}
+          categories={categories}
+          toolOptions={toolOptions}
+          dealOptions={dealOptions}
+        />
       </div>
     </div>
   );

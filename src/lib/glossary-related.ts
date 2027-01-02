@@ -4,8 +4,10 @@ import type { PostRecord } from "./blog";
 import type { PublicDeal } from "./affiliates";
 
 /* Find the TryTools tools, deals and posts that fit a glossary keyword.
-   A term can also list its own picks: toolSlugs and dealSlugs.
-   The automatic match uses the words of the term, its keywords, synonyms and search phrases. */
+   A term can list its own picks: toolSlugs and dealSlugs. Picked items are the allowlist for
+   that list: when a term has picks, only the picked items show. When it has no picks, tools
+   and deals use strict rules: a match needs the term words in the name, not just one common
+   word from the description. When there is no good match, the list stays empty. */
 
 const STOP = new Set([
   "the", "and", "for", "with", "that", "this", "from", "your", "you", "are", "was", "were", "how",
@@ -14,8 +16,8 @@ const STOP = new Set([
   "way", "ways", "per", "via", "its", "their", "they", "them", "has", "have", "had", "will", "just",
   "also", "than", "then", "about", "over", "under", "after", "before", "between", "through",
   "without", "free", "best", "top", "good", "great", "simple", "easy", "quick", "online",
-  "digital", "business", "businesses", "tool", "tools", "software", "platform", "platforms", "app",
-  "apps", "service", "services", "company", "companies", "system", "systems", "guide", "help",
+  "digital", "business", "businesses", "tool", "tools", "software", "platform", "platforms",
+  "service", "services", "company", "companies", "system", "systems", "guide", "help",
   "tips", "idea", "ideas", "world", "work", "works", "working", "time", "day", "days", "people",
   "person", "number", "numbers", "less", "like", "need", "needs", "want", "wants", "take", "takes",
 ]);
@@ -33,7 +35,9 @@ function wordsOf(value: string): string[] {
 /* Simple plural check, so "course" and "courses" match. */
 function hasWord(set: Set<string>, token: string): boolean {
   if (set.has(token)) return true;
-  if (set.has(token + "s")) return true;
+  if (set.has(`${token}s`)) return true;
+  if (token.endsWith("ies") && set.has(`${token.slice(0, -3)}y`)) return true;
+  if (token.endsWith("es") && set.has(token.slice(0, -2))) return true;
   if (token.endsWith("s") && set.has(token.slice(0, -1))) return true;
   return false;
 }
@@ -122,7 +126,7 @@ function rank<T>(profile: Profile, items: MatchItem<T>[], limit: number, strict 
       }
     }
     const longPhrase = profile.phrase.length >= 8;
-    /* Tools need a clear link. Deals and posts can match on one good word. */
+    /* Posts can match on one good word. */
     const accepted = strict
       ? strongPhrase ||
         coreGoodHit ||
@@ -141,6 +145,106 @@ function rank<T>(profile: Profile, items: MatchItem<T>[], limit: number, strict 
   return scored.slice(0, limit).map((row) => row.item);
 }
 
+/* ---------- Strict matching for tools and deals ---------- */
+
+type StrictProfile = {
+  /* Two or more words, from the term, its keywords, synonyms and search phrases. */
+  phrases: string[];
+  /* The words of the term itself, without the part in brackets. */
+  core: string[];
+  /* Short capital words from the term, such as SEO or CRO. */
+  acronyms: string[];
+};
+
+function cleanText(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function strictProfile(term: Partial<GlossaryTermDoc>): StrictProfile {
+  const full = String(term.term || "").trim();
+  /* Brand names in brackets, such as (ConvertKit, MailerLite), stay out of the match. */
+  const head = full.replace(/\([^)]*\)/g, " ").trim();
+  const headText = cleanText(head);
+  const core = [...new Set(headText.split(" ").filter((word) => word.length >= 3 && !STOP.has(word)))];
+  const phrases = [
+    ...new Set(
+      [headText, ...(term.synonyms || []), ...(term.keywordPhrases || []), ...(term.keywords || [])]
+        .map((value) => cleanText(String(value || "")))
+        .filter((value) => value.includes(" ") && value.length >= 4)
+    ),
+  ];
+  const acronyms = [
+    ...new Set(
+      full
+        .split(/[^A-Za-z0-9]+/)
+        .filter((word) => word.length >= 2 && word.length <= 5 && word === word.toUpperCase() && /[A-Z]/.test(word))
+        .map((word) => word.toLowerCase())
+    ),
+  ];
+  return { phrases, core, acronyms };
+}
+
+function hasPhrase(text: string, phrase: string): boolean {
+  return ` ${text} `.includes(` ${phrase} `);
+}
+
+/* Score one item against the strict profile. Returns null when the item is not a good match.
+   nameText holds the words of the name (item name and slug). allText can add more words,
+   such as tool keywords. A match needs one of these:
+   - a search phrase from the term in the name (or in the tool keywords)
+   - an acronym from the term
+   - every main word of the term, with at least one of them in the name */
+function strictScore(profile: StrictProfile, nameText: string, allText: string): number | null {
+  if (!nameText) return null;
+  const nameSet = new Set(nameText.split(" "));
+  const allSet = new Set(allText.split(" "));
+  let score = 0;
+  let matched = false;
+
+  for (const phrase of profile.phrases) {
+    if (hasPhrase(nameText, phrase)) {
+      score += 10;
+      matched = true;
+    } else if (hasPhrase(allText, phrase)) {
+      score += 6;
+      matched = true;
+    }
+  }
+
+  const coreInAll =
+    profile.core.length > 0 ? profile.core.filter((token) => hasWord(allSet, token)) : [];
+  const coreInName = profile.core.filter((token) => hasWord(nameSet, token));
+
+  for (const acronym of profile.acronyms) {
+    /* A two-letter acronym such as AI is too common on its own. It needs the other words of the term. */
+    if (acronym.length < 3 && profile.core.length > 0 && coreInAll.length !== profile.core.length) continue;
+    if (hasWord(nameSet, acronym)) {
+      score += 8;
+      matched = true;
+    } else if (acronym.length >= 3 && hasWord(allSet, acronym)) {
+      score += 6;
+      matched = true;
+    }
+  }
+
+  if (profile.core.length > 0 && coreInName.length > 0 && coreInAll.length === profile.core.length) {
+    score += 6 * coreInAll.length;
+    matched = true;
+  }
+
+  return matched ? score : null;
+}
+
+function isGameTool(tool: (typeof tools)[number]): boolean {
+  const category = String(tool.category || "");
+  if (category === "Games" || category === "Puzzles" || category === "Cards" || category === "Boards") return true;
+  return Boolean(tool.gameGroup || tool.puzzleGroup || tool.cardGroup || tool.boardGroup);
+}
+
 export type RelatedTool = { slug: string; name: string; description: string; category: string };
 
 function toRelatedTool(tool: (typeof tools)[number]): RelatedTool {
@@ -152,38 +256,47 @@ export function matchToolsForTerm(term: Partial<GlossaryTermDoc>, limit = 6): Re
     .map((slug) => tools.find((tool) => tool.slug === slug))
     .filter(Boolean)
     .map((tool) => toRelatedTool(tool as (typeof tools)[number]));
-  const profile = termProfile(term);
-  /* Games and puzzles are never useful for a business topic. Skip them in the auto match. */
-  const gameCategories = new Set(["Games", "Puzzles", "Cards", "Boards"]);
-  const items = tools
-    .filter((tool) => !gameCategories.has(tool.category))
-    .map((tool) => ({
-      item: toRelatedTool(tool),
-      strong: `${tool.name} ${tool.category} ${tool.keywords.join(" ")}`,
-      weak: `${tool.description} ${tool.about}`,
-    }));
-  const auto = rank(profile, items, limit, true);
-  const seen = new Set<string>();
-  return [...curated, ...auto]
-    .filter((tool) => (seen.has(tool.slug) ? false : (seen.add(tool.slug), true)))
-    .slice(0, limit);
+  /* Picked tools are the allowlist. Auto matches run only when no valid pick is set. */
+  const pickedSeen = new Set<string>();
+  const picked = curated.filter((tool) =>
+    pickedSeen.has(tool.slug) ? false : (pickedSeen.add(tool.slug), true)
+  );
+  if (picked.length > 0) return picked.slice(0, limit);
+  const profile = strictProfile(term);
+  const scored: { tool: RelatedTool; score: number; index: number }[] = [];
+  tools.forEach((tool, index) => {
+    if (isGameTool(tool)) return;
+    const nameText = cleanText(tool.name);
+    const allText = cleanText(`${tool.name} ${tool.category} ${(tool.keywords || []).join(" ")}`);
+    const score = strictScore(profile, nameText, allText);
+    if (score === null) return;
+    scored.push({ tool: toRelatedTool(tool), score, index });
+  });
+  scored.sort((a, b) => b.score - a.score || a.index - b.index);
+  return scored.slice(0, limit).map((row) => row.tool);
 }
 
 export function matchDealsForTerm(term: Partial<GlossaryTermDoc>, deals: PublicDeal[], limit = 4): PublicDeal[] {
   const curated = (Array.isArray(term.dealSlugs) ? term.dealSlugs : [])
     .map((slug) => deals.find((deal) => deal.slug === slug))
     .filter(Boolean) as PublicDeal[];
-  const profile = termProfile(term);
-  const items = deals.map((deal) => ({
-    item: deal,
-    strong: `${deal.name} ${deal.slug.replace(/-/g, " ")}`,
-    weak: deal.description,
-  }));
-  const auto = rank(profile, items, limit);
-  const seen = new Set<string>();
-  return [...curated, ...auto]
-    .filter((deal) => (seen.has(deal.id) ? false : (seen.add(deal.id), true)))
-    .slice(0, limit);
+  /* Picked deals are the allowlist. Auto matches run only when no valid pick is set. */
+  const pickedSeen = new Set<string>();
+  const picked = curated.filter((deal) =>
+    pickedSeen.has(deal.id) ? false : (pickedSeen.add(deal.id), true)
+  );
+  if (picked.length > 0) return picked.slice(0, limit);
+  const profile = strictProfile(term);
+  const scored: { deal: PublicDeal; score: number; index: number }[] = [];
+  deals.forEach((deal, index) => {
+    /* Only the deal name and slug count. Descriptions are short and match too easily. */
+    const nameText = cleanText(`${deal.name} ${String(deal.slug || "").replace(/-/g, " ")}`);
+    const score = strictScore(profile, nameText, nameText);
+    if (score === null) return;
+    scored.push({ deal, score, index });
+  });
+  scored.sort((a, b) => b.score - a.score || a.index - b.index);
+  return scored.slice(0, limit).map((row) => row.deal);
 }
 
 export function matchPostsForTerm(term: Partial<GlossaryTermDoc>, posts: PostRecord[], limit = 4): PostRecord[] {

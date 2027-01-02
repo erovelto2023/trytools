@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, Suspense } from "react";
+import { useEffect, useMemo, useState, Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -35,6 +35,10 @@ type GlossaryTermLight = {
 interface GlossaryClientProps {
   initialTerms: GlossaryTermLight[];
   categories: string[];
+  /* True when the page shows its own hero above this list. */
+  embedded?: boolean;
+  /* Server blocks shown under the search box: paths, goals, most read and more. */
+  children?: ReactNode;
 }
 
 const ITEMS_PER_PAGE = 24;
@@ -58,7 +62,7 @@ function getLevenshteinDistance(a: string, b: string): number {
   return matrix[b.length][a.length];
 }
 
-function GlossaryClientInner({ initialTerms, categories }: GlossaryClientProps) {
+function GlossaryClientInner({ initialTerms, categories, embedded = false, children }: GlossaryClientProps) {
   const searchParams = useSearchParams();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeLetter, setActiveLetter] = useState<string | null>(null);
@@ -163,7 +167,9 @@ function GlossaryClientInner({ initialTerms, categories }: GlossaryClientProps) 
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-10 sm:px-6">
+    <div className={`mx-auto max-w-6xl px-5 sm:px-6 ${embedded ? "pt-6 pb-10" : "py-10"}`}>
+      {!embedded && (
+      <>
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-[11px] font-semibold tracking-wider text-brand-700 uppercase ring-1 ring-brand-200 ring-inset">
           <BookOpen className="h-3.5 w-3.5" aria-hidden="true" /> Glossary
@@ -189,6 +195,9 @@ function GlossaryClientInner({ initialTerms, categories }: GlossaryClientProps) 
         direct answer for search engines and AI tools.
       </p>
 
+      </>
+      )}
+
       <div className="mt-7 relative">
         <Search
           className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-slate-400"
@@ -205,6 +214,8 @@ function GlossaryClientInner({ initialTerms, categories }: GlossaryClientProps) 
           className="field !rounded-2xl !py-3.5 !pl-12 text-[15px]"
         />
       </div>
+
+      {children}
 
       {initialTerms.length === 0 ? (
         <div className="card mt-8 p-10 text-center">

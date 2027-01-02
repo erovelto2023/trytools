@@ -77,6 +77,9 @@ const TEXT_FIELDS = [
 ] as const;
 
 const LIST_FIELDS = [
+  "keywordPhrases",
+  "toolSlugs",
+  "dealSlugs",
   "tags",
   "keywords",
   "synonyms",
@@ -101,10 +104,96 @@ function splitList(value: string | undefined): string[] {
     .filter(Boolean);
 }
 
+const BLOCK_FIELDS = ["moneyIdeas", "productIdeas", "trainingSteps", "videos", "aiPrompts"] as const;
+
+export type SlugOption = { slug: string; name: string };
+
+/* One item per line: Title | Description */
+function parsePairLines(value: string | undefined): { title: string; description: string }[] {
+  return String(value || "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [title, ...rest] = line.split("|");
+      return { title: (title || "").trim(), description: rest.join("|").trim() };
+    })
+    .filter((item) => item.title || item.description);
+}
+
+/* One item per line: Title | Format | Price | Description */
+function parseProductLines(
+  value: string | undefined
+): { title: string; format: string; price: string; description: string }[] {
+  return String(value || "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const parts = line.split("|").map((part) => part.trim());
+      return {
+        title: parts[0] || "",
+        format: parts[1] || "",
+        price: parts[2] || "",
+        description: parts.slice(3).join(" | ").trim(),
+      };
+    })
+    .filter((item) => item.title || item.description);
+}
+
+/* One item per line: Title | URL | Source */
+function parseVideoLines(value: string | undefined): { title: string; url: string; source: string }[] {
+  return String(value || "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const parts = line.split("|").map((part) => part.trim());
+      const single = parts.length === 1 && /^https?:\/\//i.test(parts[0]);
+      const title = single ? "" : parts[0] || "";
+      const url = single ? parts[0] : parts[1] || "";
+      return {
+        title: title || url,
+        url,
+        source: single ? "" : parts.slice(2).join(" | ").trim(),
+      };
+    })
+    .filter((item) => item.url);
+}
+
+/* One block per prompt: title on the first line, then the prompt. Put --- between prompts. */
+function parsePromptBlocks(value: string | undefined): { title: string; prompt: string }[] {
+  return String(value || "")
+    .split(/\n\s*-{3,}\s*\n/)
+    .map((block) => block.trim())
+    .filter(Boolean)
+    .map((block) => {
+      const lines = block.split("\n");
+      if (lines.length <= 1) return { title: "", prompt: block.trim() };
+      return { title: (lines[0] || "").trim(), prompt: lines.slice(1).join("\n").trim() };
+    })
+    .filter((item) => item.prompt);
+}
+
+function formatPromptBlocks(value: unknown): string {
+  return (Array.isArray(value) ? value : [])
+    .map((item: unknown) => {
+      if (!item) return "";
+      if (typeof item === "string") return item.trim();
+      const record = item as { title?: unknown; prompt?: unknown };
+      const title = String(record.title || "").trim();
+      const prompt = String(record.prompt || "").trim();
+      return title ? `${title}\n${prompt}` : prompt;
+    })
+    .filter(Boolean)
+    .join("\n---\n");
+}
+
 function emptyForm(): FormState {
   const form: Record<string, string> = {};
   for (const field of TEXT_FIELDS) form[field] = "";
   for (const field of LIST_FIELDS) form[field] = "";
+  for (const field of BLOCK_FIELDS) form[field] = "";
   return {
     ...form,
     faqs: "",
@@ -131,6 +220,26 @@ function termToForm(term: GlossaryTermRow): FormState {
   form.faqs = (term.faqs || [])
     .map((faq) => `${faq?.question || ""} | ${faq?.answer || ""}`)
     .join("\n");
+  const list = (value: unknown) => (Array.isArray(value) ? value : []);
+  form.moneyIdeas = list(term.moneyIdeas)
+    .map((idea: { title?: string; description?: string }) => `${idea?.title || ""} | ${idea?.description || ""}`)
+    .join("\n");
+  form.productIdeas = list(term.productIdeas)
+    .map(
+      (idea: { title?: string; format?: string; price?: string; description?: string }) =>
+        `${idea?.title || ""} | ${idea?.format || ""} | ${idea?.price || ""} | ${idea?.description || ""}`
+    )
+    .join("\n");
+  form.trainingSteps = list(term.trainingSteps)
+    .map((step: { title?: string; description?: string }) => `${step?.title || ""} | ${step?.description || ""}`)
+    .join("\n");
+  form.videos = list(term.videos)
+    .map(
+      (video: { title?: string; url?: string; source?: string }) =>
+        `${video?.title || ""} | ${video?.url || ""} | ${video?.source || ""}`
+    )
+    .join("\n");
+  form.aiPrompts = formatPromptBlocks(term.aiPrompts);
   form.status = term.status || "Published";
   form.contentLevel = term.contentLevel || "Beginner";
   form.skillRequired = term.skillRequired || "Beginner";
@@ -154,6 +263,11 @@ function formToPayload(form: FormState): Record<string, unknown> {
       return { question: (question || "").trim(), answer: rest.join("|").trim() };
     })
     .filter((faq) => faq.question && faq.answer);
+  payload.moneyIdeas = parsePairLines(form.moneyIdeas);
+  payload.productIdeas = parseProductLines(form.productIdeas);
+  payload.trainingSteps = parsePairLines(form.trainingSteps);
+  payload.videos = parseVideoLines(form.videos);
+  payload.aiPrompts = parsePromptBlocks(form.aiPrompts);
   payload.status = form.status;
   payload.contentLevel = form.contentLevel;
   payload.lowPhysicalEffort = Boolean(form.lowPhysicalEffort);
@@ -217,9 +331,13 @@ const PAGE_SIZE = 20;
 export default function GlossaryManager({
   initialTerms,
   initialGaps,
+  toolOptions = [],
+  dealOptions = [],
 }: {
   initialTerms: GlossaryTermRow[];
   initialGaps: GlossaryGapRow[];
+  toolOptions?: SlugOption[];
+  dealOptions?: SlugOption[];
   categories: string[];
 }) {
   const [terms, setTerms] = useState<GlossaryTermRow[]>(initialTerms);
@@ -839,6 +957,8 @@ export default function GlossaryManager({
         <GlossaryFormPanel
           term={editing}
           prefillTerm={prefillTerm}
+          toolOptions={toolOptions}
+          dealOptions={dealOptions}
           onClose={() => setFormOpen(false)}
           onSaved={async (message) => {
             setFormOpen(false);
@@ -858,6 +978,96 @@ export default function GlossaryManager({
           }}
         />
       )}
+    </div>
+  );
+}
+
+function SlugPicker({
+  id,
+  label,
+  hint,
+  options,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  options: SlugOption[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const chosen = useMemo(() => splitList(value), [value]);
+  const names = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const option of options) map.set(option.slug, option.name);
+    return map;
+  }, [options]);
+  const matches = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const picked = new Set(chosen);
+    return options
+      .filter((option) => !picked.has(option.slug))
+      .filter((option) => !q || option.name.toLowerCase().includes(q) || option.slug.includes(q))
+      .slice(0, 30);
+  }, [options, chosen, search]);
+
+  const add = (slug: string) => onChange([...chosen, slug].join("\n"));
+  const remove = (slug: string) => onChange(chosen.filter((item) => item !== slug).join("\n"));
+
+  return (
+    <div>
+      <label className="label" htmlFor={`glossary-${id}`}>
+        {label}
+      </label>
+      {chosen.length > 0 && (
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {chosen.map((slug) => (
+            <span
+              key={slug}
+              className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-medium text-brand-700 ring-1 ring-brand-100 ring-inset"
+            >
+              {names.get(slug) || slug}
+              <button
+                type="button"
+                onClick={() => remove(slug)}
+                aria-label={`Remove ${names.get(slug) || slug}`}
+                className="text-brand-400 hover:text-rose-600"
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <input
+        id={`glossary-${id}`}
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        placeholder="Search by name or slug..."
+        className="field"
+      />
+      <div className="mt-2 max-h-40 overflow-y-auto rounded-xl border border-slate-200">
+        {matches.length === 0 ? (
+          <p className="px-3 py-2 text-xs text-slate-400">
+            {options.length === 0 ? "No options yet." : "No more matches."}
+          </p>
+        ) : (
+          matches.map((option) => (
+            <button
+              type="button"
+              key={option.slug}
+              onClick={() => add(option.slug)}
+              className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50"
+            >
+              <span className="truncate">{option.name}</span>
+              <span className="truncate font-mono text-[10px] text-slate-400">{option.slug}</span>
+            </button>
+          ))
+        )}
+      </div>
+      {hint && <p className="mt-1 text-[11px] text-slate-400">{hint}</p>}
     </div>
   );
 }
@@ -889,11 +1099,15 @@ function PanelShell({
 function GlossaryFormPanel({
   term,
   prefillTerm = "",
+  toolOptions = [],
+  dealOptions = [],
   onClose,
   onSaved,
 }: {
   term: GlossaryTermRow | null;
   prefillTerm?: string;
+  toolOptions?: SlugOption[];
+  dealOptions?: SlugOption[];
   onClose: () => void;
   onSaved: (message: string) => void | Promise<void>;
 }) {
@@ -1130,6 +1344,51 @@ function GlossaryFormPanel({
           </div>
           <div className="mt-3">
             {textarea("faqs", "FAQs", 3, "One per line: Question | Answer")}
+          </div>
+        </section>
+
+        <section>
+          <h3 className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+            Keyword page blocks
+          </h3>
+          <p className="mt-1 text-xs text-slate-500">
+            These blocks fill the extra sections on the public keyword page.
+          </p>
+          <div className="mt-3 space-y-3">
+            {textarea("keywordPhrases", "Keyword phrases people search", 3, "One per line or comma separated.")}
+            {textarea("moneyIdeas", "Ways to make money", 4, "One per line: Title | Description")}
+            {textarea("productIdeas", "Product ideas to create", 4, "One per line: Title | Format | Price | Description")}
+            {textarea("trainingSteps", "Mini training steps", 4, "One per line in order: Step title | What to do")}
+            {textarea(
+              "videos",
+              "Videos to watch",
+              3,
+              "One per line: Title | URL | Source (source is optional). Use a full https:// link."
+            )}
+            {textarea(
+              "aiPrompts",
+              "Custom AI prompts",
+              6,
+              "One block per prompt. Put the title on the first line, then the prompt. Put --- on its own line between prompts."
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <SlugPicker
+                id="toolSlugs"
+                label="Tools on TryTools (picked)"
+                hint="These tools show on this page. When no tools are picked, tools match by keyword."
+                options={toolOptions}
+                value={form.toolSlugs || ""}
+                onChange={(value) => set("toolSlugs", value)}
+              />
+              <SlugPicker
+                id="dealSlugs"
+                label="Deals and products (picked)"
+                hint="These deals show on this page. When no deals are picked, deals match by keyword."
+                options={dealOptions}
+                value={form.dealSlugs || ""}
+                onChange={(value) => set("dealSlugs", value)}
+              />
+            </div>
           </div>
         </section>
 
